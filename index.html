@@ -1,22 +1,30 @@
-
 <!doctype html>
 <html>
     <head>
         <meta charset="UTF-8" />
-        <script src="https://cdn.jsdelivr.net/npm/jquery"></script>
-        <script src="https://cdn.jsdelivr.net/npm/say"></script>
+        <title>PSGWeb Demo</title>
     </head>
     <body>
         <button style="position: fixed; z-index: 1000; top: 10px; right: 10px">Go</button>
         <pre id="console_say_output"></pre>
+        <script src="https://cdn.jsdelivr.net/npm/jquery"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@timkay/say"></script>
         <script>
             "use strict";
             console.clear();
 
+            window.say = (s, ...v) => {
+                const t = JSON.say(s, ...v);
+                if (typeof t === 'string') {
+                    const part = t.split(' ')
+                    console.elt.innerHTML += `<span title="${part[0]}" style="cursor: pointer; background: #f8f8ef">${part.slice(1).join(' ')}</span>\n`;
+                }
+            }
+
             globalThis.read = () => {
-                console.log('in read()')
+                say `in read()`
                 return new Promise(resolve => $('button').one('click', event => {
-                    console.log('resolve read()', event)
+                    say `resolve read()`
                     resolve(event)
                 }))
             }
@@ -28,33 +36,54 @@
             function startPy() {
                 // full, debug, or pyc
                 return import("https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc/pyodide.mjs")
-                .then(({loadPyodide}) => loadPyodide({
-                    stdin: () => {
-                        let result = prompt();
-                        echo(result);
-                        return result;
-                    },
-                    // stdout: data => {
-                    //     console.log(data)
-                    //     say `${data}`
-                    // },
-                    // args: ['-v'],
-                }));
+                .then(({loadPyodide}) => loadPyodide())
+                .then(pyodide => {
+                    pyodide.setStdout({batched: s => say `${s}`});
+                    return pyodide
+                })
             }
 
             function loadMainpy() {
-                return fetch('main.py').then(res => res.text());
+                return fetch('main.py')
+                .then(res => res.text());
             }
 
             $(document).ready(() => {
                 Promise.all([startPy(), loadMainpy()])
                 .then(([pyodide, mainpy]) => {
                     pyodide.FS.writeFile("main.py", mainpy, {encoding: "utf8"})
-                    pyodide.runPython(`
+                    pyodide.runPython(String.raw `
                         import builtins
                         import js
-                        builtins.say = lambda s: js.jQuery('#console_say_output').append(s + '\\n')
+                        import asyncio
+
+                        builtins.say = lambda s: js.jQuery('#console_say_output').append(s + '\n')
                         say('Python started!')
+                        
+                        async def jsread():
+                            result = await js.read()
+                            print(f'result {js.JSON.stringify(result, None, 4)}')
+                        
+                        def read():
+                            # See https://stackoverflow.com/a/61331974/24558
+                            try:
+                                loop = asyncio.get_running_loop()
+                            except RuntimeError:  # 'RuntimeError: There is no current event loop...'
+                                loop = None
+                            
+                            if loop and loop.is_running():
+                                print('Async event loop already running. Adding coroutine to the event loop.')
+                                task = loop.create_task(jsread())
+                                # ^-- https://docs.python.org/3/library/asyncio-task.html#task-object
+                                # Optionally, a callback function can be executed when the coroutine completes
+                                task.add_done_callback(
+                                    lambda t: print(f'Task done with result={t.result()}  << return val of main()'))
+                            else:
+                                print('Starting new event loop')
+                                result = asyncio.run(main())
+
+                        builtins.read = read
+
                         import main
                     `)
                 });
