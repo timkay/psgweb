@@ -25,47 +25,24 @@
                 return new Promise((resolve) => setTimeout(resolve, sec));
             }
             
-            async function startPy() {
+            function startPy() {
                 // full, debug, or pyc
-                const {loadPyodide} = await import("https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc/pyodide.mjs");
-                
-                const pyodide = await loadPyodide({
+                return import("https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc/pyodide.mjs")
+                .then(({loadPyodide}) => loadPyodide({
                     stdin: () => {
                         let result = prompt();
                         echo(result);
                         return result;
                     },
+                    // stdout: data => {
+                    //     console.log(data)
+                    //     say `${data}`
+                    // },
                     // args: ['-v'],
-                });
-
-                pyodide.runPython(`
-                    from pyodide.ffi import to_js
-                    from pyodide.console import BANNER
-                    from pyodide.http import pyfetch
-                    import builtins
-                    import js
-
-                    def say(s):
-                        js.jQuery('#console_say_output').append(s)
-
-                    say('Python started!')
-
-                    async def main():
-                        # with open('main.py', 'r') as file:
-                        #     mainpy = file.read()
-                        # print('mainpy', mainpy)
-                        import main
-
-                    # See https://stackoverflow.com/a/60993635/24558
-                    builtins.hello = 'Hello, world!'
-
-                    main()
-                `)
-                
-                return pyodide
+                }));
             }
 
-            async function loadMainpy() {
+            function loadMainpy() {
                 return fetch('main.py').then(res => res.text());
             }
 
@@ -73,7 +50,13 @@
                 Promise.all([startPy(), loadMainpy()])
                 .then(([pyodide, mainpy]) => {
                     pyodide.FS.writeFile("main.py", mainpy, {encoding: "utf8"})
-                    // interpreter('import main');
+                    pyodide.runPython(`
+                        import builtins
+                        import js
+                        builtins.say = lambda s: js.jQuery('#console_say_output').append(s + '\\n')
+                        say('Python started!')
+                        import main
+                    `)
                 });
             });
         </script>
