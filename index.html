@@ -1,0 +1,117 @@
+
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <script src="https://cdn.jsdelivr.net/npm/jquery"></script>
+        <script src="https://cdn.jsdelivr.net/npm/say"></script>
+    </head>
+    <body>
+        <button style="position: fixed; z-index: 1000; top: 10px; right: 10px">Go</button>
+        <pre id="console_say_output"></pre>
+        <script>
+            "use strict";
+            console.clear();
+
+            globalThis.read = () => {
+                console.log('in read()')
+                return new Promise(resolve => $('button').one('click', event => {
+                    console.log('resolve read()', event)
+                    resolve(event)
+                }))
+            }
+
+            function sleep(sec) {
+                return new Promise((resolve) => setTimeout(resolve, sec));
+            }
+            
+            async function startPy() {
+                // full, debug, or pyc
+                const {loadPyodide} = await import("https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc/pyodide.mjs");
+                
+                const pyodide = await loadPyodide({
+                    stdin: () => {
+                        let result = prompt();
+                        echo(result);
+                        return result;
+                    },
+                    // args: ['-v'],
+                });
+
+                pyodide.runPython(`
+                    from pyodide.ffi import to_js
+                    from pyodide.console import BANNER
+                    from pyodide.http import pyfetch
+                    import builtins
+                    import js
+
+                    def say(s):
+                        js.jQuery('#console_say_output').append(s)
+
+                    say('Python started!')
+
+                    async def main():
+                        # with open('main.py', 'r') as file:
+                        #     mainpy = file.read()
+                        # print('mainpy', mainpy)
+                        import main
+
+                    # See https://stackoverflow.com/a/60993635/24558
+                    builtins.hello = 'Hello, world!'
+
+                    main()
+                `)
+                
+                return pyodide
+            }
+
+            async function loadMainpy() {
+                return fetch('main.py').then(res => res.text());
+            }
+
+            $(document).ready(() => {
+                Promise.all([startPy(), loadMainpy()])
+                .then(([pyodide, mainpy]) => {
+                    pyodide.FS.writeFile("main.py", mainpy, {encoding: "utf8"})
+                    // interpreter('import main');
+                });
+            });
+        </script>
+    </body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
