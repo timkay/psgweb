@@ -47,14 +47,15 @@
                 })
             }
 
-            function loadMainpy() {
-                return fetch('main.py')
+            function loadFile(fn) {
+                return fetch(fn)
                 .then(res => res.text());
             }
 
             $(document).ready(() => {
-                Promise.all([startPy(), loadMainpy()])
-                .then(([pyodide, mainpy]) => {
+                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile('main.py')])
+                .then(([pyodide, psgpy, mainpy]) => {
+                    pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
                     pyodide.FS.writeFile("main.py", mainpy, {encoding: "utf8"})
                     pyodide.runPython(String.raw `
                         import builtins
@@ -87,12 +88,8 @@
                                 result = asyncio.run(main())
 
                         builtins.read = read
-                        
-                        # print(micropip)
 
                         import main
-                        # import micropip
-                        # print('here')
                     `)
                 });
             });
