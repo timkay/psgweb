@@ -36,7 +36,11 @@
             function startPy() {
                 // full, debug, or pyc
                 return import("https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc/pyodide.mjs")
-                .then(({loadPyodide}) => loadPyodide())
+                .then(({loadPyodide}) => loadPyodide({
+                    // args: ['-v'],
+                    // fullStdLib: true,
+                    // packages: ['micropip', 'locks'],
+                }))
                 .then(pyodide => {
                     pyodide.setStdout({batched: s => say `${s}`});
                     return pyodide
@@ -83,8 +87,12 @@
                                 result = asyncio.run(main())
 
                         builtins.read = read
+                        
+                        # print(micropip)
 
                         import main
+                        # import micropip
+                        # print('here')
                     `)
                 });
             });

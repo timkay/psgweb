@@ -1,7 +1,5 @@
 
 
-# import asyncio
-
 print('Hello from main.py!')
 a = 3 + 70
 print(f'{a=}')
@@ -17,6 +15,7 @@ proxy = js.eval("""
 """)
 obj = proxy.to_py()
 print(f'{obj=}')
+
 
 print('before')
 read()
