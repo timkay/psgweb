@@ -23,7 +23,7 @@
             "use strict";
             console.clear();
 
-            window.say = (s, ...v) => {
+            globalThis.say = (s, ...v) => {
                 const t = JSON.say(s, ...v);
                 if (typeof t === 'string') {
                     const part = t.split(' ')
@@ -31,18 +31,6 @@
                 }
             }
 
-            globalThis.read = () => {
-                say `in read()`
-                return new Promise(resolve => $('button').one('click', event => {
-                    say `resolve read()`
-                    resolve(event)
-                }))
-            }
-
-            function sleep(sec) {
-                return new Promise((resolve) => setTimeout(resolve, sec));
-            }
-            
             function startPy() {
                 // full, debug, or pyc
                 return import("https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc/pyodide.mjs")
@@ -68,48 +56,15 @@
                     pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
                     pyodide.FS.writeFile("main.py", mainpy, {encoding: "utf8"})
                     pyodide.runPython(String.raw `
-                        import builtins
-                        import js
-                        import asyncio
-
-                        builtins.say = lambda s: js.jQuery('#console_say_output').append(s + '\n')
-                        say('Python started!')
-                        
-                        async def jsread():
-                            result = await js.read()
-                            print(f'result {js.JSON.stringify(result, None, 4)}')
-                        
-                        def read():
-                            # See https://stackoverflow.com/a/61331974/24558
-                            try:
-                                loop = asyncio.get_running_loop()
-                            except RuntimeError:  # 'RuntimeError: There is no current event loop...'
-                                loop = None
-                            
-                            if loop and loop.is_running():
-                                print('Async event loop already running. Adding coroutine to the event loop.')
-                                task = loop.create_task(jsread())
-                                # ^-- https://docs.python.org/3/library/asyncio-task.html#task-object
-                                # Optionally, a callback function can be executed when the coroutine completes
-                                task.add_done_callback(
-                                    lambda t: print(f'Task done with result={t.result()}  << return val of main()'))
-                            else:
-                                print('Starting new event loop')
-                                result = asyncio.run(main())
-
-                        builtins.read = read
-
                         import main
                     `)
-                    // const timer = setTimeout(() => {
-                    //     console.log('tick')
-                    //     pyodide.pyimport('PySimpleGUI').test()
-                    //     pyodide.pyimport('PySimpleGUI').Window.handle(Window, 'click')
-                    //     pyodide.pyimport('main').window.hello()
-                    // }, 2000)
-                    $('body').on('click', event => {
-                        pyodide.pyimport('PySimpleGUI').Window.dispatch_to_all_windows($(event.target).data('id'), event)
-                    })
+                    const dispatcher = pyodide.pyimport('PySimpleGUI').Window.dispatch_to_all_windows
+                    const dispatch_to_all_windows = event => {
+                        dispatcher($(event.target).data('id') || $('body').data('id'), event)
+                    }
+                    $('body')
+                        .on('click', dispatch_to_all_windows)
+                        .on('keyup', dispatch_to_all_windows)
                 });
             });
         </script>
