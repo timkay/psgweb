@@ -2,13 +2,23 @@
 <html>
     <head>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>PSGWeb Demo</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+        <style>
+            #console_say_output {
+                position: fixed;
+                left: 10px;
+                bottom: 10px;
+            }
+        </style>
     </head>
     <body>
-        <button style="position: fixed; z-index: 1000; top: 10px; right: 10px">Go</button>
+        <div id="root" class="container overflow-hidden text-center"></div>
         <pre id="console_say_output"></pre>
         <script src="https://cdn.jsdelivr.net/npm/jquery"></script>
         <script src="https://cdn.jsdelivr.net/npm/@timkay/say"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
         <script>
             "use strict";
             console.clear();
@@ -91,6 +101,15 @@
 
                         import main
                     `)
+                    // const timer = setTimeout(() => {
+                    //     console.log('tick')
+                    //     pyodide.pyimport('PySimpleGUI').test()
+                    //     pyodide.pyimport('PySimpleGUI').Window.handle(Window, 'click')
+                    //     pyodide.pyimport('main').window.hello()
+                    // }, 2000)
+                    $('body').on('click', event => {
+                        pyodide.pyimport('PySimpleGUI').Window.dispatch_to_all_windows($(event.target).data('id'), event)
+                    })
                 });
             });
         </script>

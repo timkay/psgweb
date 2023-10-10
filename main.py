@@ -8,7 +8,7 @@ layout = [  [sg.Text('Some text on Row 1')],
 
 # Create the Window
 window = sg.Window('Hello Example', layout)
-    
+
 def EVENT_LOOP():
 
     # Event Loop to process "events" and get the "values" of the inputs
@@ -42,8 +42,3 @@ sg.EVENT_LOOP(EVENT_LOOP)
 # """)
 # obj = proxy.to_py()
 # print(f'{obj=}')
-
-
-# print('before')
-# read()
-# print('after')
