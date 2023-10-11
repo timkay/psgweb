@@ -1,69 +1,249 @@
 
-# import PySimpleGUI as sg
 
-# # Recipe for getting keys, one at a time as they are released
-# # If want to use the space bar, then be sure and disable the "default focus"
+here = False
 
-# layout = [[sg.Text("Press a key or scroll mouse")],
-#           [sg.Text("", size=(18, 1), key='text')],
-#           [sg.Button("OK", key='OK')]]
 
-# window = sg.Window("Keyboard Test", layout,
-#                   return_keyboard_events=True, use_default_focus=False)
+here = True
 
-# # ---===--- Loop taking in user input --- #
-# def EVENT_LOOP():
-
-#     while True:
-#         event, values = window.read()
-#         print(f'{event=} {values=}')
-
-#         text_elem = window['text']
-#         if event in ("OK", None):
-#             print(event, "exiting")
-#             break
-#         # if len(event) == 1:
-#         #     text_elem.update(value='%s - %s' % (event, ord(event)))
-#         if event is not None:
-#             text_elem.update(event)
-#         return    
+if here:
+    here = False
     
-#     window.close()
+    import PySimpleGUI as sg
 
-# sg.EVENT_LOOP(EVENT_LOOP)
-
-
-
-import PySimpleGUI as sg
-
-# All the stuff inside your window.
-layout = [  [sg.Text('Some text on Row 1')],
-            [sg.Text('Enter something on Row 2'), sg.InputText()],
-            [sg.Text('Enter something on Row 3'), sg.InputText()],
-            [sg.Button('Ok'), sg.Button('Cancel')] ]
-
-# Create the Window
-window = sg.Window('Hello Example', layout)
-
-def EVENT_LOOP():
-
-    # Event Loop to process "events" and get the "values" of the inputs
-    while True:
-        event, values = window.read()
-        print(f'event={event} values={values}')
+    """
+        Demo - Element List
     
-        # if user closes window or clicks cancel
-        if event == sg.WIN_CLOSED or event == 'Cancel':
-            break
+        All elements shown in 1 window as simply as possible.
     
-        print('You entered ', values[0])
-        return
+        Copyright 2022 PySimpleGUI
+    """
     
-    window.close()
+    
+    use_custom_titlebar = True if sg.running_trinket() else False
+    
+    def make_window(theme=None):
+    
+        NAME_SIZE = 23
+    
+    
+        def name(name):
+            dots = NAME_SIZE-len(name)-2
+            return sg.Text(name + ' ' + '•'*dots, size=(NAME_SIZE,1), justification='r',pad=(0,0), font='Courier 10')
+    
+        # sg.theme(theme)
+    
+        # NOTE that we're using our own LOCAL Menu element
+        # if use_custom_titlebar:
+        #     Menu = sg.MenubarCustom
+        # else:
+        #     Menu = sg.Menu
+    
+        # treedata = sg.TreeData()
+    
+        # treedata.Insert("", '_A_', 'Tree Item 1', [1234], )
+        # treedata.Insert("", '_B_', 'B', [])
+        # treedata.Insert("_A_", '_A1_', 'Sub Item 1', ['can', 'be', 'anything'], )
+    
+        layout_l = [
+                    [name('Text'), sg.Text('Text')],
+                    [name('Input'), sg.Input(s=15)],
+                    [name('Multiline'), sg.Multiline(s=(15,2))],
+                    [name('Output'), sg.Output(s=(15,2))],
+                    [name('Combo'), sg.Combo(sg.theme_list(), default_value=sg.theme(), s=(15,22), enable_events=True, readonly=True, k='-COMBO-')],
+                    [name('OptionMenu'), sg.OptionMenu(['OptionMenu',],s=(15,2))],
+                    [name('Checkbox'), sg.Checkbox('Checkbox', k='-CHECKBOX-')],
+                    [name('Radio'), sg.Radio('Radio One', 1), sg.Radio('Radio Two', 1)],
+                    # [name('Spin'), sg.Spin(['Spin',], s=(15,2))],
+                    # [name('Button'), sg.Button('Button')],
+                    # [name('ButtonMenu'), sg.ButtonMenu('ButtonMenu', sg.MENU_RIGHT_CLICK_EDITME_EXIT)],
+                    # [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15))],
+                    # [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2'], no_scrollbar=True,  s=(15,2))],
+                    # [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
+                    # [name('Graph'), sg.Graph((125, 50), (0,0), (125,50), k='-GRAPH-')],
+                    [sg.Button('Ok')],
+        ]
+    
+        # layout_r  = [[name('Canvas'), sg.Canvas(background_color=sg.theme_button_color()[1], size=(125,40))],
+        #             [name('ProgressBar'), sg.ProgressBar(100, orientation='h', s=(10,20), k='-PBAR-')],
+        #             [name('Table'), sg.Table([[1,2,3], [4,5,6]], ['Col 1','Col 2','Col 3'], num_rows=2)],
+        #             [name('Tree'), sg.Tree(treedata, ['Heading',], num_rows=3)],
+        #             [name('Horizontal Separator'), sg.HSep()],
+        #             [name('Vertical Separator'), sg.VSep()],
+        #             [name('Frame'), sg.Frame('Frame', [[sg.T(s=15)]])],
+        #             [name('Column'), sg.Column([[sg.T(s=15)]])],
+        #             [name('Tab, TabGroup'), sg.TabGroup([[sg.Tab('Tab1',[[sg.T(s=(15,2))]]), sg.Tab('Tab2', [[]])]])],
+        #             [name('Pane'), sg.Pane([sg.Col([[sg.T('Pane 1')]]), sg.Col([[sg.T('Pane 2')]])])],
+        #             [name('Push'), sg.Push(), sg.T('Pushed over')],
+        #             [name('VPush'), sg.VPush()],
+        #             [name('Sizer'), sg.Sizer(1,1)],
+        #             [name('StatusBar'), sg.StatusBar('StatusBar')],
+        #             [name('Sizegrip'), sg.Sizegrip()]  ]
+    
+        # Note - LOCAL Menu element is used (see about for how that's defined)
+        # layout = [[Menu([['File', ['Exit']], ['Edit', ['Edit Me', ]]],  k='-CUST MENUBAR-',p=0)],
+        #           [sg.T('PySimpleGUI Elements - Use Combo to Change Themes', font='_ 14', justification='c', expand_x=True)],
+        #           [sg.Checkbox('Use Custom Titlebar & Menubar', use_custom_titlebar, enable_events=True, k='-USE CUSTOM TITLEBAR-', p=0)],
+        #           [sg.Col(layout_l, p=0), sg.Col(layout_r, p=0)]]
+    
+        window = sg.Window('The PySimpleGUI Element List', layout_l, finalize=True, right_click_menu=sg.MENU_RIGHT_CLICK_EDITME_VER_EXIT, keep_on_top=True, use_custom_titlebar=use_custom_titlebar)
+    
+        # window['-PBAR-'].update(30)                                                     # Show 30% complete on ProgressBar
+        # window['-GRAPH-'].draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
+    
+        return window
+    
+    
+    window = make_window()
 
-sg.EVENT_LOOP(EVENT_LOOP)
+    def EVENT_LOOP():
+        global window
+        for EVENT_LOOP_AGAIN in (False, True):
+            if EVENT_LOOP_AGAIN: return
+
+            event, values = window.read()
+            print(f'{event=} {values=}')
+            # sg.Print(event, values)
+            if event == sg.WIN_CLOSED or event == 'Exit':
+                break
+        
+            if values['-COMBO-'] != sg.theme():
+                sg.theme(values['-COMBO-'])
+                window.close()
+                window = make_window()
+            # if event == '-USE CUSTOM TITLEBAR-':
+            #     use_custom_titlebar = values['-USE CUSTOM TITLEBAR-']
+            #     sg.set_options(use_custom_titlebar=use_custom_titlebar)
+            #     window.close()
+            #     window = make_window()
+            # if event == 'Edit Me':
+            #     sg.execute_editor(__file__)
+            # elif event == 'Version':
+            #     sg.popup_scrolled(__file__, sg.get_versions(), keep_on_top=True, non_blocking=True)
+    
+            return
+        window.close()
+
+    sg.EVENT_LOOP(EVENT_LOOP)
 
 
+
+if here:
+    here = False
+
+    from pyodide.http import pyfetch
+    
+    demos_url = 'https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms'
+    print(demos_url)
+    res = await pyfetch(demos_url)
+    data = await res.json()
+    print(data)
+    for item in data:
+        print(item['path'])
+
+
+
+if here:
+    here = False
+
+    import PySimpleGUI as sg
+    
+    # All the stuff inside your window.
+    layout = [  [sg.Text('Some text on Row 1')],
+                [sg.Text('Enter something on Row 2'), sg.InputText()],
+                [sg.Button('Ok'), sg.Button('Cancel')] ]
+    
+    # Create the Window
+    window = sg.Window('Hello Example', layout)
+    
+    def EVENT_LOOP():
+        for EVENT_LOOP_AGAIN in (False, True):
+            if EVENT_LOOP_AGAIN: return
+    
+            event, values = window.read()
+            print(f'event={event} values={values}')
+        
+            # if user closes window or clicks cancel
+            if event == sg.WIN_CLOSED or event == 'Cancel':
+                break
+        
+            print('You entered', values[0])
+            return
+        
+        window.close()
+    
+    sg.EVENT_LOOP(EVENT_LOOP)
+
+
+
+
+if here:
+    here = False
+
+    import PySimpleGUI as sg
+    
+    # All the stuff inside your window.
+    layout = [  [sg.Text('Some text on Row 1')],
+                [sg.Text('Enter something on Row 2'), sg.InputText()],
+                [sg.Button('Ok'), sg.Button('Cancel')] ]
+    
+    # Create the Window
+    window = sg.Window('Hello Example', layout)
+    
+    def EVENT_LOOP():
+        for EVENT_LOOP_AGAIN in (False, True):
+            if EVENT_LOOP_AGAIN: return
+    
+            event, values = window.read()
+            sg.Print(f's event={event} values={values}')
+        
+            # if user closes window or clicks cancel
+            if event == sg.WIN_CLOSED or event == 'Cancel':
+                break
+        
+            print('You entered', values[0])
+            return
+        
+        window.close()
+    
+    sg.EVENT_LOOP(EVENT_LOOP)
+
+
+if here:
+    here = False
+
+    import PySimpleGUI as sg
+
+    # Recipe for getting keys, one at a time as they are released
+    # If want to use the space bar, then be sure and disable the "default focus"
+    
+    layout = [[sg.Text("Press a key or scroll mouse")],
+              [sg.Text("", size=(18, 1), key='text')],
+              [sg.Button("OK", key='OK')]]
+    
+    window = sg.Window("Keyboard Test", layout,
+                      return_keyboard_events=True, use_default_focus=False)
+    
+    # ---===--- Loop taking in user input --- #
+    def EVENT_LOOP():
+        for EVENT_LOOP_AGAIN in (False, True):
+            if EVENT_LOOP_AGAIN: return
+
+            event, values = window.read()
+            print(f'{event=} {values=}')
+    
+            text_elem = window['text']
+            if event in ("OK", None):
+                print(event, "exiting")
+                break
+            # if len(event) == 1:
+            #     text_elem.update(value='%s - %s' % (event, ord(event)))
+            if event is not None:
+                text_elem.update(event)
+            return    
+        
+        window.close()
+    
+    sg.EVENT_LOOP(EVENT_LOOP)
 
 
 # print('Hello from main.py!')
