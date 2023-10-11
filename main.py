@@ -60,7 +60,7 @@ if here:
                     # [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2'], no_scrollbar=True,  s=(15,2))],
                     # [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
                     # [name('Graph'), sg.Graph((125, 50), (0,0), (125,50), k='-GRAPH-')],
-                    [sg.Button('Ok')],
+                    [sg.Push(), sg.Button('Ok'), sg.Button('Cancel')],
         ]
     
         # layout_r  = [[name('Canvas'), sg.Canvas(background_color=sg.theme_button_color()[1], size=(125,40))],
@@ -101,7 +101,7 @@ if here:
             if EVENT_LOOP_AGAIN: return
 
             event, values = window.read()
-            print(f'{event=} {values=}')
+            print(event, values)
             # sg.Print(event, values)
             if event == sg.WIN_CLOSED or event == 'Exit':
                 break

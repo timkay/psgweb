@@ -82,13 +82,13 @@ class Text(Control):
         if self._kwargs.get('font'):
             cls.append('font-monospace')
         cls = ' '.join(cls)
-        return self.to_tag('p', f'class="{cls}"')
+        return self.to_tag('div', f'class="{cls}"')
 
 class InputText(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
     def __repr__(self):
-        return self.to_tag('input', 'type="text" class="form-control" placeholder="input" aria-label="input" aria-describedby="basic-addon1"')
+        return self.to_tag('input', 'type="text" placeholder="input"')
     def value(self):
         return js.jQuery(f'[data-id={self._id}]').val()
 
@@ -104,19 +104,19 @@ class Button(Control):
         window.process(elt.data('key') or elt.text())
 
     def __repr__(self):
-        return self.to_tag('button', 'type="button" class="btn btn-primary"')
+        return self.to_tag('button', 'type="button"')
 
 class Multiline(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
     def __repr__(self):
-        return self.to_tag('textarea', 'class="form-control" placeholder="input" aria-label="input" aria-describedby="basic-addon1"')
+        return self.to_tag('textarea', 'placeholder="input"')
     def value(self):
         return js.jQuery(f'[data-id={self._id}]').val()
 
 class Output(Multiline):
     def __repr__(self):
-        return self.to_tag('textarea', 'disabled class="form-control" placeholder="input" aria-label="input" aria-describedby="basic-addon1"')
+        return self.to_tag('textarea', 'disabled')
     def value(self):
         pass
 
@@ -126,7 +126,7 @@ class Combo(Control):
         self._values = values
     def __repr__(self):
         options = ''.join([self.to_tag('option', '', value) for value in self._values])
-        return self.to_tag('select', 'class="form-control" placeholder="input" aria-label="input" aria-describedby="basic-addon1"', options)
+        return self.to_tag('select', 'placeholder="input"', options)
     def value(self):
         return js.jQuery(f'[data-id={self._id}]').val()
 
@@ -137,7 +137,7 @@ class Checkbox(Control):
         super().__init__(kwargs)
         self._text = text
     def __repr__(self):
-        return self.to_tag('input', 'type="checkbox" class="form-check-input"')
+        return f'<label><input type="checkbox"> {self._text}</label>'
     def value(self):
         return js.jQuery(f':checked[data-id={self._id}]').length > 0
 
@@ -147,9 +147,15 @@ class Radio(Control):
         self._text = text
         self._group_id = group_id
     def __repr__(self):
-        return self.to_tag('input', f'type="radio" name="{self._group_id}" class="form-check-input"')
+        return f'<label><input type="radio" name="{self._group_id}"> {self._text}</label>'
     def value(self):
         return js.jQuery(f':checked[data-id={self._id}]').length > 0
+
+class Push(Control):
+    def __init__(self, **kwargs):
+        super().__init__(kwargs)
+    def __repr__(self):
+        return f'<div class="push"></div>'
 
 class Window():
 
@@ -183,14 +189,18 @@ class Window():
 
     def to_html(self):
         self.add_control(Body())
-        html = f'<div class="card"><div class="card-body"><h5 class="card-title">{self._name}</h5>'
+        html = ''
+        html += '<div class="window">'
+        html += f'<div class="title">{self._name}</div>'
+        html += '<div class="body">'
         for row in self._layout:
             for control in row:
                 self.add_control(control)
-            html += '<div class="input-group">'
+            html += '<div class="row">'
             html += ''.join(map(lambda control: control.__repr__(), row))
             html += '</div>'
-        html += '</div></div>'
+        html += '</div>' #body
+        html += '</div>' #window
         return html
 
     @classmethod

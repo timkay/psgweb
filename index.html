@@ -4,8 +4,44 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>PSGWeb Demo</title>
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
         <style>
+            :root {
+                --title-radius: 3px;
+                font-family: monospace
+            }
+            body {
+                margin: 20px;
+            }
+            .window {
+                display: flex;
+                flex-direction: column;
+            }
+            .title {
+                border-radius: var(--title-radius) var(--title-radius) 0 0;
+                background: blue;
+                color: white;
+                padding: 4px;
+                text-align: center;
+                font-size: large;
+                font-weight: bold;
+            }
+            .body {
+                display: flex;
+                flex-direction: column;
+                border: thin solid gray;
+                border-radius: 0 0 var(--title-radius) var(--title-radius);
+                padding: 0 8px 8px 0;
+            }
+            .row {
+                display: flex;
+                align-items: center;
+            }
+            .row > * {
+                margin: 8px 0 0 8px;
+            }
+            .push {
+                flex-grow: 1000;
+            }
             #console_say_output {
                 position: fixed;
                 left: 10px;
@@ -15,11 +51,10 @@
         </style>
     </head>
     <body>
-        <div id="root" class="container overflow-hidden text-center"></div>
+        <div id="root"></div>
         <pre id="console_say_output"></pre>
+        <script src="https://unpkg.com/@timkay/say"></script>
         <script src="https://code.jquery.com/jquery-3.7.1.slim.min.js" integrity="sha256-kmHvs0B+OpCW5GVHUNjv9rOmY0IvSIRcf7zGUDTDQM8=" crossorigin="anonymous"></script>
-        <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js" integrity="sha256-lSjKY0/srUM9BE3dPm+c4fBo1dky2v27Gdjm2uoZaL0=" crossorigin="anonymous"></script>        <script src="https://cdn.jsdelivr.net/npm/@timkay/say"></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
         <script>
             "use strict";
             console.clear();
