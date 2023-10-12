@@ -149,17 +149,23 @@ class Radio(Control):
     def value(self):
         return js.jQuery(f':checked[data-id={self._id}]').length > 0
 
+class ProgressBar(Control):
+    def __init__(self, max_value, **kwargs):
+        super().__init__(kwargs)
+    def __repr__(self):
+        return f'<progress-bar width="100"></progress-bar>'
+
 class Push(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
     def __repr__(self):
         return f'<div class="push"></div>'
 
-class ProgressBar(Control):
-    def __init__(self, max_value, **kwargs):
+class Wrap(Control):
+    def __init__(self, **kwargs):
         super().__init__(kwargs)
     def __repr__(self):
-        return f'<progress-bar width="100"></progress-bar>'
+        return f'<div class="wrap"></div>'
 
 class Column(Control):
     def __init__(self, list, **kwargs):

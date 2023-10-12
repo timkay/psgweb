@@ -42,9 +42,12 @@
             .row {
                 display: flex;
                 align-items: baseline;
+                flex-wrap: nowrap;
+            }
+            .row:has(.wrap) {
                 flex-wrap: wrap;
             }
-            .row > * {
+            .row > :not(.wrap, .column) {
                 margin: 8px 0 0 8px;
             }
             .push {
@@ -148,6 +151,7 @@
                             div {
                                 display: inline-block;
                                 height: 20px;
+                                vertical-align: -5px;
                             }
                             div:has(div) {
                                 background: #d8d8d8;
