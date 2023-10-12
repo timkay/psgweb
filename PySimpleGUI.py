@@ -164,7 +164,7 @@ class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
         super().__init__(kwargs)
     def to_html(self):
-        return f'<progress-bar width="100"></progress-bar>'
+        return f'<progress-bar width="100" style="width: 100%"></progress-bar>'
 
 class HSep(Control):
     def __init__(self, **kwargs):

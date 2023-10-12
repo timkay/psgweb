@@ -38,10 +38,12 @@
                 display: flex;
                 flex-direction: column;
                 flex-grow: 1;
+                /*flex: 1 1 auto;*/
             }
             .row {
                 display: flex;
                 align-items: baseline;
+                justify-content: stretch;
                 flex-wrap: nowrap;
             }
             .row:has(.wrap) {
@@ -150,8 +152,8 @@
                                 vertical-align: -5px;
                             }
                             div:has(div) {
-                                background: #d8d8d8;
                                 overflow: hidden;
+                                background: #d8d8d8;
                             }
                             div > div {
                                 background: #77f;
@@ -170,18 +172,22 @@
                 
                 attributeChangedCallback(attrName, oldVal, newVal) {
                     if (!this.shadowRoot) return
-                    this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
-                    this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)
+                    if (attrName === 'width') {
+                        this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
+                    }
+                    if (attrName === 'progress') {
+                        this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)
+                    }
                 }
             })
             
             let progress = 0
             const tick = () => {
-                if (progress > 110) progress = -100
+                if (progress > 100) progress = 0
                 document.querySelectorAll('progress-bar').forEach(div => div.setAttribute('progress', progress + '%'))
-                progress += 1
+                progress += 4
             }
-            setInterval(tick, 10)
+            setInterval(tick, 100)
         </script>
     </body>
 </html>
