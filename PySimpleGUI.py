@@ -1,5 +1,6 @@
 
-import js
+from js import jQuery
+from pyodide.ffi import create_proxy
 
 WIN_CLOSED = 11
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = 12
@@ -38,9 +39,11 @@ class Control():
         return f'<{name} {data} {attr}>{text}</{name}>'
 
     def click(self, window, id, event):
+        return
         print('ignored click event')
 
     def change(self, window, id, event):
+        return
         print('ignored change event')
 
 
@@ -53,17 +56,23 @@ class Control():
             print('ignored mousewheel event')
 
     def update(self, **kwargs):
-        pass
+        print('ignored update')
     
     def value(self):
         pass
+
+    # By default, a control has only one (key, value), and we know what the key
+    # is. Get the value from the control itself. The Column control overloads
+    # values() to recurse.
+    def values(self):
+        return [(self._key, self.value())]
 
 class Body(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
         # add data-id=N to the document body,
         # so that events find their way to a control
-        js.jQuery('body').data('id', self._id)
+        jQuery('body').data('id', self._id)
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
             window.process(event.key)
@@ -78,17 +87,17 @@ class Text(Control):
     def update(self, text):
         print(f'update {self._text} --> {text}')
         self._text = text
-        js.jQuery(f'[data-key={self._key}]').text(text)
-    def __repr__(self):
+        jQuery(f'[data-key={self._key}]').text(text)
+    def to_html(self):
         return self.to_tag('div', 'class="nowrap"')
 
 class InputText(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
-    def __repr__(self):
+    def to_html(self):
         return self.to_tag('input', 'type="text" placeholder="input"')
     def value(self):
-        return js.jQuery(f'[data-id={self._id}]').val()
+        return jQuery(f'[data-id={self._id}]').val()
 
 Input = InputText
 
@@ -98,22 +107,22 @@ class Button(Control):
         self._text = text
 
     def click(self, window, id, event):
-        elt = js.jQuery(f'button[data-id={self._id}]')
+        elt = jQuery(f'button[data-id={self._id}]')
         window.process(elt.data('key') or elt.text())
 
-    def __repr__(self):
+    def to_html(self):
         return self.to_tag('button', 'type="button"')
 
 class Multiline(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
-    def __repr__(self):
+    def to_html(self):
         return self.to_tag('textarea', 'placeholder="multiline\ninput"')
     def value(self):
-        return js.jQuery(f'[data-id={self._id}]').val()
+        return jQuery(f'[data-id={self._id}]').val()
 
 class Output(Multiline):
-    def __repr__(self):
+    def to_html(self):
         return self.to_tag('textarea', 'disabled')
     def value(self):
         pass
@@ -122,11 +131,11 @@ class Combo(Control):
     def __init__(self, values, **kwargs):
         super().__init__(kwargs)
         self._values = values
-    def __repr__(self):
+    def to_html(self):
         options = ''.join([self.to_tag('option', '', value) for value in self._values])
         return self.to_tag('select', 'placeholder="input"', options)
     def value(self):
-        return js.jQuery(f'[data-id={self._id}]').val()
+        return jQuery(f'[data-id={self._id}]').val()
 
 OptionMenu = Combo
 
@@ -134,51 +143,57 @@ class Checkbox(Control):
     def __init__(self, text, **kwargs):
         super().__init__(kwargs)
         self._text = text
-    def __repr__(self):
+    def to_html(self):
         return f'<label class="nowrap"><input type="checkbox" data-id="{self._id}"> {self._text}</label>'
     def value(self):
-        return js.jQuery(f':checked[data-id={self._id}]').length > 0
+        return jQuery(f':checked[data-id={self._id}]').length > 0
 
 class Radio(Control):
     def __init__(self, text, group_id, **kwargs):
         super().__init__(kwargs)
         self._text = text
         self._group_id = group_id
-    def __repr__(self):
+    def to_html(self):
         return f'<label class="nowrap"><input type="radio" name="{self._group_id}" data-id="{self._id}"> {self._text}</label>'
     def value(self):
-        return js.jQuery(f':checked[data-id={self._id}]').length > 0
+        return jQuery(f':checked[data-id={self._id}]').length > 0
 
 class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
         super().__init__(kwargs)
-    def __repr__(self):
+    def to_html(self):
         return f'<progress-bar width="100"></progress-bar>'
 
 class Push(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
-    def __repr__(self):
+    def to_html(self):
         return f'<div class="push"></div>'
 
 class Wrap(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
-    def __repr__(self):
+    def to_html(self):
         return f'<div class="wrap"></div>'
 
 class Column(Control):
-    def __init__(self, list, **kwargs):
+    def __init__(self, layout, **kwargs):
         super().__init__(kwargs)
-        self._list = list
-    def __repr__(self, html = ''):
+        self._layout = layout
+    def to_html(self, html = ''):
         html += '<div class="column">'
-        for row in self._list:
+        for row in self._layout:
             html += '<div class="row">'
-            html += ''.join(map(lambda control: control.__repr__(), row))
+            html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>' #row
         html += '</div>' #column
         return html
+    def values(self):
+        values = []
+        for row in self._layout:
+            for control in row:
+                values.append(control.values())
+        return values
 
 Col = Column
 
@@ -196,7 +211,9 @@ class Window():
         self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
         self._controls = []
         self._html = self.to_html()
-        self._elt = js.jQuery('#root').html(self._html)
+        self._elt = jQuery('#root').html(self._html)
+        self.add_controls(self._layout)
+        # self.listen()
 
     def __getitem__(self, key):
         control = self.__control_from_key.get(key)
@@ -206,19 +223,52 @@ class Window():
     # def __setitem__(self, key, item):
     #     self.__dict__[key] = item
 
+    def callback(self, event):
+        print('in callback')
+
+    def listen(self):
+        self._callback = create_proxy(lambda event: self.callback(event))
+        jQuery('body').on('click change keyup mousewheel', self._callback)
+
+    def close(self):
+        if self._callback:
+            jQuery('body').off('click', self._callback)
+            self._callback.destroy()
+            self._callback = None
+        jQuery(self._elt).remove()
+        print('window closed')
+
     def add_control(self, control):
-        id = control._id
         self._controls.append(control)
-        self.__window_from_item_id[id] = self
+        self.__window_from_item_id[control._id] = self
         self.__control_from_key[control._key] = control
 
     def add_controls(self, list):
-        for row in self._layout:
+        for row in list:
             for control in row:
-                self.add_control(control)
+                if hasattr(control, '_layout'):
+                    self.add_controls(control._layout)
+                else:
+                    self.add_control(control)
+
+    def values(self):
+        index = 0
+        values = {}
+        for control in self._controls:
+            # key = control._key
+            # value = control.value()
+            results = control.values()
+            if results:
+                for key, value in results:
+                    if key:
+                        values[key] = value
+                    else:
+                        if value is not None:
+                            values[index] = value
+                            index += 1
+        return values
 
     def to_html(self):
-        self.add_control(Body())
         html = ''
         html += '<div class="window">'
         html += f'<div class="title">{self._name}</div>'
@@ -226,7 +276,7 @@ class Window():
         # html += to_html(self._layout)
         for row in self._layout:
             html += '<div class="row">'
-            html += ''.join(map(lambda control: control.__repr__(), row))
+            html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>'
         html += '</div>' #body
         html += '</div>' #window
@@ -246,33 +296,14 @@ class Window():
     def dispatch(self, id, event):
         Control.dispatch(self, id, event)
 
-    def values(self):
-        index = 0
-        values = {}
-        for control in self._controls:
-            key = control._key
-            value = control.value()
-            if key:
-                values[key] = value
-            else:
-                if value is not None:
-                    values[index] = value
-                    index += 1
-        return values
-        return list(filter(lambda x: x is not None, [control.value() for control in self._controls]))
-
     def process(self, event):
         self._event = event
         self._values = self.values()
-        # print(f'process({self._event=} {self._values=})')
+        print(f'process({self._event=} {self._values=})')
         EVENT_LOOP.dispatch()
 
     def read(self):
         return self._event, self._values
-
-    def close(self):
-        js.jQuery(self._elt).remove()
-        print('window closed')
 
 # See https://pyodide.org/en/stable/usage/faq.html#how-can-i-use-a-python-function-as-an-event-handler
 class EVENT_LOOP():

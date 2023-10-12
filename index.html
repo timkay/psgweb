@@ -11,12 +11,12 @@
             }
             body {
                 margin: 20px;
-                background: white;
             }
             .window {
                 display: flex;
                 flex-direction: column;
                 overflow: auto;
+                background: #eeed;
             }
             .title {
                 border-radius: var(--title-radius) var(--title-radius) 0 0;
@@ -113,11 +113,7 @@
                     const dispatch_to_all_windows = event => {
                         dispatcher($(event.target).data('id') || $('body').data('id'), event)
                     }
-                    $('body')
-                        .on('click', dispatch_to_all_windows)
-                        .on('change', dispatch_to_all_windows)
-                        .on('keyup', dispatch_to_all_windows)
-                        .on('mousewheel', dispatch_to_all_windows)
+                    $('body').on('click change keyup mousewheel', dispatch_to_all_windows)
                 });
             });
         </script>
