@@ -54,7 +54,7 @@ if here:
             [name('Checkbox'), sg.Checkbox('Checkbox', k='-CHECKBOX-')],
             [name('Radio'), sg.Radio('Radio One', 1), sg.Radio('Radio Two', 1)],
             # [name('Spin'), sg.Spin(['Spin',], s=(15,2))],
-            # [name('Button'), sg.Button('Button')],
+            [name('Button'), sg.Button('Button')],
             # [name('ButtonMenu'), sg.ButtonMenu('ButtonMenu', sg.MENU_RIGHT_CLICK_EDITME_EXIT)],
             # [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15))],
             # [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2'], no_scrollbar=True,  s=(15,2))],
@@ -67,13 +67,13 @@ if here:
             [name('ProgressBar'), sg.ProgressBar(100, orientation='h', s=(10,20), k='-PBAR-')],
             # [name('Table'), sg.Table([[1,2,3], [4,5,6]], ['Col 1','Col 2','Col 3'], num_rows=2)],
             # [name('Tree'), sg.Tree(treedata, ['Heading',], num_rows=3)],
-            # [name('Horizontal Separator'), sg.HSep()],
+            [name('Horizontal Separator'), sg.HSep()],
             # [name('Vertical Separator'), sg.VSep()],
             # [name('Frame'), sg.Frame('Frame', [[sg.T(s=15)]])],
             # [name('Column'), sg.Column([[sg.T(s=15)]])],
             # [name('Tab, TabGroup'), sg.TabGroup([[sg.Tab('Tab1',[[sg.T(s=(15,2))]]), sg.Tab('Tab2', [[]])]])],
             # [name('Pane'), sg.Pane([sg.Col([[sg.T('Pane 1')]]), sg.Col([[sg.T('Pane 2')]])])],
-            # [name('Push'), sg.Push(), sg.T('Pushed over')],
+            [name('Push'), sg.Push(), sg.T('Pushed over')],
             # [name('VPush'), sg.VPush()],
             # [name('Sizer'), sg.Sizer(1,1)],
             # [name('StatusBar'), sg.StatusBar('StatusBar')],
@@ -86,7 +86,7 @@ if here:
             # [sg.T('PySimpleGUI Elements - Use Combo to Change Themes', font='_ 14', justification='c', expand_x=True)],
             # [sg.Checkbox('Use Custom Titlebar & Menubar', use_custom_titlebar, enable_events=True, k='-USE CUSTOM TITLEBAR-', p=0)],
             [sg.Wrap(), sg.Col(layout_l, p=0), sg.Col(layout_r, p=0)],
-            [sg.Push(), sg.Button('Ok'), sg.Button('Cancel')],
+            [sg.Push(), sg.Button('Ok'), sg.Button('Exit')],
         ]
     
         window = sg.Window('The PySimpleGUI Element List', layout, finalize=True, right_click_menu=sg.MENU_RIGHT_CLICK_EDITME_VER_EXIT, keep_on_top=True, use_custom_titlebar=use_custom_titlebar)

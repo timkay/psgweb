@@ -91,6 +91,8 @@ class Text(Control):
     def to_html(self):
         return self.to_tag('div', 'class="nowrap"')
 
+T = Text
+
 class InputText(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
@@ -164,6 +166,12 @@ class ProgressBar(Control):
     def to_html(self):
         return f'<progress-bar width="100"></progress-bar>'
 
+class HSep(Control):
+    def __init__(self, **kwargs):
+        super().__init__(kwargs)
+    def to_html(self):
+        return f'<hr style="width: 100%" />'
+
 class Push(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
@@ -213,7 +221,7 @@ class Window():
         self._html = self.to_html()
         self._elt = jQuery('#root').html(self._html)
         self.add_controls(self._layout)
-        # self.listen()
+        self.listen()
 
     def __getitem__(self, key):
         control = self.__control_from_key.get(key)
@@ -224,7 +232,8 @@ class Window():
     #     self.__dict__[key] = item
 
     def callback(self, event):
-        print('in callback')
+        id = jQuery(event.target).data('id')
+        self.dispatch(id, event)
 
     def listen(self):
         self._callback = create_proxy(lambda event: self.callback(event))

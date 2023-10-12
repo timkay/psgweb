@@ -109,11 +109,11 @@
                     //     import main
                     // `)
                     pyodide.runPythonAsync(mainpy)
-                    const dispatcher = pyodide.pyimport('PySimpleGUI').Window.dispatch_to_all_windows
-                    const dispatch_to_all_windows = event => {
-                        dispatcher($(event.target).data('id') || $('body').data('id'), event)
-                    }
-                    $('body').on('click change keyup mousewheel', dispatch_to_all_windows)
+                    // const dispatcher = pyodide.pyimport('PySimpleGUI').Window.dispatch_to_all_windows
+                    // const dispatch_to_all_windows = event => {
+                    //     dispatcher($(event.target).data('id') || $('body').data('id'), event)
+                    // }
+                    // $('body').on('click change keyup mousewheel', dispatch_to_all_windows)
                 });
             });
         </script>
