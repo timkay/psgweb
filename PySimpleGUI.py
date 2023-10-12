@@ -61,6 +61,8 @@ class Control():
 class Body(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
+        # add data-id=N to the document body,
+        # so that events find their way to a control
         js.jQuery('body').data('id', self._id)
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
@@ -78,11 +80,7 @@ class Text(Control):
         self._text = text
         js.jQuery(f'[data-key={self._key}]').text(text)
     def __repr__(self):
-        cls = ['col-form-label']
-        if self._kwargs.get('font'):
-            cls.append('font-monospace')
-        cls = ' '.join(cls)
-        return self.to_tag('div', f'class="{cls}"')
+        return self.to_tag('div', 'class="nowrap"')
 
 class InputText(Control):
     def __init__(self, **kwargs):
@@ -110,7 +108,7 @@ class Multiline(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
     def __repr__(self):
-        return self.to_tag('textarea', 'placeholder="input"')
+        return self.to_tag('textarea', 'placeholder="multiline\ninput"')
     def value(self):
         return js.jQuery(f'[data-id={self._id}]').val()
 
@@ -137,7 +135,7 @@ class Checkbox(Control):
         super().__init__(kwargs)
         self._text = text
     def __repr__(self):
-        return f'<label><input type="checkbox"> {self._text}</label>'
+        return f'<label class="nowrap"><input type="checkbox" data-id="{self._id}"> {self._text}</label>'
     def value(self):
         return js.jQuery(f':checked[data-id={self._id}]').length > 0
 
@@ -147,7 +145,7 @@ class Radio(Control):
         self._text = text
         self._group_id = group_id
     def __repr__(self):
-        return f'<label><input type="radio" name="{self._group_id}"> {self._text}</label>'
+        return f'<label class="nowrap"><input type="radio" name="{self._group_id}" data-id="{self._id}"> {self._text}</label>'
     def value(self):
         return js.jQuery(f':checked[data-id={self._id}]').length > 0
 
@@ -156,6 +154,27 @@ class Push(Control):
         super().__init__(kwargs)
     def __repr__(self):
         return f'<div class="push"></div>'
+
+class ProgressBar(Control):
+    def __init__(self, max_value, **kwargs):
+        super().__init__(kwargs)
+    def __repr__(self):
+        return f'<progress-bar width="100"></progress-bar>'
+
+class Column(Control):
+    def __init__(self, list, **kwargs):
+        super().__init__(kwargs)
+        self._list = list
+    def __repr__(self, html = ''):
+        html += '<div class="column">'
+        for row in self._list:
+            html += '<div class="row">'
+            html += ''.join(map(lambda control: control.__repr__(), row))
+            html += '</div>' #row
+        html += '</div>' #column
+        return html
+
+Col = Column
 
 class Window():
 
@@ -187,15 +206,19 @@ class Window():
         self.__window_from_item_id[id] = self
         self.__control_from_key[control._key] = control
 
+    def add_controls(self, list):
+        for row in self._layout:
+            for control in row:
+                self.add_control(control)
+
     def to_html(self):
         self.add_control(Body())
         html = ''
         html += '<div class="window">'
         html += f'<div class="title">{self._name}</div>'
         html += '<div class="body">'
+        # html += to_html(self._layout)
         for row in self._layout:
-            for control in row:
-                self.add_control(control)
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.__repr__(), row))
             html += '</div>'
@@ -207,9 +230,12 @@ class Window():
     def dispatch_to_all_windows(cls, id, event):
         # window = cls.__window_from_item_id[id]
         # window.dispatch(id, event)
-        window = cls.__window_from_item_id[1]
-        # print(f'dispatch_to_all_windows {window._id=} {id=} {event=}')
-        window.dispatch(id, event)
+        try:
+            window = cls.__window_from_item_id[1]
+            # print(f'dispatch_to_all_windows {window._id=} {id=} {event=}')
+            window.dispatch(id, event)
+        except:
+            print(f'no window found')
 
     def dispatch(self, id, event):
         Control.dispatch(self, id, event)
@@ -242,6 +268,7 @@ class Window():
         js.jQuery(self._elt).remove()
         print('window closed')
 
+# See https://pyodide.org/en/stable/usage/faq.html#how-can-i-use-a-python-function-as-an-event-handler
 class EVENT_LOOP():
     def __init__(self, loopfn):
         self.__class__.__self = self

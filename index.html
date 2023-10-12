@@ -7,14 +7,16 @@
         <style>
             :root {
                 --title-radius: 3px;
-                font-family: monospace
+                font-family: monospace;
             }
             body {
                 margin: 20px;
+                background: white;
             }
             .window {
                 display: flex;
                 flex-direction: column;
+                overflow: auto;
             }
             .title {
                 border-radius: var(--title-radius) var(--title-radius) 0 0;
@@ -32,15 +34,24 @@
                 border-radius: 0 0 var(--title-radius) var(--title-radius);
                 padding: 0 8px 8px 0;
             }
+            .column {
+                display: flex;
+                flex-direction: column;
+                flex-grow: 1;
+            }
             .row {
                 display: flex;
-                align-items: center;
+                align-items: baseline;
+                /*flex-wrap: nowrap;*/
             }
             .row > * {
                 margin: 8px 0 0 8px;
             }
             .push {
                 flex-grow: 1000;
+            }
+            .nowrap {
+                white-space: nowrap;
             }
             #console_say_output {
                 position: fixed;
@@ -60,10 +71,10 @@
             console.clear();
 
             globalThis.say = (s, ...v) => {
-                const t = JSON.say(s, ...v);
+                const t = JSON.say(s, ...v)
                 if (typeof t === 'string') {
-                    const part = t.split(' ')
-                    console.elt.innerHTML += `<span title="${part[0]}" style="cursor: pointer; background: #f8f8ef">${part.slice(1).join(' ')}</span>\n`;
+                    const [_, ...s] = t.split(' ')
+                    console.elt.innerHTML += s.join(' ').replace(/^"(.*)"$/g, '$1') + '\n'
                 }
             }
 
@@ -97,7 +108,6 @@
                     pyodide.runPythonAsync(mainpy)
                     const dispatcher = pyodide.pyimport('PySimpleGUI').Window.dispatch_to_all_windows
                     const dispatch_to_all_windows = event => {
-                        console.log(event)
                         dispatcher($(event.target).data('id') || $('body').data('id'), event)
                     }
                     $('body')
@@ -107,6 +117,71 @@
                         .on('mousewheel', dispatch_to_all_windows)
                 });
             });
+        </script>
+        <script>
+            customElements.define('progress-bar', class extends HTMLElement {
+
+                static observedAttributes = ['width', 'progress'];
+
+                constructor() {
+                    super()
+                }
+                
+                get width() {
+                    const width = this.getAttribute('width')
+                    if (!width) return '100%'
+                    if (width.endsWith('%')) return width
+                    return width + 'px'
+                }
+                
+                get progress() {
+                    const progress = this.getAttribute('progress')
+                    if (!progress?.endsWith('%')) return progress
+                    const scrollWidth = this.shadowRoot.querySelectorAll('div:has(div)')[0].scrollWidth
+                    return scrollWidth * parseFloat(progress) / 100
+                }
+                
+                connectedCallback() {
+                    const template = document.createElement('template')
+                    template.innerHTML = String.raw `
+                        <style>
+                            div {
+                                display: inline-block;
+                                height: 20px;
+                            }
+                            div:has(div) {
+                                background: #d8d8d8;
+                                overflow: hidden;
+                            }
+                            div > div {
+                                background: #77f;
+                            }
+                        </style>
+                        <div><div></div></div>
+                    `
+                    const elt = template.content
+                    this.attachShadow({mode: 'open'}).appendChild(elt)
+                    this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
+                    this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)
+                }
+                
+                disconnectedCallback() {
+                }
+                
+                attributeChangedCallback(attrName, oldVal, newVal) {
+                    if (!this.shadowRoot) return
+                    this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
+                    this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)
+                }
+            })
+            
+            let progress = 0
+            const tick = () => {
+                if (progress > 110) progress = -100
+                document.querySelectorAll('progress-bar').forEach(div => div.setAttribute('progress', progress + '%'))
+                progress += 1
+            }
+            setInterval(tick, 10)
         </script>
     </body>
 </html>
