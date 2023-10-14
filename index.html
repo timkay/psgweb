@@ -11,14 +11,20 @@
             }
             body {
                 margin: 20px;
+                display: flex;
+                justify-content: center;
+            }
+            .root {
             }
             .window {
                 display: flex;
                 flex-direction: column;
+                align-items: stretch;
                 overflow: auto;
                 background: #eeed;
             }
             .title {
+                /*display: flex;*/
                 border-radius: var(--title-radius) var(--title-radius) 0 0;
                 background: blue;
                 color: white;
@@ -37,13 +43,15 @@
             .column {
                 display: flex;
                 flex-direction: column;
+                align-items: baseline;
+                /*flex-basis: 0;*/
                 flex-grow: 1;
                 /*flex: 1 1 auto;*/
             }
             .row {
                 display: flex;
                 align-items: baseline;
-                justify-content: stretch;
+                /*justify-content: stretch;*/
                 flex-wrap: nowrap;
             }
             .row:has(.wrap) {
@@ -53,13 +61,12 @@
                 margin: 8px 0 0 8px;
             }
             .push {
-                flex-grow: 1000;
+                flex-grow: 1;
             }
             .nowrap {
                 white-space: nowrap;
             }
-            /*div :has(>#console_say_output) {*/
-            div:has(> pre#console_say_output) {
+            div:has(> #console_say_output) {
                 position: fixed;
                 left: 14px;
                 bottom: 10px;
