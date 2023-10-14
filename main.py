@@ -24,7 +24,7 @@ here = True
 
 if here:
     here = False
-
+    
     import PySimpleGUI as sg
 
     """
@@ -73,7 +73,7 @@ if here:
             # [name('Spin'), sg.Spin(['Spin',], s=(15,2))],
             [name('Button'), sg.Button('Button')],
             # [name('ButtonMenu'), sg.ButtonMenu('ButtonMenu', sg.MENU_RIGHT_CLICK_EDITME_EXIT)],
-            # [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15))],
+            [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15))],
             [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2'], no_scrollbar=True,  s=(15,2))],
             # [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
             # [name('Graph'), sg.Graph((125, 50), (0,0), (125,50), k='-GRAPH-')],

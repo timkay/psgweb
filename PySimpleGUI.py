@@ -6,12 +6,12 @@ WIN_CLOSED = 11
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = 12
 
 Print = print
-
-def theme_list():
-    return ['a', 'b', 'c']
     
 def theme(name=None):
-    return 'a'
+    return 'Default Theme'
+
+def theme_list():
+    return [theme(), 'Theme 2', 'Theme 3']
 
 class Control():
 
@@ -120,9 +120,9 @@ class Listbox(Control):
         super().__init__(kwargs)
         self._list = list
     def to_html(self):
-        print('hello')
+        w, h = self._kwargs.get('s', (10, 1))
         options = [f'<option>{item}</option>' for item in self._list]
-        return self.to_tag('select', '', ''.join(options))
+        return self.to_tag('select', f'size="{h}"', ''.join(options))
     def value(self):
         return jQuery(f'[data-id={self._id}]').val()
     def change(self, event):
@@ -147,12 +147,24 @@ class Combo(Control):
         super().__init__(kwargs)
         self._values = values
     def to_html(self):
+        id = f'datalist-{self._id}'
         options = ''.join([self.to_tag('option', '', value) for value in self._values])
-        return self.to_tag('select', 'placeholder="input"', options)
+        default = self._kwargs.get('default_value')
+        default = f'value="{default}"' if default else ''
+        return self.to_tag('input', f'list="{id}" {default}') + self.to_tag('datalist', f'id="{id}"', options)
     def value(self):
         return jQuery(f'[data-id={self._id}]').val()
 
 OptionMenu = Combo
+
+class Slider(Control):
+    def __init__(self, range, **kwargs):
+        super().__init__(kwargs)
+        self._min, self._max = range
+    def to_html(self):
+        return self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
+    def value(self):
+        return jQuery(f'[data-id={self._id}]').val()
 
 class Checkbox(Control):
     def __init__(self, text, **kwargs):
