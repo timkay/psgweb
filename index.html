@@ -58,29 +58,42 @@
             .nowrap {
                 white-space: nowrap;
             }
-            #console_say_output {
+            /*div :has(>#console_say_output) {*/
+            div:has(> pre#console_say_output) {
                 position: fixed;
                 left: 10px;
                 bottom: 10px;
                 z-index: -100;
+                width: calc(100% - 20px);
+                height: calc(100% - 20px);
+                overflow: hidden;
+                overflow-y: scroll;
+            }
+            pre#console_say_output {
+                position: absolute;
+                left: 0;
+                bottom: 0;
+                max-height: 100%;
+                color: #000a;
+                scroll: auto;
             }
         </style>
     </head>
     <body>
         <div id="root"></div>
-        <pre id="console_say_output"></pre>
+        <div><pre id="console_say_output"></pre></div>
         <script src="https://unpkg.com/@timkay/say"></script>
-        <script src="https://code.jquery.com/jquery-3.7.1.slim.min.js" integrity="sha256-kmHvs0B+OpCW5GVHUNjv9rOmY0IvSIRcf7zGUDTDQM8=" crossorigin="anonymous"></script>
+        <!--<script src="https://code.jquery.com/jquery-3.7.1.slim.min.js" integrity="sha256-kmHvs0B+OpCW5GVHUNjv9rOmY0IvSIRcf7zGUDTDQM8=" crossorigin="anonymous"></script>-->
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
         <script>
             "use strict";
             console.clear();
 
+            const global_say = globalThis.say
             globalThis.say = (s, ...v) => {
-                const t = JSON.say(s, ...v)
-                if (typeof t === 'string') {
-                    const [_, ...s] = t.split(' ')
-                    console.elt.innerHTML += s.join(' ').replace(/^"(.*)"$/g, '$1') + '\n'
-                }
+                global_say(s, ...v)
+                const elt = $('div:has(> pre#console_say_output')
+                elt.scrollTop(elt.prop('scrollHeight'))
             }
 
             function startPy() {
@@ -102,20 +115,115 @@
                 .then(res => res.text());
             }
 
+            // return number of spaces to prepend, so `line` matches `match`
+            // function deltaTo(match, line) {
+            //     const want = match.search(/\S|$/)
+            //     const have = line.search(/\S/)
+            //     say `${{match}}/${{want}} ${{line}}/${{have}}`
+            //     if (have < 0) return 0
+            //     return want - have
+            // }
+            function deltaTo(a, b) {
+                const as = a.search(/\S/)
+                const bs = b.search(/\S|$/)
+                // say `${{a}}/${{as}} ${{b}}/${{bs}}`
+                if (as < 0) return 1000
+                return as - bs
+            }
+            function adjust(delta, line) {
+                if (delta < 0) {
+                    return line.substr(- delta)
+                } else {
+                    return ' '.repeat(delta) + line
+                }
+            }
+
+            function massage(file) {
+
+                const eventLoopLines = String.raw `
+                    def EVENT_LOOP():
+                        global window
+                        for EVENT_LOOP_AGAIN in (False, True):
+                            if EVENT_LOOP_AGAIN: return
+                `.trimEnd().split(/\n/).slice(1)
+
+                const endLines = String.raw `
+                        return
+                    sg.EVENT_LOOP(EVENT_LOOP)
+                `.trimEnd().split(/\n/).slice(1)
+
+                const output = []
+                function addOutput(s) {
+                    output.push(s)
+                    // say `${output[output.length - 1]}`
+                }
+
+                const lines = file.split(/\r?\n/)
+
+                for (let i = 0; i < lines.length; i++) {
+                    const whileTrueLine = lines[i]
+
+                    // Copy lines until `while True:`
+                    if (whileTrueLine.match(/^\s*while\s*True\s*:\s*(?:\#.*)?$/)) {
+                        // whileTrueLine contains the `while True:`
+                        i++ // skip `while True:`
+
+                        // add the replacement loop, adjusting eventLoopLines to line
+                        // up with `while True:`
+                        const delta1 = deltaTo(whileTrueLine, eventLoopLines[0])
+                        for (let j = 0; j < eventLoopLines.length; j++) {
+                            const eventLoopLine = eventLoopLines[j]
+                            addOutput(adjust(delta1, eventLoopLine))
+                        }
+
+                        // find the first line that is outside the loop
+                        const delta2 = deltaTo(eventLoopLines[eventLoopLines.length - 1], eventLoopLines[1])
+                        // say `${{delta2}}`
+                        for (; i < lines.length; i++) {
+                            const loopLine = lines[i]
+                            const delta = deltaTo(loopLine, whileTrueLine)
+                            // say `${j} deltaTo(${loopLine}, ${whileTrueLine}) --> ${delta}`
+                            // line is in the loop if it is indented further than
+                            // the `for True:`
+                            if (delta > 0) {
+                                addOutput(adjust(delta2, loopLine))
+                            } else {
+                                addOutput(adjust(delta2, '        return'))
+
+                                // find remaining lines that are indented same as
+                                // `while True:` (whileTrueLine), which include
+                                // `window.close()`
+
+                                for (; i < lines.length; i++) {
+                                    const baseLine = lines[i]
+                                    const delta = deltaTo(baseLine, whileTrueLine)
+                                    if (delta == 0) {
+                                        addOutput(adjust(delta2, loopLine))
+                                    } else {
+                                        const delta = deltaTo(whileTrueLine, 'x')
+                                        addOutput(adjust(delta, 'sg.EVENT_LOOP(EVENT_LOOP)'))
+                                        break
+                                    }
+                                }
+                                break
+                            }
+                        }
+                        continue
+                    }
+
+                    addOutput(whileTrueLine)
+                }
+                return output.join('\n')
+            }
+
             $(document).ready(() => {
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile('main.py')])
                 .then(([pyodide, psgpy, mainpy]) => {
                     pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
-                    // pyodide.FS.writeFile("main.py", mainpy, {encoding: "utf8"})
-                    // pyodide.runPythonAsync(String.raw `
-                    //     import main
-                    // `)
-                    pyodide.runPythonAsync(mainpy)
-                    // const dispatcher = pyodide.pyimport('PySimpleGUI').Window.dispatch_to_all_windows
-                    // const dispatch_to_all_windows = event => {
-                    //     dispatcher($(event.target).data('id') || $('body').data('id'), event)
-                    // }
-                    // $('body').on('click change keyup mousewheel', dispatch_to_all_windows)
+                    // massage(mainpy)
+                    const mainpy1 = massage(mainpy)
+                    // say(mainpy1)
+                    pyodide.runPythonAsync(mainpy1)
                 });
             });
         </script>

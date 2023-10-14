@@ -115,6 +115,19 @@ class Button(Control):
     def to_html(self):
         return self.to_tag('button', 'type="button"')
 
+class Listbox(Control):
+    def __init__(self, list, **kwargs):
+        super().__init__(kwargs)
+        self._list = list
+    def to_html(self):
+        print('hello')
+        options = [f'<option>{item}</option>' for item in self._list]
+        return self.to_tag('select', '', ''.join(options))
+    def value(self):
+        return jQuery(f'[data-id={self._id}]').val()
+    def change(self, event):
+        print('changed!')
+
 class Multiline(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
@@ -308,7 +321,6 @@ class Window():
     def process(self, event):
         self._event = event
         self._values = self.values()
-        print(f'process({self._event=} {self._values=})')
         EVENT_LOOP.dispatch()
 
     def read(self):
@@ -321,7 +333,6 @@ class EVENT_LOOP():
         self._loopfn = loopfn
     @classmethod
     def dispatch(cls):
-        # print('calling loopfn', cls.__self._loopfn)
         cls.__self._loopfn()
 
 

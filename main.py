@@ -3,11 +3,28 @@
 here = False
 
 
+# here = True
+
+if here:
+    here = False
+
+    from pyodide.http import pyfetch
+    
+    demos_url = 'https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms'
+    print(demos_url)
+    res = await pyfetch(demos_url)
+    data = await res.json()
+    print('done')
+    # print(data)
+    for item in data[0:100]:
+        print(item['path'])
+
+
 here = True
 
 if here:
     here = False
-    
+
     import PySimpleGUI as sg
 
     """
@@ -57,7 +74,7 @@ if here:
             [name('Button'), sg.Button('Button')],
             # [name('ButtonMenu'), sg.ButtonMenu('ButtonMenu', sg.MENU_RIGHT_CLICK_EDITME_EXIT)],
             # [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15))],
-            # [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2'], no_scrollbar=True,  s=(15,2))],
+            [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2'], no_scrollbar=True,  s=(15,2))],
             # [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
             # [name('Graph'), sg.Graph((125, 50), (0,0), (125,50), k='-GRAPH-')],
         ]
@@ -99,50 +116,27 @@ if here:
     
     window = make_window()
 
-    def EVENT_LOOP():
-        global window
-        for EVENT_LOOP_AGAIN in (False, True):
-            if EVENT_LOOP_AGAIN: return
-
-            event, values = window.read()
-            print(event, values)
-            # sg.Print(event, values)
-            if event == sg.WIN_CLOSED or event == 'Exit':
-                break
-        
-            if values['-COMBO-'] != sg.theme():
-                sg.theme(values['-COMBO-'])
-                window.close()
-                window = make_window()
-            # if event == '-USE CUSTOM TITLEBAR-':
-            #     use_custom_titlebar = values['-USE CUSTOM TITLEBAR-']
-            #     sg.set_options(use_custom_titlebar=use_custom_titlebar)
-            #     window.close()
-            #     window = make_window()
-            # if event == 'Edit Me':
-            #     sg.execute_editor(__file__)
-            # elif event == 'Version':
-            #     sg.popup_scrolled(__file__, sg.get_versions(), keep_on_top=True, non_blocking=True)
+    while True:
+        event, values = window.read()
+        sg.Print(event, values)
+        if event == sg.WIN_CLOSED or event == 'Exit':
+            break
     
-            return
-        window.close()
+        if values['-COMBO-'] != sg.theme():
+            sg.theme(values['-COMBO-'])
+            window.close()
+            window = make_window()
+        # if event == '-USE CUSTOM TITLEBAR-':
+        #     use_custom_titlebar = values['-USE CUSTOM TITLEBAR-']
+        #     sg.set_options(use_custom_titlebar=use_custom_titlebar)
+        #     window.close()
+        #     window = make_window()
+        # if event == 'Edit Me':
+        #     sg.execute_editor(__file__)
+        # elif event == 'Version':
+        #     sg.popup_scrolled(__file__, sg.get_versions(), keep_on_top=True, non_blocking=True)
 
-    sg.EVENT_LOOP(EVENT_LOOP)
-
-
-
-if here:
-    here = False
-
-    from pyodide.http import pyfetch
-    
-    demos_url = 'https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms'
-    print(demos_url)
-    res = await pyfetch(demos_url)
-    data = await res.json()
-    print(data)
-    for item in data:
-        print(item['path'])
+    window.close()
 
 
 
@@ -159,24 +153,17 @@ if here:
     # Create the Window
     window = sg.Window('Hello Example', layout)
     
-    def EVENT_LOOP():
-        for EVENT_LOOP_AGAIN in (False, True):
-            if EVENT_LOOP_AGAIN: return
+    while True:
+        event, values = window.read()
+        print(f'event={event} values={values}')
     
-            event, values = window.read()
-            print(f'event={event} values={values}')
-        
-            # if user closes window or clicks cancel
-            if event == sg.WIN_CLOSED or event == 'Cancel':
-                break
-        
-            print('You entered', values[0])
-            return
-        
-        window.close()
+        # if user closes window or clicks cancel
+        if event == sg.WIN_CLOSED or event == 'Cancel':
+            break
     
-    sg.EVENT_LOOP(EVENT_LOOP)
+        print('You entered', values[0])
 
+    window.close()
 
 
 
@@ -193,23 +180,17 @@ if here:
     # Create the Window
     window = sg.Window('Hello Example', layout)
     
-    def EVENT_LOOP():
-        for EVENT_LOOP_AGAIN in (False, True):
-            if EVENT_LOOP_AGAIN: return
+    while True:
+        event, values = window.read()
+        sg.Print(f's event={event} values={values}')
     
-            event, values = window.read()
-            sg.Print(f's event={event} values={values}')
-        
-            # if user closes window or clicks cancel
-            if event == sg.WIN_CLOSED or event == 'Cancel':
-                break
-        
-            print('You entered', values[0])
-            return
-        
-        window.close()
+        # if user closes window or clicks cancel
+        if event == sg.WIN_CLOSED or event == 'Cancel':
+            break
     
-    sg.EVENT_LOOP(EVENT_LOOP)
+        print('You entered', values[0])
+
+    window.close()
 
 
 
@@ -229,40 +210,17 @@ if here:
                       return_keyboard_events=True, use_default_focus=False)
     
     # ---===--- Loop taking in user input --- #
-    def EVENT_LOOP():
-        for EVENT_LOOP_AGAIN in (False, True):
-            if EVENT_LOOP_AGAIN: return
+    while True:
+        event, values = window.read()
+        print(f'{event=} {values=}')
 
-            event, values = window.read()
-            print(f'{event=} {values=}')
-    
-            text_elem = window['text']
-            if event in ("OK", None):
-                print(event, "exiting")
-                break
-            # if len(event) == 1:
-            #     text_elem.update(value='%s - %s' % (event, ord(event)))
-            if event is not None:
-                text_elem.update(event)
-            return    
-        
-        window.close()
-    
-    sg.EVENT_LOOP(EVENT_LOOP)
+        text_elem = window['text']
+        if event in ("OK", None):
+            print(event, "exiting")
+            break
+        # if len(event) == 1:
+        #     text_elem.update(value='%s - %s' % (event, ord(event)))
+        if event is not None:
+            text_elem.update(event)
 
-
-# print('Hello from main.py!')
-# a = 3 + 70
-# print(f'{a=}')
-
-# import js
-
-# proxy = js.eval("""
-#     ({
-#         a: 7,
-#         b: 9,
-#         $c: 11,
-#     })
-# """)
-# obj = proxy.to_py()
-# print(f'{obj=}')
+    window.close()
