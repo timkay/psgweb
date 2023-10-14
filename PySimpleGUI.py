@@ -13,6 +13,9 @@ def theme(name=None):
 def theme_list():
     return [theme(), 'Theme 2', 'Theme 3']
 
+def running_trinket():
+    return False
+
 class Control():
 
     __controls = []
@@ -85,7 +88,6 @@ class Text(Control):
         super().__init__(kwargs)
         self._text = text
     def update(self, text):
-        print(f'update {self._text} --> {text}')
         self._text = text
         jQuery(f'[data-key={self._key}]').text(text)
     def to_html(self):
@@ -102,6 +104,25 @@ class InputText(Control):
         return jQuery(f'[data-id={self._id}]').val()
 
 Input = InputText
+
+class Link(Control):
+    def __init__(self, href, text, **kwargs):
+        super().__init__(kwargs)
+        self._href = href
+        self._text = text
+    def update(self, text):
+        self._text = text
+        jQuery(f'[data-key={self._key}]').text(text)
+    def to_html(self):
+        return self.to_tag('a', f'class="nowrap" href="{self._href}"', self._text)
+    def click(self, window, id, event):
+        import js
+        path = event.target.toString()
+        print('click in Link', js.location.host, path)
+        if (path.startswith(js.location.origin)):
+            event.preventDefault()
+        else:
+            pass
 
 class Button(Control):
     def __init__(self, text, **kwargs):
@@ -189,7 +210,7 @@ class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
         super().__init__(kwargs)
     def to_html(self):
-        return f'<progress-bar width="100" style="width: 100%"></progress-bar>'
+        return f'<progress-bar width="100" demo style="width: 100%"></progress-bar>'
 
 class HSep(Control):
     def __init__(self, **kwargs):
@@ -258,6 +279,7 @@ class Window():
 
     def callback(self, event):
         id = jQuery(event.target).data('id')
+        print(f'{event.type=} {id=}')
         self.dispatch(id, event)
 
     def listen(self):
@@ -347,9 +369,6 @@ class EVENT_LOOP():
     def dispatch(cls):
         cls.__self._loopfn()
 
-
-def running_trinket():
-    return False
 
 
 

@@ -26,6 +26,7 @@ if here:
     here = False
     
     import PySimpleGUI as sg
+    import js
 
     """
         Demo - Element List
@@ -103,6 +104,9 @@ if here:
             # [sg.T('PySimpleGUI Elements - Use Combo to Change Themes', font='_ 14', justification='c', expand_x=True)],
             # [sg.Checkbox('Use Custom Titlebar & Menubar', use_custom_titlebar, enable_events=True, k='-USE CUSTOM TITLEBAR-', p=0)],
             [sg.Wrap(), sg.Col(layout_l, p=0), sg.Col(layout_r, p=0)],
+            [sg.Text('(href)', key='href')],
+            [sg.Text('(pathname)', key='pathname')],
+            [sg.Link('a/b', 'link to a/b')],
             [sg.Push(), sg.Button('Ok'), sg.Button('Exit')],
         ]
     
@@ -110,6 +114,8 @@ if here:
     
         # window['-PBAR-'].update(30)                                                     # Show 30% complete on ProgressBar
         # window['-GRAPH-'].draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
+        window['href'].update(js.location.href)
+        window['pathname'].update(js.location.pathname)
     
         return window
     

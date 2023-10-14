@@ -281,6 +281,11 @@
                     this.attachShadow({mode: 'open'}).appendChild(elt)
                     this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
                     this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)
+
+                    console.log('demo', this.getAttribute('demo'))
+                    if (this.getAttribute('demo')) {
+                        setInterval(tick, 100)
+                    }
                 }
                 
                 disconnectedCallback() {
@@ -303,7 +308,6 @@
                 document.querySelectorAll('progress-bar').forEach(div => div.setAttribute('progress', progress + '%'))
                 progress += 4
             }
-            setInterval(tick, 100)
         </script>
     </body>
 </html>
