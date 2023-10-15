@@ -90,7 +90,6 @@ class Control():
 class Body(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
-        print('adding Body')
         # add data-id=N to the document body,
         # so that events find their way to a control
         jQuery('body').data('id', self._id)
