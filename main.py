@@ -118,7 +118,7 @@ if here:
         layout = [
             # [Menu([['File', ['Exit']], ['Edit', ['Edit Me', ]]],  k='-CUST MENUBAR-',p=0)],
             [sg.T('PySimpleGUI Elements - Use Combo to Change Themes', font='_ 14', justification='c', expand_x=True)],
-            # [sg.Checkbox('Use Custom Titlebar & Menubar', use_custom_titlebar, enable_events=True, k='-USE CUSTOM TITLEBAR-', p=0)],
+            [sg.Checkbox('Use Custom Titlebar & Menubar', use_custom_titlebar, enable_events=True, k='-USE CUSTOM TITLEBAR-', p=0)],
             [sg.Wrap(), sg.Col(layout_l, p=0), sg.Col(layout_r, p=0)],
             [sg.Text('(href)', key='href')],
             [sg.Link('a/b', 'link to a/b')],
@@ -128,7 +128,7 @@ if here:
     
         window = sg.Window('The PySimpleGUI Element List', layout, finalize=True, right_click_menu=sg.MENU_RIGHT_CLICK_EDITME_VER_EXIT, keep_on_top=True, use_custom_titlebar=use_custom_titlebar)
     
-        # window['-PBAR-'].update(30)                                                     # Show 30% complete on ProgressBar
+        window['-PBAR-'].update(30)                                                     # Show 30% complete on ProgressBar
         # window['-GRAPH-'].draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
         window['href'].update(js.location.href)
 

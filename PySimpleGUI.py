@@ -225,7 +225,7 @@ class Slider(Control):
         window.dispatch(self._key)
 
 class Checkbox(Control):
-    def __init__(self, text, **kwargs):
+    def __init__(self, text, default=False, **kwargs):
         super().__init__(kwargs)
         self._text = text
     def to_html(self):
@@ -246,8 +246,12 @@ class Radio(Control):
 class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
         super().__init__(kwargs)
+    def update(self, value):
+        # self._text = text
+        print(f'updating progress-bar to {value}')
+        jQuery(f'[data-key={self._key}]').attr('progress', value)
     def to_html(self):
-        return f'<progress-bar width="100" demo style="width: 100%"></progress-bar>'
+        return self.to_tag('progress-bar', 'width="100" style="width: 100%"')
 
 class HSep(Control):
     def __init__(self, **kwargs):
@@ -1970,21 +1974,21 @@ def obj_to_string(obj, extra='    '):
 
 
 theme(theme())
-print('theme', theme())
-print('background_color', theme_background_color())
-print('theme_element_background_color', theme_element_background_color())
-print('text_color', theme_text_color())
-print('theme_text_element_background_color', theme_text_element_background_color())
-print('theme_input_background_color', theme_input_background_color())
-print('theme_input_text_color', theme_input_text_color())
-print('theme_button_color', theme_button_color())
-print('theme_button_color_background', theme_button_color_background())
-print('theme_button_color_text', theme_button_color_text())
-print('theme_progress_bar_color', theme_progress_bar_color())
-print('theme_slider_color', theme_slider_color())
-print('theme_border_width', theme_border_width())
-print('theme_slider_border_width', theme_slider_border_width())
-print('theme_progress_bar_border_width', theme_progress_bar_border_width())
-print('theme_element_text_color', theme_element_text_color())
+# print('theme', theme())
+# print('background_color', theme_background_color())
+# print('theme_element_background_color', theme_element_background_color())
+# print('text_color', theme_text_color())
+# print('theme_text_element_background_color', theme_text_element_background_color())
+# print('theme_input_background_color', theme_input_background_color())
+# print('theme_input_text_color', theme_input_text_color())
+# print('theme_button_color', theme_button_color())
+# print('theme_button_color_background', theme_button_color_background())
+# print('theme_button_color_text', theme_button_color_text())
+# print('theme_progress_bar_color', theme_progress_bar_color())
+# print('theme_slider_color', theme_slider_color())
+# print('theme_border_width', theme_border_width())
+# print('theme_slider_border_width', theme_slider_border_width())
+# print('theme_progress_bar_border_width', theme_progress_bar_border_width())
+# print('theme_element_text_color', theme_element_text_color())
 
 # See https://stackoverflow.com/a/64386921/24558
