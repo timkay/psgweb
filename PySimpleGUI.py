@@ -218,7 +218,8 @@ class Slider(Control):
         super().__init__(kwargs)
         self._min, self._max = range
     def to_html(self):
-        return self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
+        control = self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
+        return f'<div style="display: flex; vertical-align: 50px">{control}</div>'
     def value(self):
         return self.elt().val()
     def input(self, window, id, event):
