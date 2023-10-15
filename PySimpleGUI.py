@@ -29,6 +29,9 @@ class Control():
 
     @classmethod
     def dispatch(cls, window, id, event):
+        if id is None:
+            print('id is None!')
+            return
         getattr(cls.__controls[id - 1], event.type)(window, id, event)
     
     def to_tag(self, name, attr, text = None):
@@ -78,10 +81,10 @@ class Body(Control):
         jQuery('body').data('id', self._id)
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
-            window.process(event.key)
+            window.dispatch(event.key)
     def mousewheel(self, window, id, event):
         if window._return_keyboard_events:
-            window.process('wheel')
+            window.dispatch('wheel')
 
 class Text(Control):
     def __init__(self, text, **kwargs):
@@ -131,7 +134,8 @@ class Button(Control):
 
     def click(self, window, id, event):
         elt = jQuery(f'button[data-id={self._id}]')
-        window.process(elt.data('key') or elt.text())
+        psg_event = elt.data('key') or elt.text()
+        window.dispatch(psg_event)
 
     def to_html(self):
         return self.to_tag('button', 'type="button"')
@@ -146,8 +150,9 @@ class Listbox(Control):
         return self.to_tag('select', f'size="{h}"', ''.join(options))
     def value(self):
         return jQuery(f'[data-id={self._id}]').val()
-    def change(self, event):
+    def change(self, window, id, event):
         print('changed!')
+        window.dispatch()
 
 class Multiline(Control):
     def __init__(self, **kwargs):
@@ -277,20 +282,20 @@ class Window():
     # def __setitem__(self, key, item):
     #     self.__dict__[key] = item
 
-    def callback(self, event):
+    def callback_event_to_py(self, event):
         id = jQuery(event.target).data('id')
         print(f'{event.type=} {id=}')
-        self.dispatch(id, event)
+        Control.dispatch(self, id, event)
 
     def listen(self):
-        self._callback = create_proxy(lambda event: self.callback(event))
-        jQuery('body').on('click change keyup mousewheel', self._callback)
+        self._callback_event_to_py_proxy = create_proxy(lambda event: self.callback_event_to_py(event))
+        jQuery('body').on('click change keyup mousewheel', self._callback_event_to_py_proxy)
 
     def close(self):
-        if self._callback:
-            jQuery('body').off('click', self._callback)
-            self._callback.destroy()
-            self._callback = None
+        if self._callback_event_to_py_proxy:
+            jQuery('body').off('click', self._callback_event_to_py_proxy)
+            self._callback_event_to_py_proxy.destroy()
+            self._callback_event_to_py_proxy = None
         jQuery(self._elt).remove()
         print('window closed')
 
@@ -316,12 +321,9 @@ class Window():
             results = control.values()
             if results:
                 for key, value in results:
-                    if key:
-                        values[key] = value
-                    else:
-                        if value is not None:
-                            values[index] = value
-                            index += 1
+                    if value is not None:
+                        index += 1
+                        values[key or index] = value
         return values
 
     def to_html(self):
@@ -338,46 +340,16 @@ class Window():
         html += '</div>' #window
         return html
 
-    @classmethod
-    def dispatch_to_all_windows(cls, id, event):
-        # window = cls.__window_from_item_id[id]
-        # window.dispatch(id, event)
-        try:
-            window = cls.__window_from_item_id[1]
-            # print(f'dispatch_to_all_windows {window._id=} {id=} {event=}')
-            window.dispatch(id, event)
-        except:
-            print(f'no window found')
+    def EVENT_LOOP(self, callback):
+        self._callback_to_event_loop = callback
 
-    def dispatch(self, id, event):
-        Control.dispatch(self, id, event)
-
-    def process(self, event):
-        self._event = event
+    def dispatch(self, psg_event = None):
+        self._psg_event = psg_event
         self._values = self.values()
-        EVENT_LOOP.dispatch()
+        self._callback_to_event_loop()
 
     def read(self):
-        return self._event, self._values
-
-# See https://pyodide.org/en/stable/usage/faq.html#how-can-i-use-a-python-function-as-an-event-handler
-class EVENT_LOOP():
-    def __init__(self, loopfn):
-        self.__class__.__self = self
-        self._loopfn = loopfn
-    @classmethod
-    def dispatch(cls):
-        cls.__self._loopfn()
-
-
-
-
-
-
-
-
-
-
+        return self._psg_event, self._values
 
 
 

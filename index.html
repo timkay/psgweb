@@ -49,9 +49,10 @@
                 /*flex: 1 1 auto;*/
             }
             .row {
+                position: relative;
                 display: flex;
                 align-items: baseline;
-                /*justify-content: stretch;*/
+                width: 100%;
                 flex-wrap: nowrap;
             }
             .row:has(.wrap) {
@@ -155,11 +156,6 @@
                             if EVENT_LOOP_AGAIN: return
                 `.trimEnd().split(/\n/).slice(1)
 
-                const endLines = String.raw `
-                        return
-                    sg.EVENT_LOOP(EVENT_LOOP)
-                `.trimEnd().split(/\n/).slice(1)
-
                 const output = []
                 function addOutput(s) {
                     output.push(s)
@@ -209,7 +205,7 @@
                                         addOutput(adjust(delta2, loopLine))
                                     } else {
                                         const delta = deltaTo(whileTrueLine, 'x')
-                                        addOutput(adjust(delta, 'sg.EVENT_LOOP(EVENT_LOOP)'))
+                                        addOutput(adjust(delta, 'window.EVENT_LOOP(EVENT_LOOP)'))
                                         break
                                     }
                                 }
