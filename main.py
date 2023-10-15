@@ -3,6 +3,21 @@
 here = False
 
 
+
+# here = True
+
+if here:
+    here = False
+
+    import PySimpleGUI as sg
+    from js import jQuery
+    img = jQuery('<img>')
+    img.attr('src', 'data:image/jpeg;base64,' + str(sg.EMOJI_BASE64_HAPPY_THUMBS_UP, encoding='ascii'))
+    jQuery('body').append(img)
+    
+    print('image was appended')
+
+
 # here = True
 
 if here:
@@ -65,6 +80,7 @@ if here:
         layout_l = [
             [name('Text'), sg.Text('Text')],
             [name('Input'), sg.Input(s=15)],
+            [name('Number'), sg.Number(s=15)],
             [name('Multiline'), sg.Multiline(s=(15,2))],
             [name('Output'), sg.Output(s=(15,2))],
             [name('Combo'), sg.Combo(sg.theme_list(), default_value=sg.theme(), s=(15,22), enable_events=True, readonly=True, k='-COMBO-')],
@@ -75,8 +91,8 @@ if here:
             [name('Button'), sg.Button('Button')],
             # [name('ButtonMenu'), sg.ButtonMenu('ButtonMenu', sg.MENU_RIGHT_CLICK_EDITME_EXIT)],
             [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15), k='SLIDER'), sg.Text(5, k='SLIDER-VALUE')],
-            [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2'], no_scrollbar=True,  s=(15,2))],
-            # [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
+            [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2', 'Listbox 3'], no_scrollbar=True,  s=(15,2))],
+            [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
             # [name('Graph'), sg.Graph((125, 50), (0,0), (125,50), k='-GRAPH-')],
         ]
     
@@ -105,7 +121,6 @@ if here:
             # [sg.Checkbox('Use Custom Titlebar & Menubar', use_custom_titlebar, enable_events=True, k='-USE CUSTOM TITLEBAR-', p=0)],
             [sg.Wrap(), sg.Col(layout_l, p=0), sg.Col(layout_r, p=0)],
             [sg.Text('(href)', key='href')],
-            [sg.Text('(pathname)', key='pathname')],
             [sg.Link('a/b', 'link to a/b')],
             [sg.Push(), sg.Button('Ok'), sg.Button('Exit')],
         ]
@@ -115,8 +130,7 @@ if here:
         # window['-PBAR-'].update(30)                                                     # Show 30% complete on ProgressBar
         # window['-GRAPH-'].draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
         window['href'].update(js.location.href)
-        window['pathname'].update(js.location.pathname)
-    
+
         return window
     
     
