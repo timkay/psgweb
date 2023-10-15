@@ -149,8 +149,8 @@ if here:
     
         if values['-COMBO-'] != sg.theme():
             sg.theme(values['-COMBO-'])
-            window.close()
-            window = make_window()
+            # window.close()
+            # window = make_window()
         # if event == '-USE CUSTOM TITLEBAR-':
         #     use_custom_titlebar = values['-USE CUSTOM TITLEBAR-']
         #     sg.set_options(use_custom_titlebar=use_custom_titlebar)
