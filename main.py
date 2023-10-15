@@ -20,7 +20,7 @@ if here:
         print(item['path'])
 
 
-here = True
+# here = True
 
 if here:
     here = False
@@ -173,32 +173,7 @@ if here:
 
 
 
-if here:
-    here = False
-
-    import PySimpleGUI as sg
-    
-    # All the stuff inside your window.
-    layout = [  [sg.Text('Some text on Row 1')],
-                [sg.Text('Enter something on Row 2'), sg.InputText()],
-                [sg.Button('Ok'), sg.Button('Cancel')] ]
-    
-    # Create the Window
-    window = sg.Window('Hello Example', layout)
-    
-    while True:
-        event, values = window.read()
-        sg.Print(f's event={event} values={values}')
-    
-        # if user closes window or clicks cancel
-        if event == sg.WIN_CLOSED or event == 'Cancel':
-            break
-    
-        print('You entered', values[0])
-
-    window.close()
-
-
+here = True
 
 if here:
     here = False
@@ -208,9 +183,12 @@ if here:
     # Recipe for getting keys, one at a time as they are released
     # If want to use the space bar, then be sure and disable the "default focus"
     
-    layout = [[sg.Text("Press a key or scroll mouse")],
-              [sg.Text("", size=(18, 1), key='text')],
-              [sg.Button("OK", key='OK')]]
+    layout = [
+        [sg.Text("Press a key or scroll mouse")],
+        [sg.Text('Input:'), sg.Input()],
+        [sg.Text("", size=(18, 1), key='text')],
+        [sg.Button("OK", key='OK')],
+    ]
     
     window = sg.Window("Keyboard Test", layout,
                       return_keyboard_events=True, use_default_focus=False)
@@ -230,3 +208,25 @@ if here:
             text_elem.update(event)
 
     window.close()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

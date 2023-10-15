@@ -34,9 +34,14 @@ class Control():
         return self._elt
 
     @classmethod
-    def dispatch(cls, window, id, event):
+    def dispatch(cls, window, event):
+        import js
+        target = event.target
+        if event.type == 'keyup' or event.type == 'mousewheel':
+            target = event.currentTarget
+        id = jQuery(target).data('id')
         if id is None:
-            print('id is None!')
+            print(f'{event.type=} id is None!')
             return
         getattr(cls.__controls[id - 1], event.type)(window, id, event)
     
@@ -82,14 +87,17 @@ class Control():
 class Body(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
+        print('adding Body')
         # add data-id=N to the document body,
         # so that events find their way to a control
         jQuery('body').data('id', self._id)
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
+            # event.preventDefault()
             window.dispatch(event.key)
     def mousewheel(self, window, id, event):
         if window._return_keyboard_events:
+            # event.preventDefault()
             window.dispatch('wheel')
 
 class Text(Control):
@@ -126,24 +134,22 @@ class Link(Control):
         return self.to_tag('a', f'class="nowrap" href="{self._href}"', self._text)
     def click(self, window, id, event):
         import js
-        path = event.target.toString()
-        print('click in Link', js.location.host, path)
-        if (path.startswith(js.location.origin)):
-            event.preventDefault()
-        else:
-            pass
+        self._url = event.target.toString()
+        print('click in Link', js.location.host, self._url)
+        if (not self._url.startswith(js.location.origin)):
+            return # browser will navigate away
+        event.preventDefault()
+        window.dispatch(self._key)
 
 class Button(Control):
     def __init__(self, text, **kwargs):
         super().__init__(kwargs)
         self._text = text
-
-    def click(self, window, id, event):
-        psg_event = self.elt().data('key') or self.elt().text()
-        window.dispatch(psg_event)
-
+        self._key = self._key or text
     def to_html(self):
         return self.to_tag('button', 'type="button"')
+    def click(self, window, id, event):
+        window.dispatch(self._key)
 
 class Listbox(Control):
     def __init__(self, list, **kwargs):
@@ -156,8 +162,7 @@ class Listbox(Control):
     def value(self):
         return self.elt().val()
     def change(self, window, id, event):
-        print('changed!')
-        window.dispatch()
+        window.dispatch(self._key)
 
 class Multiline(Control):
     def __init__(self, **kwargs):
@@ -288,9 +293,7 @@ class Window():
     #     self.__dict__[key] = item
 
     def callback_event_to_py(self, event):
-        id = jQuery(event.target).data('id')
-        print(f'{event.type=} {id=}')
-        Control.dispatch(self, id, event)
+        Control.dispatch(self, event)
 
     def listen(self):
         self._callback_event_to_py_proxy = create_proxy(lambda event: self.callback_event_to_py(event))
@@ -316,6 +319,7 @@ class Window():
                     self.add_controls(control._layout)
                 else:
                     self.add_control(control)
+        self.add_control(Body())
 
     def values(self):
         index = 0
