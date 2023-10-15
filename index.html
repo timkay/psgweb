@@ -278,8 +278,9 @@
                     this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
                     this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)
 
-                    console.log('demo', this.getAttribute('demo'))
-                    if (this.getAttribute('demo')) {
+                    const demo = this.getAttribute('demo')
+                    console.log('demo', this.hasAttribute('demo'), demo)
+                    if (this.hasAttribute('demo') &&  demo !== 'no' && demo !== 'false' && demo !== 'off') {
                         setInterval(tick, 100)
                     }
                 }
