@@ -23,9 +23,15 @@ class Control():
     def __init__(self, kwargs):
         self.__controls.append(self)
         self._id = len(self.__controls)
+        self._elt = None
         self._text = ''
         self._key = kwargs.get('key', kwargs.get('k', None))
         self._kwargs = kwargs
+
+    def elt(self):
+        if not self._elt:
+            self._elt = jQuery(f'[data-id={self._id}]')
+        return self._elt
 
     @classmethod
     def dispatch(cls, window, id, event):
@@ -104,7 +110,7 @@ class InputText(Control):
     def to_html(self):
         return self.to_tag('input', 'type="text" placeholder="input"')
     def value(self):
-        return jQuery(f'[data-id={self._id}]').val()
+        return self.elt().val()
 
 Input = InputText
 
@@ -133,8 +139,7 @@ class Button(Control):
         self._text = text
 
     def click(self, window, id, event):
-        elt = jQuery(f'button[data-id={self._id}]')
-        psg_event = elt.data('key') or elt.text()
+        psg_event = self.elt().data('key') or self.elt().text()
         window.dispatch(psg_event)
 
     def to_html(self):
@@ -149,7 +154,7 @@ class Listbox(Control):
         options = [f'<option>{item}</option>' for item in self._list]
         return self.to_tag('select', f'size="{h}"', ''.join(options))
     def value(self):
-        return jQuery(f'[data-id={self._id}]').val()
+        return self.elt().val()
     def change(self, window, id, event):
         print('changed!')
         window.dispatch()
@@ -160,7 +165,7 @@ class Multiline(Control):
     def to_html(self):
         return self.to_tag('textarea', 'placeholder="multiline\ninput"')
     def value(self):
-        return jQuery(f'[data-id={self._id}]').val()
+        return self.elt().val()
 
 class Output(Multiline):
     def to_html(self):
@@ -174,12 +179,12 @@ class Combo(Control):
         self._values = values
     def to_html(self):
         id = f'datalist-{self._id}'
-        options = ''.join([self.to_tag('option', '', value) for value in self._values])
+        options = ''.join([f'<option>{value}</option>' for value in self._values])
         default = self._kwargs.get('default_value')
         default = f'value="{default}"' if default else ''
-        return self.to_tag('input', f'list="{id}" {default}') + self.to_tag('datalist', f'id="{id}"', options)
+        return self.to_tag('input', f'list="{id}" {default}') + f'<datalist id="{id}">{options}</datalist>'
     def value(self):
-        return jQuery(f'[data-id={self._id}]').val()
+        return self.elt().val()
 
 OptionMenu = Combo
 
@@ -190,7 +195,7 @@ class Slider(Control):
     def to_html(self):
         return self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
     def value(self):
-        return jQuery(f'[data-id={self._id}]').val()
+        return self.elt().val()
 
 class Checkbox(Control):
     def __init__(self, text, **kwargs):
