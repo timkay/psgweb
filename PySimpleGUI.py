@@ -210,6 +210,9 @@ class Combo(Control):
         return self.to_tag('input', f'list="{id}" {default}') + f'<datalist id="{id}">{options}</datalist>'
     def value(self):
         return self.elt().val()
+    def change(self, window, id, event):
+        if self._kwargs.get('enable_events'):
+            window.dispatch(self._key)
 
 OptionMenu = Combo
 
@@ -1978,7 +1981,7 @@ def theme(new_theme=None):
         CURRENT_LOOK_AND_FEEL = new_theme
     print(f'{CURRENT_LOOK_AND_FEEL=}')
     colors = LOOK_AND_FEEL_TABLE[CURRENT_LOOK_AND_FEEL.replace(' ', '')]
-    print('\n'.join([f'{color} = {colors[color]}' for color in colors]))
+    # print('\n'.join([f'{color} = {colors[color]}' for color in colors]))
     style = '<style>\n' + '\n    '.join([
         ':root {',
         f"--background_color: {colors['BACKGROUND']};",
@@ -1997,47 +2000,5 @@ def theme(new_theme=None):
         f"--theme_element_text_color: #FFFFFF;",
     ]) + '\n}\n</style>\n'
     jQuery('head').append(style)
-    print(style)
-
-# /*:root {*/
-# /*    --title-radius: 5px;*/
-# /*    font-family: Courier;*/
-# /*    font-size: 10pt;*/
-
-#     /* theme DarkBlue3 */
-# /*    --background_color: #64778d;*/
-# /*    --theme_element_background_color: #64778d;*/
-# /*    --text_color: #FFFFFF;*/
-# /*    --theme_text_element_background_color: #64778d;*/
-# /*    --theme_input_background_color: #f0f3f7;*/
-# /*    --theme_input_text_color: #000000;*/
-# /*    --theme_button_color: #FFFFFF;*/
-# /*    --theme_button_color_background :#283b5b;*/
-# /*    --theme_button_color_text: #FFFFFF;*/
-# /*    --theme_slider_color: #A6B2BE;*/
-# /*    --theme_border_width: 1;*/
-# /*    --theme_slider_border_width: 0;*/
-# /*    --theme_progress_bar_border_width: 0;*/
-# /*    --theme_element_text_color: #FFFFFF;*/
-    # /*}*/
-
-
-# theme(theme())
-# print('theme', theme())
-# print('background_color', theme_background_color())
-# print('theme_element_background_color', theme_element_background_color())
-# print('text_color', theme_text_color())
-# print('theme_text_element_background_color', theme_text_element_background_color())
-# print('theme_input_background_color', theme_input_background_color())
-# print('theme_input_text_color', theme_input_text_color())
-# print('theme_button_color', theme_button_color())
-# print('theme_button_color_background', theme_button_color_background())
-# print('theme_button_color_text', theme_button_color_text())
-# print('theme_progress_bar_color', theme_progress_bar_color())
-# print('theme_slider_color', theme_slider_color())
-# print('theme_border_width', theme_border_width())
-# print('theme_slider_border_width', theme_slider_border_width())
-# print('theme_progress_bar_border_width', theme_progress_bar_border_width())
-# print('theme_element_text_color', theme_element_text_color())
 
 # See https://stackoverflow.com/a/64386921/24558
