@@ -48,6 +48,8 @@
                 text-decoration: underline;
             }
 
+            html {
+            }
             body {
                 margin: 20px;
                 background: #ccc;
@@ -60,7 +62,7 @@
                 border-radius: var(--title-radius) var(--title-radius) 0 0;
                 display: flex;
                 flex-direction: column;
-                align-items: stretch;
+                /*align-items: stretch;*/
                 overflow: auto;
                 background: var(--background_color);
                 color: var(--text_color);
@@ -120,7 +122,6 @@
                 z-index: -100;
                 width: calc(100% - 20px);
                 height: calc(100% - 20px);
-                overflow: hidden;
                 overflow: auto;
             }
             pre#console_say_output {
@@ -130,7 +131,6 @@
                 margin: 0;
                 max-height: 100%;
                 color: #000a;
-                scroll: auto;
             }
         </style>
     </head>
