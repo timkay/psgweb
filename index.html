@@ -5,27 +5,27 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>PSGWeb Demo</title>
         <style>
-            :root {
-                --title-radius: 5px;
-                font-family: Courier;
-                font-size: 10pt;
+            /*:root {*/
+            /*    --title-radius: 5px;*/
+            /*    font-family: Courier;*/
+            /*    font-size: 10pt;*/
 
                 /* theme DarkBlue3 */
-                --background_color: #64778d;
-                --theme_element_background_color: #64778d;
-                --text_color: #FFFFFF;
-                --theme_text_element_background_color: #64778d;
-                --theme_input_background_color: #f0f3f7;
-                --theme_input_text_color: #000000;
-                --theme_button_color: #FFFFFF;
-                --theme_button_color_background :#283b5b;
-                --theme_button_color_text: #FFFFFF;
-                --theme_slider_color: #A6B2BE;
-                --theme_border_width: 1;
-                --theme_slider_border_width: 0;
-                --theme_progress_bar_border_width: 0;
-                --theme_element_text_color: #FFFFFF;
-            }
+            /*    --background_color: #64778d;*/
+            /*    --theme_element_background_color: #64778d;*/
+            /*    --text_color: #FFFFFF;*/
+            /*    --theme_text_element_background_color: #64778d;*/
+            /*    --theme_input_background_color: #f0f3f7;*/
+            /*    --theme_input_text_color: #000000;*/
+            /*    --theme_button_color: #FFFFFF;*/
+            /*    --theme_button_color_background :#283b5b;*/
+            /*    --theme_button_color_text: #FFFFFF;*/
+            /*    --theme_slider_color: #A6B2BE;*/
+            /*    --theme_border_width: 1;*/
+            /*    --theme_slider_border_width: 0;*/
+            /*    --theme_progress_bar_border_width: 0;*/
+            /*    --theme_element_text_color: #FFFFFF;*/
+            /*}*/
 
             button {
                 background: var(--theme_button_color_background);
@@ -97,6 +97,9 @@
                 align-items: center;
                 width: 100%;
                 flex-wrap: nowrap;
+            }
+            .row:has(.column) {
+                align-items: flex-start;
             }
             .row:has(.wrap) {
                 flex-wrap: wrap;

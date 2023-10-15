@@ -1838,7 +1838,7 @@ def change_look_and_feel(index, force=False):
     selection = theme_names_list[ix]
     CURRENT_LOOK_AND_FEEL = selection
     try:
-        colors = LOOK_AND_FEEL_TABLE[selection]
+        colors = [selection]
 
         # Color the progress bar using button background and input colors...unless they're the same
         if colors['PROGRESS'] != COLOR_SYSTEM_DEFAULT:
@@ -1972,9 +1972,57 @@ def obj_to_string(obj, extra='    '):
                       obj.__dict__[item])))
          for item in sorted(obj.__dict__)))
 
+def theme(new_theme=None):
+    global CURRENT_LOOK_AND_FEEL
+    if new_theme is not None:
+        CURRENT_LOOK_AND_FEEL = new_theme
+    print(f'{CURRENT_LOOK_AND_FEEL=}')
+    colors = LOOK_AND_FEEL_TABLE[CURRENT_LOOK_AND_FEEL.replace(' ', '')]
+    print('\n'.join([f'{color} = {colors[color]}' for color in colors]))
+    style = '<style>\n' + '\n    '.join([
+        ':root {',
+        f"--background_color: {colors['BACKGROUND']};",
+        f"--theme_element_background_color: {colors['BACKGROUND']};",
+        f"--text_color: {colors['TEXT']};",
+        f"--theme_text_element_background_color: {colors['BACKGROUND']};",
+        f"--theme_input_background_color: {colors['BACKGROUND']};",
+        f"--theme_input_text_color: {colors['TEXT']};",
+        f"--theme_button_color: {colors['TEXT']};",
+        f"--theme_button_color_background: {colors['BACKGROUND']};",
+        f"--theme_button_color_text: {colors['TEXT']};",
+        f"--theme_slider_color: #A6B2BE;",
+        f"--theme_border_width: 1;",
+        f"--theme_slider_border_width: 0;",
+        f"--theme_progress_bar_border_width: 0;",
+        f"--theme_element_text_color: #FFFFFF;",
+    ]) + '\n}\n</style>\n'
+    jQuery('head').append(style)
+    print(style)
+
+# /*:root {*/
+# /*    --title-radius: 5px;*/
+# /*    font-family: Courier;*/
+# /*    font-size: 10pt;*/
+
+#     /* theme DarkBlue3 */
+# /*    --background_color: #64778d;*/
+# /*    --theme_element_background_color: #64778d;*/
+# /*    --text_color: #FFFFFF;*/
+# /*    --theme_text_element_background_color: #64778d;*/
+# /*    --theme_input_background_color: #f0f3f7;*/
+# /*    --theme_input_text_color: #000000;*/
+# /*    --theme_button_color: #FFFFFF;*/
+# /*    --theme_button_color_background :#283b5b;*/
+# /*    --theme_button_color_text: #FFFFFF;*/
+# /*    --theme_slider_color: #A6B2BE;*/
+# /*    --theme_border_width: 1;*/
+# /*    --theme_slider_border_width: 0;*/
+# /*    --theme_progress_bar_border_width: 0;*/
+# /*    --theme_element_text_color: #FFFFFF;*/
+    # /*}*/
 
 
-theme(theme())
+# theme(theme())
 # print('theme', theme())
 # print('background_color', theme_background_color())
 # print('theme_element_background_color', theme_element_background_color())
