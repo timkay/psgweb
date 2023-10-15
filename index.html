@@ -8,27 +8,57 @@
             :root {
                 --title-radius: 5px;
                 font-family: monospace;
+
+                /* theme DarkBlue3 */
+                --background_color: #64778d;
+                --theme_element_background_color: #64778d;
+                --text_color: #FFFFFF;
+                --theme_text_element_background_color: #64778d;
+                --theme_input_background_color: #f0f3f7;
+                --theme_input_text_color: #000000;
+                --theme_button_color: #FFFFFF;
+                --theme_button_color_background :#283b5b;
+                --theme_button_color_text: #FFFFFF;
+                --theme_slider_color: #A6B2BE;
+                --theme_border_width: 1;
+                --theme_slider_border_width: 0;
+                --theme_progress_bar_border_width: 0;
+                --theme_element_text_color: #FFFFFF;
             }
+
+            button {
+                background: var(--theme_button_color_background);
+                color: var(--theme_button_color_text);
+                padding: 4px 10px 4px 10px;
+            }
+            button:hover {
+                background: var(--theme_button_color_text);
+                color: var(--theme_button_color_background);
+            }
+
+
             body {
                 margin: 20px;
+                background: #ccc;
                 display: flex;
                 justify-content: center;
             }
             .root {
             }
             .window {
+                border-radius: var(--title-radius) var(--title-radius) 0 0;
                 display: flex;
                 flex-direction: column;
                 align-items: stretch;
                 overflow: auto;
-                background: #eeed;
+                background: var(--background_color);
+                color: var(--text_color);
             }
             .title {
                 /*display: flex;*/
-                border-radius: var(--title-radius) var(--title-radius) 0 0;
-                background: blue;
-                color: white;
-                padding: 4px;
+                background: var(--text_color);
+                color: var(--background_color);
+                padding: 10px;
                 text-align: center;
                 font-size: large;
                 font-weight: bold;
@@ -37,7 +67,6 @@
                 display: flex;
                 flex-direction: column;
                 border: thin solid gray;
-                border-radius: 0 0 var(--title-radius) var(--title-radius);
                 padding: 0 8px 8px 0;
             }
             .column {
@@ -67,6 +96,12 @@
             .nowrap {
                 white-space: nowrap;
             }
+            .center {
+                flex-grow: 1;
+                text-align: center
+            }
+
+
             div:has(> #console_say_output) {
                 position: fixed;
                 left: 14px;
@@ -75,7 +110,7 @@
                 width: calc(100% - 20px);
                 height: calc(100% - 20px);
                 overflow: hidden;
-                overflow-y: scroll;
+                overflow: auto;
             }
             pre#console_say_output {
                 position: absolute;
