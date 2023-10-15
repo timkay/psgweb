@@ -20,7 +20,7 @@ if here:
         print(item['path'])
 
 
-# here = True
+here = True
 
 if here:
     here = False
@@ -74,7 +74,7 @@ if here:
             # [name('Spin'), sg.Spin(['Spin',], s=(15,2))],
             [name('Button'), sg.Button('Button')],
             # [name('ButtonMenu'), sg.ButtonMenu('ButtonMenu', sg.MENU_RIGHT_CLICK_EDITME_EXIT)],
-            [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15))],
+            [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15), k='SLIDER'), sg.Text(5, k='SLIDER-VALUE')],
             [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2'], no_scrollbar=True,  s=(15,2))],
             # [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
             # [name('Graph'), sg.Graph((125, 50), (0,0), (125,50), k='-GRAPH-')],
@@ -127,6 +127,9 @@ if here:
         sg.Print(event, values)
         if event == sg.WIN_CLOSED or event == 'Exit':
             break
+
+        if event == 'SLIDER':
+            window['SLIDER-VALUE'].update(values['SLIDER'])
     
         if values['-COMBO-'] != sg.theme():
             sg.theme(values['-COMBO-'])
@@ -173,7 +176,7 @@ if here:
 
 
 
-here = True
+# here = True
 
 if here:
     here = False

@@ -63,6 +63,9 @@ class Control():
         return
         print('ignored change event')
 
+    def input(self, window, id, event):
+        return
+        print('ignored input event')
 
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
@@ -201,6 +204,8 @@ class Slider(Control):
         return self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
     def value(self):
         return self.elt().val()
+    def input(self, window, id, event):
+        window.dispatch(self._key)
 
 class Checkbox(Control):
     def __init__(self, text, **kwargs):
@@ -297,7 +302,7 @@ class Window():
 
     def listen(self):
         self._callback_event_to_py_proxy = create_proxy(lambda event: self.callback_event_to_py(event))
-        jQuery('body').on('click change keyup mousewheel', self._callback_event_to_py_proxy)
+        jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)
 
     def close(self):
         if self._callback_event_to_py_proxy:
