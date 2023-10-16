@@ -292,7 +292,7 @@
         <script>
             customElements.define('progress-bar', class extends HTMLElement {
 
-                static observedAttributes = ['width', 'progress'];
+                static observedAttributes = ['width', 'range', 'progress'];
 
                 constructor() {
                     super()
@@ -305,14 +305,27 @@
                     return width + 'px'
                 }
                 
+                get range() {
+                    const range = this.getAttribute('range')
+                    const parts = this.getAttribute('range')?.split(/-?[\D]+/)
+                    if (!parts?.length) return [0, 10]
+                    if (parts.length === 1) return [0, +parts[0]]
+                    return [+parts[0], +parts[1]]
+                }
+                
+            
                 get progress() {
-                    const progress = this.getAttribute('progress')
-                    if (!progress?.endsWith('%')) return progress
+                    let progress = this.getAttribute('progress')
+                    if (!progress?.endsWith('%')) {
+                        const [min, max] = this.range
+                        progress = 100 * (progress - min) / (max - min)
+                    }
                     const scrollWidth = this.shadowRoot.querySelectorAll('div:has(div)')[0].scrollWidth
                     return scrollWidth * parseFloat(progress) / 100
                 }
                 
                 connectedCallback() {
+                    console.log('range', this.range)
                     const template = document.createElement('template')
                     template.innerHTML = String.raw `
                         <style>
@@ -349,6 +362,9 @@
                     if (!this.shadowRoot) return
                     if (attrName === 'width') {
                         this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
+                    }
+                    if (attrName === 'range') {
+                        console.log(this.range)
                     }
                     if (attrName === 'progress') {
                         this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)

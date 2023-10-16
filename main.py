@@ -90,7 +90,7 @@ if here:
             # [name('Spin'), sg.Spin(['Spin',], s=(15,2))],
             [name('Button'), sg.Button('Button')],
             # [name('ButtonMenu'), sg.ButtonMenu('ButtonMenu', sg.MENU_RIGHT_CLICK_EDITME_EXIT)],
-            [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15), k='SLIDER'), sg.Text(5, k='SLIDER-VALUE')],
+            [name('Slider'), sg.Slider((0,10), orientation='h', s=(10,15), k='-SLIDER-'), sg.Text(5, k='-SLIDER-VALUE-')],
             [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2', 'Listbox 3'], no_scrollbar=True,  s=(15,2))],
             [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
             # [name('Graph'), sg.Graph((125, 50), (0,0), (125,50), k='-GRAPH-')],
@@ -98,7 +98,7 @@ if here:
     
         layout_r  = [
             # [name('Canvas'), sg.Canvas(background_color=sg.theme_button_color()[1], size=(125,40))],
-            [name('ProgressBar'), sg.ProgressBar(10, orientation='h', s=(10,20), k='-PBAR-')],
+            [name('ProgressBar'), sg.ProgressBar(100, orientation='h', s=(10,20), k='-PBAR-')],
             # [name('Table'), sg.Table([[1,2,3], [4,5,6]], ['Col 1','Col 2','Col 3'], num_rows=2)],
             # [name('Tree'), sg.Tree(treedata, ['Heading',], num_rows=3)],
             [name('Horizontal Separator'), sg.HSep()],
@@ -129,7 +129,7 @@ if here:
     
         window = sg.Window('The PySimpleGUI Element List', layout, finalize=True, right_click_menu=sg.MENU_RIGHT_CLICK_EDITME_VER_EXIT, keep_on_top=True, use_custom_titlebar=use_custom_titlebar)
     
-        window['-PBAR-'].update(30)                                                     # Show 30% complete on ProgressBar
+        window['-PBAR-'] = 50                                                             # Show 30% complete on ProgressBar
         # window['-GRAPH-'].draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
         window['href'].update(js.location.href)
 
@@ -140,13 +140,13 @@ if here:
 
     while True:
         event, values = window.read()
-        sg.Print(event, values)
+        # sg.Print(event, values)
         if event == sg.WIN_CLOSED or event == 'Exit':
             break
 
-        if event == 'SLIDER':
-            window['-PBAR-'].update(values['SLIDER'])
-            window['SLIDER-VALUE'].update(values['SLIDER'])
+        if event == '-SLIDER-':
+            window['-SLIDER-VALUE-'] = values['-SLIDER-']
+            window['-PBAR-'] = 10 * values['-SLIDER-']
     
         if values['-COMBO-'] != sg.theme():
             sg.theme(values['-COMBO-'])

@@ -242,7 +242,7 @@ class Slider(Control):
         control = self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
         return f'<div style="display: flex; vertical-align: 50px">{control}</div>'
     def value(self):
-        return self.elt().val()
+        return float(self.elt().val())
     def input(self, window, id, event):
         window.dispatch(self._key)
 
@@ -274,7 +274,7 @@ class ProgressBar(Control):
         # print(f'updating progress-bar to {value}')
         jQuery(f'[data-key={self._key}]').attr('progress', value)
     def to_html(self):
-        return self.to_tag('progress-bar', f'width="{self._max_value}" style="width: 100%"')
+        return self.to_tag('progress-bar', f'width="{self._max_value}" range="{self._max_value}" style="width: 100%"')
 
 class HSep(Control):
     def __init__(self, **kwargs):
@@ -346,11 +346,10 @@ class Window():
 
     def __getitem__(self, key):
         control = self.__control_from_key.get(key)
-        if control is not None:
-            return control
+        return control
 
-    # def __setitem__(self, key, item):
-    #     self.__dict__[key] = item
+    def __setitem__(self, key, value):
+        self.__control_from_key.get(key).update(value)
 
     def callback_event_to_py(self, event):
         Control.dispatch(self, event)
