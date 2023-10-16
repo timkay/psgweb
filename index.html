@@ -5,6 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>PSGWeb Demo</title>
         <style>
+            :root {
+                --title-radius: 5px;
+            }
             /*:root {*/
             /*    --title-radius: 5px;*/
             /*    font-family: Courier;*/
@@ -170,11 +173,6 @@
                 })
             }
 
-            function loadFile(fn) {
-                return fetch(fn)
-                .then(res => res.text());
-            }
-
             // return number of spaces to prepend, so `line` matches `match`
             // function deltaTo(match, line) {
             //     const want = match.search(/\S|$/)
@@ -271,12 +269,21 @@
                 return output.join('\n')
             }
 
+            function loadFile(fn) {
+                return fetch(fn)
+                .then(res => res.text());
+            }
+
+            const mainFile = 'main.py'
+            // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
+            // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/snake.py'
+
             $(document).ready(() => {
-                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile('main.py')])
+                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(mainFile)])
                 .then(([pyodide, psgpy, mainpy]) => {
                     pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
                     // massage(mainpy)
-                    const mainpy1 = massage(mainpy)
+                    const mainpy1 = massage(mainpy.replace(/\t/g, '    '))
                     // say(mainpy1)
                     pyodide.runPythonAsync(mainpy1)
                 });

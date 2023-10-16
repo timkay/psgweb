@@ -11,6 +11,9 @@ Print = print
 def running_trinket():
     return False
 
+def set_options(**kwargs):
+    pass
+
 class Control():
 
     __controls = []
@@ -39,7 +42,7 @@ class Control():
             print(f'{event.type=} id is None!')
             return
         getattr(cls.__controls[id - 1], event.type)(window, id, event)
-    
+
     def to_tag(self, name, attr, text = None):
         data = {
             "id": self._id,
@@ -49,6 +52,9 @@ class Control():
         data = ' '.join([f'data-{key}="{data[key]}"' for key in data])
         text = text or self._text or '' #or '\xa0'
         return f'<{name} {data} {attr}>{text}</{name}>'
+
+    def to_html(self):
+        return ''
 
     def click(self, window, id, event):
         return
@@ -176,8 +182,11 @@ class Listbox(Control):
         super().__init__(kwargs)
         self._list = list
     def to_html(self):
-        w, h = self._kwargs.get('s', (10, 1))
-        options = [f'<option>{item}</option>' for item in self._list]
+        w, h = self._kwargs.get('size', self._kwargs.get('s', (10, 1)))
+        selected = self._kwargs.get('default_value')
+        if selected:
+            selected = selected.replace(' ', '')
+        options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._list]
         return self.to_tag('select', f'size="{h}"', ''.join(options))
     def value(self):
         return self.elt().val()
@@ -198,7 +207,7 @@ class Output(Multiline):
     def value(self):
         pass
 
-class Combo(Control):
+class xCombo(Control):
     def __init__(self, values, **kwargs):
         super().__init__(kwargs)
         self._values = values
@@ -213,6 +222,15 @@ class Combo(Control):
     def change(self, window, id, event):
         if self._kwargs.get('enable_events'):
             window.dispatch(self._key)
+
+class Combo(Listbox):
+    def __init__(self, values, **kwargs):
+        s = kwargs.get('size', kwargs.get('s'))
+        if s:
+            del kwargs['s']
+            w, h = s
+            kwargs['size'] = (w, h / 7)
+        super().__init__(values, **kwargs)
 
 OptionMenu = Combo
 
@@ -252,7 +270,7 @@ class ProgressBar(Control):
         super().__init__(kwargs)
     def update(self, value):
         # self._text = text
-        print(f'updating progress-bar to {value}')
+        # print(f'updating progress-bar to {value}')
         jQuery(f'[data-key={self._key}]').attr('progress', value)
     def to_html(self):
         return self.to_tag('progress-bar', 'width="100" style="width: 100%"')
@@ -300,6 +318,10 @@ class Column(Control):
             for control in row:
                 values.append(control.values())
         return values
+
+class Menu(Control):
+    def __init__(self, list, **kwargs):
+        super().__init__(kwargs)
 
 Col = Column
 
@@ -929,32 +951,20 @@ LOOK_AND_FEEL_TABLE = {
                     "BUTTON": ("#ffcf40", "#000000"), "PROGRESS": ("#ffcf40", "#ffffff"), "BORDER": 1, "SLIDER_DEPTH": 0, "PROGRESS_DEPTH": 0, },
 }
 
+theme_uc = LOOK_AND_FEEL_TABLE
+theme_lc = {theme.lower(): LOOK_AND_FEEL_TABLE[theme] for theme in LOOK_AND_FEEL_TABLE}
 
 def theme_list():
-    """
-    Returns a sorted list of the currently available color themes
-
-    :return: A sorted list of the currently available color themes
-    :rtype:  List[str]
-    """
-    return list_of_look_and_feel_values()
-
-def list_of_look_and_feel_values():
-    """
-    Get a list of the valid values to pass into your call to change_look_and_feel
-
-    :return: list of valid string values
-    :rtype:  List[str]
-    """
-
-    return sorted(list(LOOK_AND_FEEL_TABLE.keys()))
+    return sorted(list(theme_uc.keys()))
 
 def theme(new_theme=None):
     global CURRENT_LOOK_AND_FEEL
     if new_theme is not None:
         CURRENT_LOOK_AND_FEEL = new_theme
-    print(f'{CURRENT_LOOK_AND_FEEL=}')
-    colors = LOOK_AND_FEEL_TABLE[CURRENT_LOOK_AND_FEEL.replace(' ', '')]
+    # print(f'{CURRENT_LOOK_AND_FEEL=}')
+    key = CURRENT_LOOK_AND_FEEL.replace(' ', '')
+    # print(theme_uc.get(key, theme_lc.get(key)))
+    colors = theme_uc.get(key, theme_lc.get(key))
     # print('\n'.join([f'{color} = {colors[color]}' for color in colors]))
     style = '<style>\n' + '\n    '.join([
         ':root {',
@@ -964,15 +974,16 @@ def theme(new_theme=None):
         f"--theme_text_element_background_color: {colors['BACKGROUND']};",
         f"--theme_input_background_color: {colors['BACKGROUND']};",
         f"--theme_input_text_color: {colors['TEXT']};",
-        f"--theme_button_color: {colors['TEXT']};",
-        f"--theme_button_color_background: {colors['BACKGROUND']};",
+        f"--theme_button_color: {colors['BUTTON'][0]};",
+        f"--theme_button_color_background: {colors['BUTTON'][1]};",
         f"--theme_button_color_text: {colors['TEXT']};",
-        f"--theme_slider_color: #A6B2BE;",
+        f"--theme_slider_color: {colors['BUTTON'][1]};",
         f"--theme_border_width: 1;",
         f"--theme_slider_border_width: 0;",
         f"--theme_progress_bar_border_width: 0;",
         f"--theme_element_text_color: #FFFFFF;",
     ]) + '\n}\n</style>\n'
     jQuery('head').append(style)
+    return CURRENT_LOOK_AND_FEEL
 
 # See https://stackoverflow.com/a/64386921/24558
