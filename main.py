@@ -98,7 +98,7 @@ if here:
     
         layout_r  = [
             # [name('Canvas'), sg.Canvas(background_color=sg.theme_button_color()[1], size=(125,40))],
-            [name('ProgressBar'), sg.ProgressBar(100, orientation='h', s=(10,20), k='-PBAR-')],
+            [name('ProgressBar'), sg.ProgressBar(10, orientation='h', s=(10,20), k='-PBAR-')],
             # [name('Table'), sg.Table([[1,2,3], [4,5,6]], ['Col 1','Col 2','Col 3'], num_rows=2)],
             # [name('Tree'), sg.Tree(treedata, ['Heading',], num_rows=3)],
             [name('Horizontal Separator'), sg.HSep()],
@@ -145,6 +145,7 @@ if here:
             break
 
         if event == 'SLIDER':
+            window['-PBAR-'].update(values['SLIDER'])
             window['SLIDER-VALUE'].update(values['SLIDER'])
     
         if values['-COMBO-'] != sg.theme():

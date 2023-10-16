@@ -268,12 +268,13 @@ class Radio(Control):
 class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
         super().__init__(kwargs)
+        self._max_value = max_value
     def update(self, value):
         # self._text = text
         # print(f'updating progress-bar to {value}')
         jQuery(f'[data-key={self._key}]').attr('progress', value)
     def to_html(self):
-        return self.to_tag('progress-bar', 'width="100" style="width: 100%"')
+        return self.to_tag('progress-bar', f'width="{self._max_value}" style="width: 100%"')
 
 class HSep(Control):
     def __init__(self, **kwargs):
