@@ -40,8 +40,21 @@
                 color: var(--theme_button_color_background);
             }
 
+            input, select, textarea {
+                background: var(--theme_input_background_color);
+                /*caret-color: var(--theme_input_text_color);*/
+            }
+
             input[type=range] {
-                accent-color: var(--theme_slider_color);
+                -webkit-appearance: none;
+                accent-color: var(--theme_input_text_color);
+                background: var(--theme_input_background_color);
+                border: thin solid white;
+                /*border-radius: 8px;*/
+                height: 4px;
+                /*width: 356px;*/
+                outline: white;
+                /*transition: background 450ms ease-in;*/
             }
 
             /*a {*/
@@ -79,6 +92,11 @@
                 text-align: center;
                 font-size: large;
                 font-weight: bold;
+            }
+            .close {
+                float: right;
+                margin-top: 2px;
+                filter: invert(50%);
             }
             .body {
                 display: flex;
@@ -136,7 +154,7 @@
                 position: absolute;
                 left: 0;
                 bottom: 0;
-                margin: 0;
+                margin: 1;
                 max-height: 100%;
                 color: #000a;
             }
@@ -325,7 +343,6 @@
                 }
                 
                 connectedCallback() {
-                    console.log('range', this.range)
                     const template = document.createElement('template')
                     template.innerHTML = String.raw `
                         <style>

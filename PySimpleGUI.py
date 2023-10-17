@@ -33,7 +33,6 @@ class Control():
 
     @classmethod
     def dispatch(cls, window, event):
-        import js
         target = event.target
         if event.type == 'keyup' or event.type == 'mousewheel':
             target = event.currentTarget
@@ -111,8 +110,9 @@ class Text(Control):
         self._text = text
         jQuery(f'[data-key={self._key}]').text(text)
     def to_html(self):
-
-        c = ['nowrap']
+        
+        c = []
+        c.append('nowrap')
         if self._kwargs.get('justification', 'left').startswith('c'):
             c.append('center')
         c = ' '.join(c)
@@ -285,7 +285,7 @@ class HSep(Control):
 class Image(Control):
     def __init__(self, image, **kwargs):
         super().__init__(kwargs)
-        self._image = str(image, encoding='ascii')
+        self._image = str(image, encoding='utf8')
     def to_html(self):
         return f'<img src="data:image/jpeg;base64,{self._image}">'
 
@@ -327,31 +327,30 @@ class Menu(Control):
 Col = Column
 
 class Window():
-
-    __windows = []
-    __window_from_item_id = {}
-    __control_from_key = {}
+    __recent_closed_callback_to_event_loop = None
 
     def __init__(self, name, layout, **kwargs):
-        self.__windows.append(self)
-        self._id = len(self.__windows)
         self._name = name
         self._layout = layout
         self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
+        self._callback_to_event_loop = self.__class__.__recent_closed_callback_to_event_loop
         self._controls = []
+        self._control_from_key = {}
         self._html = self.to_html()
         self._elt = jQuery('#root').html(self._html)
         self.add_controls(self._layout)
         self.listen()
 
     def __getitem__(self, key):
-        control = self.__control_from_key.get(key)
+        control = self._control_from_key.get(key)
         return control
 
     def __setitem__(self, key, value):
-        self.__control_from_key.get(key).update(value)
+        self._control_from_key.get(key).update(value)
 
     def callback_event_to_py(self, event):
+        import js
+        js.console.log(event)
         Control.dispatch(self, event)
 
     def listen(self):
@@ -359,17 +358,18 @@ class Window():
         jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)
 
     def close(self):
+        self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
         if self._callback_event_to_py_proxy:
-            jQuery('body').off('click', self._callback_event_to_py_proxy)
+            jQuery('body').off('click change input keyup mousewheel', self._callback_event_to_py_proxy)
             self._callback_event_to_py_proxy.destroy()
             self._callback_event_to_py_proxy = None
-        jQuery(self._elt).remove()
+        # jQuery(self._elt).remove()
+        jQuery(self._elt).html('')
         print('window closed')
 
     def add_control(self, control):
         self._controls.append(control)
-        self.__window_from_item_id[control._id] = self
-        self.__control_from_key[control._key] = control
+        self._control_from_key[control._key] = control
 
     def add_controls(self, list):
         for row in list:
@@ -395,9 +395,10 @@ class Window():
         return values
 
     def to_html(self):
+        x = 'data:image/svg+xml;utf8,%3Csvg%20class%3D%22octicon%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2216%22%20viewBox%3D%220%200%2012%2016%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M7.48%208l3.75%203.75-1.48%201.48L6%209.48l-3.75%203.75-1.48-1.48L4.52%208%20.77%204.25l1.48-1.48L6%206.52l3.75-3.75%201.48%201.48L7.48%208z%22%2F%3E%3C%2Fsvg%3E'
         html = ''
         html += '<div class="window">'
-        html += f'<div class="title">{self._name}</div>'
+        html += f'<div class="title">{self._name}<img class="close" src="{x}"></div>'
         html += '<div class="body">'
         # html += to_html(self._layout)
         for row in self._layout:
@@ -972,8 +973,8 @@ def theme(new_theme=None):
         f"--theme_element_background_color: {colors['BACKGROUND']};",
         f"--text_color: {colors['TEXT']};",
         f"--theme_text_element_background_color: {colors['BACKGROUND']};",
-        f"--theme_input_background_color: {colors['BACKGROUND']};",
-        f"--theme_input_text_color: {colors['TEXT']};",
+        f"--theme_input_background_color: {colors['INPUT']};",
+        f"--theme_input_text_color: {colors['TEXT_INPUT']};",
         f"--theme_button_color: {colors['BUTTON'][0]};",
         f"--theme_button_color_background: {colors['BUTTON'][1]};",
         f"--theme_button_color_text: {colors['TEXT']};",
@@ -983,6 +984,7 @@ def theme(new_theme=None):
         f"--theme_progress_bar_border_width: 0;",
         f"--theme_element_text_color: #FFFFFF;",
     ]) + '\n}\n</style>\n'
+    print(style)
     jQuery('head').append(style)
     return CURRENT_LOOK_AND_FEEL
 

@@ -117,6 +117,7 @@ if here:
         # Note - LOCAL Menu element is used (see about for how that's defined)
         layout = [
             # [Menu([['File', ['Exit']], ['Edit', ['Edit Me', ]]],  k='-CUST MENUBAR-',p=0)],
+            [sg.T('PySimpleGUI Elements - Use Combo to Change Themes', font='_ 14', justification='c', expand_x=True)],
             [sg.T('PySimpleGUI Elements', font='_ 14', justification='c', expand_x=True)],
             [sg.T('Use Combo to Change Themes', justification='c', expand_x=True)],
             [sg.Checkbox('Use Custom Titlebar & Menubar', use_custom_titlebar, enable_events=True, k='-USE CUSTOM TITLEBAR-', p=0)],
@@ -148,10 +149,10 @@ if here:
             window['-SLIDER-VALUE-'] = values['-SLIDER-']
             window['-PBAR-'] = 10 * values['-SLIDER-']
     
-        if values['-COMBO-'] != sg.theme():
+        if values['-COMBO-'] != sg.theme().replace(' ', ''):
             sg.theme(values['-COMBO-'])
-            # window.close()
-            # window = make_window()
+            window.close()
+            window = make_window()
         # if event == '-USE CUSTOM TITLEBAR-':
         #     use_custom_titlebar = values['-USE CUSTOM TITLEBAR-']
         #     sg.set_options(use_custom_titlebar=use_custom_titlebar)
