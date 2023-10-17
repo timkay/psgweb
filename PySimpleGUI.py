@@ -43,15 +43,31 @@ class Control():
             return
         getattr(cls.__controls[id - 1], event.type)(window, id, event)
 
-    def to_tag(self, name, attr, text = None):
-        data = {
-            "id": self._id,
+    def to_tag(self, name, attr = '', text = None):
+        attrs = {
+            "data-id": self._id,
         }
         if self._key:
-            data['key'] = self._key
-        data = ' '.join([f'data-{key}="{data[key]}"' for key in data])
-        text = text or self._text or '' #or '\xa0'
-        return f'<{name} {data} {attr}>{text}</{name}>'
+            attrs['data-key'] = self._key
+
+        style = []
+        if self._kwargs.get('expand_x'):
+            style.append('flex-grow: 2')
+        if self._kwargs.get('size'):
+            w, h = self._kwargs.get('size')
+            style.append(f'width: {14 * w}px; height: {28 * h}px')
+            
+        if len(style):
+            attrs['style'] = '; '.join(style)
+
+        attr += ' ' + ' '.join([f'{key}="{attrs[key]}"' for key in attrs])
+
+        if text is None:
+            text = self._text
+        if text is None:
+            text = ''
+        # text = text or self._text or '' #or '\xa0'
+        return f'<{name} {attr}>{text}</{name}>'
 
     def to_html(self):
         return ''
@@ -59,19 +75,15 @@ class Control():
     def click(self, window, id, event):
         return
         print('ignored click event')
-
     def change(self, window, id, event):
         return
         print('ignored change event')
-
     def input(self, window, id, event):
         return
         print('ignored input event')
-
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
             print('ignored keyup event')
-
     def mousewheel(self, window, id, event):
         if window._return_keyboard_events:
             print('ignored mousewheel event')
@@ -108,20 +120,27 @@ class Text(Control):
         super().__init__(kwargs)
         self._text = text
     def update(self, text):
+        import js
+        js.console.log(jQuery(f'[data-key={self._key}]'))
         self._text = text
         jQuery(f'[data-key={self._key}]').text(text)
     def to_html(self):
         
         c = []
         c.append('nowrap')
-        if self._kwargs.get('justification', 'left').startswith('c'):
+        justification = self._kwargs.get('justification', 'left')
+        if justification.startswith('c'):
             c.append('center')
+        if justification.startswith('r'):
+            c.append('right')
+
         c = ' '.join(c)
 
         style = ''
         if self._kwargs.get('font'):
+            f = []
             family, size = self._kwargs.get('font').split(' ')
-            f = [f'font-size: {size}pt']
+            f.append(f'font-size: {size}pt; height: {size}pt')
             if family != '_':
                 f.append(f'font-family: {family}')
             f = '; '.join(f)
@@ -172,7 +191,7 @@ class Button(Control):
     def __init__(self, text, **kwargs):
         super().__init__(kwargs)
         self._text = text
-        self._key = self._key or text
+        self._key = self._key or str(text)
     def to_html(self):
         return self.to_tag('button', 'type="button"')
     def click(self, window, id, event):
@@ -347,14 +366,14 @@ class Window():
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
+        import js
+        js.console.log(key, control)
         return control
 
     def __setitem__(self, key, value):
         self._control_from_key.get(key).update(value)
 
     def callback_event_to_py(self, event):
-        import js
-        js.console.log(event)
         Control.dispatch(self, event)
 
     def listen(self):

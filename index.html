@@ -6,6 +6,7 @@
         <title>PSGWeb Demo</title>
         <style>
             :root {
+                /*box-sizing: border-box;*/
                 --title-radius: 5px;
             }
             /*:root {*/
@@ -34,6 +35,7 @@
                 background: var(--theme_button_color_background);
                 color: var(--theme_button_color_text);
                 padding: 4px 10px 4px 10px;
+                height: 100%;
             }
             button:hover {
                 background: var(--theme_button_color_text);
@@ -141,6 +143,10 @@
                 flex-grow: 1;
                 text-align: center
             }
+            .right {
+                flex-grow: 1;
+                text-align: right
+            }
 
 
             #console_say_output_parent {
@@ -232,6 +238,7 @@
                 }
 
                 const lines = file.split(/\r?\n/)
+                const globals = []
 
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
@@ -245,7 +252,11 @@
                         // up with `while True:`
                         const delta1 = deltaTo(whileTrueLine, eventLoopLines[0])
                         for (let j = 0; j < eventLoopLines.length; j++) {
-                            const eventLoopLine = eventLoopLines[j]
+                            let eventLoopLine = eventLoopLines[j]
+                            const match = eventLoopLine.match(/^(\s*global\s+)/)
+                            if (match) {
+                                eventLoopLine = match[1] + globals.join(', ')
+                            }
                             addOutput(adjust(delta1, eventLoopLine))
                         }
 
@@ -261,7 +272,8 @@
                             if (delta > 0) {
                                 addOutput(adjust(delta2, loopLine))
                             } else {
-                                addOutput(adjust(delta2, '        return'))
+                                const deltax = deltaTo(whileTrueLine, 'x')
+                                addOutput(adjust(delta + 12, 'return'))
 
                                 // find remaining lines that are indented same as
                                 // `while True:` (whileTrueLine), which include
@@ -272,9 +284,9 @@
                                     const delta = deltaTo(baseLine, whileTrueLine)
                                     if (delta == 0) {
                                         addOutput(adjust(delta2, loopLine))
-                                    } else {
-                                        const delta = deltaTo(whileTrueLine, 'x')
-                                        addOutput(adjust(delta, 'window.EVENT_LOOP(EVENT_LOOP)'))
+                                    }
+                                    if (delta || i + 1 == lines.length) {
+                                        addOutput(adjust(deltax, 'window.EVENT_LOOP(EVENT_LOOP)'))
                                         break
                                     }
                                 }
@@ -285,6 +297,10 @@
                     }
 
                     addOutput(whileTrueLine)
+                    const match = whileTrueLine.match(/^\s*([a-z_][a-z_0-9]*)\s*=/)
+                    if (match) {
+                        globals.push(match[1])
+                    }
                 }
                 return output.join('\n')
             }
@@ -295,6 +311,7 @@
             }
 
             const mainFile = 'main.py'
+            // const mainFile = 'calculator.py'
             // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
             // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/snake.py'
 
