@@ -120,12 +120,13 @@
                 width: 100%;
                 flex-wrap: nowrap;
             }
-            .row:has(.column) {
-                align-items: flex-start;
-            }
-            .row:has(.wrap) {
-                flex-wrap: wrap;
-            }
+            /*FireFox doesn't support*/
+            /*.row:has(.column) {*/
+            /*    align-items: flex-start;*/
+            /*}*/
+            /*.row:has(.wrap) {*/
+            /*    flex-wrap: wrap;*/
+            /*}*/
             .row > :not(.wrap, .column) {
                 /*margin: 8px 0 0 8px;*/
                 margin: 4px;
@@ -142,7 +143,7 @@
             }
 
 
-            div:has(> #console_say_output) {
+            #console_say_output_parent {
                 position: fixed;
                 left: 14px;
                 bottom: 10px;
@@ -151,7 +152,7 @@
                 height: calc(100% - 20px);
                 overflow: auto;
             }
-            pre#console_say_output {
+            #console_say_output {
                 position: absolute;
                 left: 0;
                 bottom: 0;
@@ -163,7 +164,7 @@
     </head>
     <body>
         <div id="root"></div>
-        <div><pre id="console_say_output"></pre></div>
+        <div id="console_say_output_parent"><pre id="console_say_output"></pre></div>
         <script src="https://unpkg.com/@timkay/say"></script>
         <!--<script src="https://code.jquery.com/jquery-3.7.1.slim.min.js" integrity="sha256-kmHvs0B+OpCW5GVHUNjv9rOmY0IvSIRcf7zGUDTDQM8=" crossorigin="anonymous"></script>-->
         <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
@@ -174,7 +175,7 @@
             const global_say = globalThis.say
             globalThis.say = (s, ...v) => {
                 global_say(s, ...v)
-                const elt = $('div:has(> pre#console_say_output')
+                const elt = $('#console_say_output_parent')
                 elt.scrollTop(elt.prop('scrollHeight'))
             }
 
@@ -339,7 +340,7 @@
                         const [min, max] = this.range
                         progress = 100 * (progress - min) / (max - min)
                     }
-                    const scrollWidth = this.shadowRoot.querySelectorAll('div:has(div)')[0].scrollWidth
+                    const scrollWidth = this.shadowRoot.querySelectorAll('#bar')[0].scrollWidth
                     return scrollWidth * parseFloat(progress) / 100
                 }
                 
@@ -352,20 +353,20 @@
                                 height: 20px;
                                 vertical-align: -5px;
                             }
-                            div:has(div) {
+                            #bar {
                                 overflow: hidden;
                                 background: #d8d8d8;
                             }
-                            div > div {
+                            #bar > div {
                                 background: #77f;
                             }
                         </style>
-                        <div><div></div></div>
+                        <div id="bar"><div></div></div>
                     `
                     const elt = template.content
                     this.attachShadow({mode: 'open'}).appendChild(elt)
-                    this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
-                    this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)
+                    this.shadowRoot.querySelectorAll('#bar').forEach(div => div.style = `width: ${this.width}`)
+                    this.shadowRoot.querySelectorAll('#bar > div').forEach(div => div.style = `width: ${this.progress}px`)
 
                     const demo = this.getAttribute('demo')
                     if (this.hasAttribute('demo') &&  demo !== 'no' && demo !== 'false' && demo !== 'off') {
@@ -379,13 +380,13 @@
                 attributeChangedCallback(attrName, oldVal, newVal) {
                     if (!this.shadowRoot) return
                     if (attrName === 'width') {
-                        this.shadowRoot.querySelectorAll('div:has(div)').forEach(div => div.style = `width: ${this.width}`)
+                        this.shadowRoot.querySelectorAll('#bar').forEach(div => div.style = `width: ${this.width}`)
                     }
                     if (attrName === 'range') {
-                        console.log(this.range)
+                        // console.log(this.range)
                     }
                     if (attrName === 'progress') {
-                        this.shadowRoot.querySelectorAll('div > div').forEach(div => div.style = `width: ${this.progress}px`)
+                        this.shadowRoot.querySelectorAll('#bar > div').forEach(div => div.style = `width: ${this.progress}px`)
                     }
                 }
             })

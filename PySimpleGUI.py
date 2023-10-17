@@ -338,6 +338,9 @@ class Window():
         self._control_from_key = {}
         self._html = self.to_html()
         self._elt = jQuery('#root').html(self._html)
+        # FireFox doesn't support :has, so...
+        jQuery('#root').find('.row > .column').parent().css('align-items', 'flex-start')
+        jQuery('#root').find('.row > .wrap').parent().css('flex-wrap', 'wrap')
         self.add_controls(self._layout)
         self.listen()
 
