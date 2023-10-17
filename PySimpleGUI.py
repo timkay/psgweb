@@ -984,7 +984,7 @@ def theme(new_theme=None):
         f"--theme_progress_bar_border_width: 0;",
         f"--theme_element_text_color: #FFFFFF;",
     ]) + '\n}\n</style>\n'
-    print(style)
+    # print(style)
     jQuery('head').append(style)
     return CURRENT_LOOK_AND_FEEL
 
