@@ -1030,7 +1030,7 @@ def theme(new_theme=None):
             return colors[m.group(2)]
         style = sub(r'(var\()(.*?)(?:\[(\d)\])?(\))', replacer, style_template)
 
-    print(style)
+    # print(style)
     jQuery('head').append(style)
 
     return CURRENT_LOOK_AND_FEEL
