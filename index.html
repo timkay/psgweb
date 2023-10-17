@@ -5,10 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>PSGWeb Demo</title>
         <style>
-            :root {
-                /*box-sizing: border-box;*/
-                --title-radius: 5px;
-            }
+            /*:root {*/
+            /*    box-sizing: border-box;*/
+            /*    --title-radius: 5px;*/
+            /*}*/
             /*:root {*/
             /*    --title-radius: 5px;*/
             /*    font-family: Courier;*/
@@ -35,7 +35,7 @@
                 background: var(--theme_button_color_background);
                 color: var(--theme_button_color_text);
                 padding: 4px 10px 4px 10px;
-                height: 100%;
+                // tk height: 100%;
             }
             button:hover {
                 background: var(--theme_button_color_text);
@@ -79,7 +79,7 @@
             .root {
             }
             .window {
-                border-radius: var(--title-radius) var(--title-radius) 0 0;
+                border-radius: 5px 5px 0 0;
                 display: flex;
                 flex-direction: column;
                 /*align-items: stretch;*/
@@ -140,12 +140,16 @@
                 white-space: nowrap;
             }
             .center {
-                flex-grow: 1;
+                /*flex-grow: 1;*/
                 text-align: center
             }
             .right {
+                /*flex-grow: 1;*/
+                text-align: right;
+            }
+            .left {
                 flex-grow: 1;
-                text-align: right
+                text-align: left;
             }
 
 
@@ -310,9 +314,9 @@
                 .then(res => res.text());
             }
 
-            const mainFile = 'main.py'
+            // const mainFile = 'main.py'
             // const mainFile = 'calculator.py'
-            // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
+            const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
             // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/snake.py'
 
             $(document).ready(() => {
@@ -417,7 +421,6 @@
         </script>
     </body>
 </html>
-
 
 
 

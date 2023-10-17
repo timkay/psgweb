@@ -43,22 +43,22 @@ class Control():
             return
         getattr(cls.__controls[id - 1], event.type)(window, id, event)
 
-    def to_tag(self, name, attr = '', text = None):
-        attrs = {
-            "data-id": self._id,
-        }
-        if self._key:
-            attrs['data-key'] = self._key
+    def to_tag(self, name, attr = '', style = '', text = None):
+        attrs = {}
+        if not text or 'data-id' not in text:
+            attrs['data-id'] = self._id
+            if self._key:
+                attrs['data-key'] = self._key
 
-        style = []
+        styles = []
         if self._kwargs.get('expand_x'):
-            style.append('flex-grow: 2')
+            styles.append('flex-grow: 1')
         if self._kwargs.get('size'):
             w, h = self._kwargs.get('size')
-            style.append(f'width: {14 * w}px; height: {28 * h}px')
+            styles.append(f'width: {14 * w}px; height: {28 * h}px')
             
-        if len(style):
-            attrs['style'] = '; '.join(style)
+        if len(styles):
+            attrs['style'] = '; '.join(styles)
 
         attr += ' ' + ' '.join([f'{key}="{attrs[key]}"' for key in attrs])
 
@@ -120,8 +120,6 @@ class Text(Control):
         super().__init__(kwargs)
         self._text = text
     def update(self, text):
-        import js
-        js.console.log(jQuery(f'[data-key={self._key}]'))
         self._text = text
         jQuery(f'[data-key={self._key}]').text(text)
     def to_html(self):
@@ -177,7 +175,7 @@ class Link(Control):
         self._text = text
         jQuery(f'[data-key={self._key}]').text(text)
     def to_html(self):
-        return self.to_tag('a', f'class="nowrap" href="{self._href}"', self._text)
+        return self.to_tag('a', f'class="nowrap" href="{self._href}"', '', self._text)
     def click(self, window, id, event):
         import js
         self._url = event.target.toString()
@@ -207,7 +205,7 @@ class Listbox(Control):
         if selected:
             selected = selected.replace(' ', '')
         options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._list]
-        return self.to_tag('select', f'size="{h}"', ''.join(options))
+        return self.to_tag('select', f'size="{h}"', '', ''.join(options))
     def value(self):
         return self.elt().val()
     def change(self, window, id, event):
@@ -259,8 +257,9 @@ class Slider(Control):
         super().__init__(kwargs)
         self._min, self._max = range
     def to_html(self):
-        control = self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
-        return f'<div style="display: flex; vertical-align: 50px">{control}</div>'
+        return self.to_tag('div', '', 'display: flex',
+            self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"'))
+        return f'<div style="display: flex">{control}</div>'
     def value(self):
         return float(self.elt().val())
     def input(self, window, id, event):
@@ -366,8 +365,6 @@ class Window():
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
-        import js
-        js.console.log(key, control)
         return control
 
     def __setitem__(self, key, value):
