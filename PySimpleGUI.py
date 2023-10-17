@@ -1,6 +1,7 @@
 
 from js import jQuery
 from pyodide.ffi import create_proxy
+from re import sub
 
 
 WIN_CLOSED = 11
@@ -963,32 +964,105 @@ def theme_list():
 
 def theme(new_theme=None):
     global CURRENT_LOOK_AND_FEEL
-    if new_theme is not None:
-        CURRENT_LOOK_AND_FEEL = new_theme
+    if new_theme is None:
+        return CURRENT_LOOK_AND_FEEL.replace(' ', '')
+    CURRENT_LOOK_AND_FEEL = new_theme
     # print(f'{CURRENT_LOOK_AND_FEEL=}')
     key = CURRENT_LOOK_AND_FEEL.replace(' ', '')
     # print(theme_uc.get(key, theme_lc.get(key)))
     colors = theme_uc.get(key, theme_lc.get(key))
     # print('\n'.join([f'{color} = {colors[color]}' for color in colors]))
-    style = '<style>\n' + '\n    '.join([
-        ':root {',
-        f"--background_color: {colors['BACKGROUND']};",
-        f"--theme_element_background_color: {colors['BACKGROUND']};",
-        f"--text_color: {colors['TEXT']};",
-        f"--theme_text_element_background_color: {colors['BACKGROUND']};",
-        f"--theme_input_background_color: {colors['INPUT']};",
-        f"--theme_input_text_color: {colors['TEXT_INPUT']};",
-        f"--theme_button_color: {colors['BUTTON'][0]};",
-        f"--theme_button_color_background: {colors['BUTTON'][1]};",
-        f"--theme_button_color_text: {colors['TEXT']};",
-        f"--theme_slider_color: {colors['BUTTON'][1]};",
-        f"--theme_border_width: 1;",
-        f"--theme_slider_border_width: 0;",
-        f"--theme_progress_bar_border_width: 0;",
-        f"--theme_element_text_color: #FFFFFF;",
-    ]) + '\n}\n</style>\n'
-    # print(style)
+
+    if False:
+        style = '<style>\n' + '\n    '.join([
+            ':root {',
+            f"--background_color: {colors['BACKGROUND']};",
+            f"--theme_element_background_color: {colors['BACKGROUND']};",
+            f"--text_color: {colors['TEXT']};",
+            f"--theme_text_element_background_color: {colors['BACKGROUND']};",
+            f"--theme_input_background_color: {colors['INPUT']};",
+            f"--theme_input_text_color: {colors['TEXT_INPUT']};",
+            f"--theme_button_color: {colors['BUTTON'][0]};",
+            f"--theme_button_color_background: {colors['BUTTON'][1]};",
+            f"--theme_button_color_text: {colors['TEXT']};",
+            f"--theme_slider_color: {colors['BUTTON'][1]};",
+            f"--theme_border_width: 1;",
+            f"--theme_slider_border_width: 0;",
+            f"--theme_progress_bar_border_width: 0;",
+            f"--theme_element_text_color: #FFFFFF;",
+        ]) + '\n}\n</style>\n'
+    else:
+        style_template = '''
+            <style>
+                button {
+                    background: var(BUTTON[1]);
+                    color: var(BUTTON[0]);
+                }
+                button:hover {
+                    background: var(TEXT);
+                    color: var(BUTTON[1]);
+                }
+        
+                input, select, textarea {
+                    background: var(INPUT);
+                    color: var(TEXT_INPUT);
+                    /*caret-color: var(TEXT_INPUT);*/
+                }
+        
+                input[type=range] {
+                    accent-color: var(TEXT);
+                    background: var(INPUT);
+                }
+                .window {
+                    background: var(BACKGROUND);
+                    color: var(TEXT);
+                }
+                .title {
+                    background: var(TEXT);
+                    color: var(BACKGROUND);
+                }
+            </style>
+        '''
+        
+        def replacer(m):
+            if m.group(3):
+                return colors[m.group(2)][int(m.group(3))]
+            return colors[m.group(2)]
+        style = sub(r'(var\()(.*?)(?:\[(\d)\])?(\))', replacer, style_template)
+
+    print(style)
     jQuery('head').append(style)
+
     return CURRENT_LOOK_AND_FEEL
 
+theme(OFFICIAL_PYSIMPLEGUI_THEME)
+
 # See https://stackoverflow.com/a/64386921/24558
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

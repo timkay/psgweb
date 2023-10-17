@@ -149,7 +149,7 @@ if here:
             window['-SLIDER-VALUE-'] = values['-SLIDER-']
             window['-PBAR-'] = 10 * values['-SLIDER-']
     
-        if values['-COMBO-'] != sg.theme().replace(' ', ''):
+        if values['-COMBO-'] != sg.theme():
             sg.theme(values['-COMBO-'])
             window.close()
             window = make_window()
