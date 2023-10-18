@@ -1,5 +1,5 @@
 
-from js import jQuery
+from js import jQuery, setTimeout, clearTimeout
 from pyodide.ffi import create_proxy
 from re import sub
 
@@ -34,6 +34,10 @@ class Control():
 
     @classmethod
     def dispatch(cls, window, event):
+        if event is None:
+            event = type("", (), {})() # See https://stackoverflow.com/a/1123054
+            event.target = jQuery('body')
+            event.type = 'timeout'
         target = event.target
         if event.type == 'keyup' or event.type == 'mousewheel':
             target = event.currentTarget
@@ -51,14 +55,15 @@ class Control():
                 attrs['data-key'] = self._key
 
         styles = []
+        # styles = ['flex-grow: 1']
         if self._kwargs.get('expand_x'):
             styles.append('flex-grow: 1')
-        if self._kwargs.get('size'):
-            w, h = self._kwargs.get('size')
-            styles.append(f'width: {14 * w}px; height: {28 * h}px')
+        # if self._kwargs.get('size'):
+        #     w, h = self._kwargs.get('size')
+        #     styles.append(f'width: {14 * w}px; height: {28 * h}px')
             
-        if len(styles):
-            attrs['style'] = '; '.join(styles)
+        if style or len(styles):
+            attrs['style'] = '; '.join(styles or []) + '; ' + style
 
         attr += ' ' + ' '.join([f'{key}="{attrs[key]}"' for key in attrs])
 
@@ -87,6 +92,8 @@ class Control():
     def mousewheel(self, window, id, event):
         if window._return_keyboard_events:
             print('ignored mousewheel event')
+    def timeout(self, window, id, event):
+        pass
 
     def update(self, **kwargs):
         print('ignored update')
@@ -105,7 +112,8 @@ class Body(Control):
         super().__init__(kwargs)
         # add data-id=N to the document body,
         # so that events find their way to a control
-        jQuery('body').data('id', self._id)
+        self._key = '-BODY-'
+        jQuery('body').data('id', self._id).data('key', self._key)
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
             # event.preventDefault()
@@ -114,6 +122,10 @@ class Body(Control):
         if window._return_keyboard_events:
             # event.preventDefault()
             window.dispatch('wheel')
+    def timeout(self, window, id, event):
+        window.dispatch('__timeout__')
+    # def value(self):
+    #     return 42
 
 class Text(Control):
     def __init__(self, text, **kwargs):
@@ -141,10 +153,9 @@ class Text(Control):
             f.append(f'font-size: {size}pt; height: {size}pt')
             if family != '_':
                 f.append(f'font-family: {family}')
-            f = '; '.join(f)
-            style = f'style="{f}"'
+            style = '; '.join(f)
 
-        return self.to_tag('div', f'class="{c}" {style}')
+        return self.to_tag('div', f'class="{c}"', style)
 
 T = Text
 
@@ -351,6 +362,7 @@ class Window():
     def __init__(self, name, layout, **kwargs):
         self._name = name
         self._layout = layout
+        self._timer = None
         self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
         self._callback_to_event_loop = self.__class__.__recent_closed_callback_to_event_loop
         self._controls = []
@@ -374,10 +386,13 @@ class Window():
         Control.dispatch(self, event)
 
     def listen(self):
-        self._callback_event_to_py_proxy = create_proxy(lambda event: self.callback_event_to_py(event))
+        self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
         jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)
 
     def close(self):
+        if self._timer:
+            clearTimeout(self._timer)
+            self._timer = None
         self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
         if self._callback_event_to_py_proxy:
             jQuery('body').off('click change input keyup mousewheel', self._callback_event_to_py_proxy)
@@ -437,7 +452,12 @@ class Window():
         self._values = self.values()
         self._callback_to_event_loop()
 
-    def read(self):
+    def read(self, timeout=None):
+        if self._timer:
+            clearTimeout(self._timer)
+            self._timer = None
+        if timeout:
+            self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
         return self._psg_event, self._values
 
 

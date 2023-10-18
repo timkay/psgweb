@@ -143,10 +143,10 @@
                 /*flex-grow: 1;*/
                 text-align: center
             }
-            .right {
+            /*.right {*/
                 /*flex-grow: 1;*/
-                text-align: right;
-            }
+            /*    text-align: right;*/
+            /*}*/
             .left {
                 flex-grow: 1;
                 text-align: left;
@@ -180,27 +180,13 @@
         <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
         <script>
             "use strict";
-            console.clear();
+            console.clear()
 
             const global_say = globalThis.say
             globalThis.say = (s, ...v) => {
                 global_say(s, ...v)
                 const elt = $('#console_say_output_parent')
                 elt.scrollTop(elt.prop('scrollHeight'))
-            }
-
-            function startPy() {
-                // full, debug, or pyc
-                return import("https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc/pyodide.mjs")
-                .then(({loadPyodide}) => loadPyodide({
-                    // args: ['-v'],
-                    // fullStdLib: true,
-                    // packages: ['micropip', 'locks'],
-                }))
-                .then(pyodide => {
-                    pyodide.setStdout({batched: s => say `${s}`});
-                    return pyodide
-                })
             }
 
             // return number of spaces to prepend, so `line` matches `match`
@@ -242,8 +228,9 @@
                 }
 
                 const lines = file.split(/\r?\n/)
-                const globals = []
+                const globals = {}
 
+main_loop:
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
 
@@ -259,7 +246,7 @@
                             let eventLoopLine = eventLoopLines[j]
                             const match = eventLoopLine.match(/^(\s*global\s+)/)
                             if (match) {
-                                eventLoopLine = match[1] + globals.join(', ')
+                                eventLoopLine = match[1] + Object.keys(globals).join(', ')
                             }
                             addOutput(adjust(delta1, eventLoopLine))
                         }
@@ -267,6 +254,7 @@
                         // find the first line that is outside the loop
                         const delta2 = deltaTo(eventLoopLines[eventLoopLines.length - 1], eventLoopLines[1])
                         // say `${{delta2}}`
+inner_loop:
                         for (; i < lines.length; i++) {
                             const loopLine = lines[i]
                             const delta = deltaTo(loopLine, whileTrueLine)
@@ -277,7 +265,7 @@
                                 addOutput(adjust(delta2, loopLine))
                             } else {
                                 const deltax = deltaTo(whileTrueLine, 'x')
-                                addOutput(adjust(delta + 12, 'return'))
+                                addOutput(adjust(deltax + 8, 'return'))
 
                                 // find remaining lines that are indented same as
                                 // `while True:` (whileTrueLine), which include
@@ -287,14 +275,18 @@
                                     const baseLine = lines[i]
                                     const delta = deltaTo(baseLine, whileTrueLine)
                                     if (delta == 0) {
-                                        addOutput(adjust(delta2, loopLine))
+                                        addOutput(adjust(delta2, baseLine))
                                     }
-                                    if (delta || i + 1 == lines.length) {
+                                    if (delta < 0 || i + 1 == lines.length) {
                                         addOutput(adjust(deltax, 'window.EVENT_LOOP(EVENT_LOOP)'))
+                                        if (delta < 0) {
+                                            i--
+                                            continue main_loop
+                                        }
                                         break
                                     }
                                 }
-                                break
+                                break inner_loop
                             }
                         }
                         continue
@@ -303,20 +295,42 @@
                     addOutput(whileTrueLine)
                     const match = whileTrueLine.match(/^\s*([a-z_][a-z_0-9]*)\s*=/)
                     if (match) {
-                        globals.push(match[1])
+                        globals[match[1]] = true
                     }
                 }
                 return output.join('\n')
             }
 
-            function loadFile(fn) {
-                return fetch(fn)
+            function startPy() {
+                // full, debug, or pyc
+                return import("https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc/pyodide.mjs")
+                .then(({loadPyodide}) => loadPyodide({
+                    // indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc',
+                    // args: ['-v'],
+                    // fullStdLib: true,
+                    // packages: ['micropip', 'locks'],
+                }))
+                .then(pyodide => {
+                    pyodide.setStdout({batched: s => say `${s}`});
+                    return pyodide
+                })
+            }
+
+            function loadFile(url) {
+                if (!url.startsWith('http')) {
+                    // We need to find root because of routing
+                    const parts = location.href.split('/')
+                    const base = parts.slice(0, parts[2] === 'webedit.com'? 5:3).join('/')
+                    url = `${base}/${url}`
+                }
+                return fetch(url)
                 .then(res => res.text());
             }
 
+            const mainFile = 'github.py'
             // const mainFile = 'main.py'
             // const mainFile = 'calculator.py'
-            const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
+            // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
             // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/snake.py'
 
             $(document).ready(() => {
