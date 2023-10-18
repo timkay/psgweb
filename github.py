@@ -16,7 +16,7 @@ def load(url):
         print(res)
 
 while True:
-    event, values = window.read(timeout=3000)
+    event, values = window.read(timeout=1000)
     # print(event, values)
 
     if event == '__timeout__':

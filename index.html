@@ -32,14 +32,8 @@
             /*}*/
 
             button {
-                background: var(--theme_button_color_background);
-                color: var(--theme_button_color_text);
                 padding: 4px 10px 4px 10px;
                 // tk height: 100%;
-            }
-            button:hover {
-                background: var(--theme_button_color_text);
-                color: var(--theme_button_color_background);
             }
 
             input, select, textarea {
@@ -228,9 +222,8 @@
                 }
 
                 const lines = file.split(/\r?\n/)
-                const globals = {}
+                const globals = []
 
-main_loop:
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
 
@@ -246,7 +239,7 @@ main_loop:
                             let eventLoopLine = eventLoopLines[j]
                             const match = eventLoopLine.match(/^(\s*global\s+)/)
                             if (match) {
-                                eventLoopLine = match[1] + Object.keys(globals).join(', ')
+                                eventLoopLine = match[1] + globals.join(', ')
                             }
                             addOutput(adjust(delta1, eventLoopLine))
                         }
@@ -254,7 +247,6 @@ main_loop:
                         // find the first line that is outside the loop
                         const delta2 = deltaTo(eventLoopLines[eventLoopLines.length - 1], eventLoopLines[1])
                         // say `${{delta2}}`
-inner_loop:
                         for (; i < lines.length; i++) {
                             const loopLine = lines[i]
                             const delta = deltaTo(loopLine, whileTrueLine)
@@ -265,7 +257,7 @@ inner_loop:
                                 addOutput(adjust(delta2, loopLine))
                             } else {
                                 const deltax = deltaTo(whileTrueLine, 'x')
-                                addOutput(adjust(deltax + 8, 'return'))
+                                addOutput(adjust(delta + 8, 'return'))
 
                                 // find remaining lines that are indented same as
                                 // `while True:` (whileTrueLine), which include
@@ -275,18 +267,14 @@ inner_loop:
                                     const baseLine = lines[i]
                                     const delta = deltaTo(baseLine, whileTrueLine)
                                     if (delta == 0) {
-                                        addOutput(adjust(delta2, baseLine))
+                                        addOutput(adjust(delta2, loopLine))
                                     }
-                                    if (delta < 0 || i + 1 == lines.length) {
+                                    if (delta || i + 1 == lines.length) {
                                         addOutput(adjust(deltax, 'window.EVENT_LOOP(EVENT_LOOP)'))
-                                        if (delta < 0) {
-                                            i--
-                                            continue main_loop
-                                        }
                                         break
                                     }
                                 }
-                                break inner_loop
+                                break
                             }
                         }
                         continue
@@ -295,7 +283,7 @@ inner_loop:
                     addOutput(whileTrueLine)
                     const match = whileTrueLine.match(/^\s*([a-z_][a-z_0-9]*)\s*=/)
                     if (match) {
-                        globals[match[1]] = true
+                        globals.push(match[1])
                     }
                 }
                 return output.join('\n')
@@ -327,11 +315,12 @@ inner_loop:
                 .then(res => res.text());
             }
 
-            const mainFile = 'github.py'
+            // const mainFile = 'github.py'
             // const mainFile = 'main.py'
             // const mainFile = 'calculator.py'
             // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
             // const mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/snake.py'
+            const mainFile = 'https://gist.githubusercontent.com/KenoLeon/907a4df79e5be20a1ffb37617f00d2e4/raw/de833217fa8b13d542b2a1cff29f82d3cefb1b9b/dispTimeGUI.py'
 
             $(document).ready(() => {
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(mainFile)])
@@ -339,7 +328,7 @@ inner_loop:
                     pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
                     // massage(mainpy)
                     const mainpy1 = massage(mainpy.replace(/\t/g, '    '))
-                    // say(mainpy1)
+                    say(mainpy1)
                     pyodide.runPythonAsync(mainpy1)
                 });
             });

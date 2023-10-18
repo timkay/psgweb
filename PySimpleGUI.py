@@ -35,6 +35,8 @@ class Control():
     @classmethod
     def dispatch(cls, window, event):
         if event is None:
+            window.dispatch('__timeout__')
+            return
             event = type("", (), {})() # See https://stackoverflow.com/a/1123054
             event.target = jQuery('body')
             event.type = 'timeout'
@@ -148,12 +150,15 @@ class Text(Control):
 
         style = ''
         if self._kwargs.get('font'):
-            f = []
-            family, size = self._kwargs.get('font').split(' ')
-            f.append(f'font-size: {size}pt; height: {size}pt')
+            styles = []
+            font = self._kwargs.get('font')
+            if type(font) == 'str':
+                font = font.split(' ')
+            family, size = font
+            styles.append(f'font-size: {size}pt; height: {size}pt')
             if family != '_':
-                f.append(f'font-family: {family}')
-            style = '; '.join(f)
+                styles.append(f'font-family: {family}')
+            style = '; '.join(styles)
 
         return self.to_tag('div', f'class="{c}"', style)
 
@@ -205,6 +210,14 @@ class Button(Control):
         return self.to_tag('button', 'type="button"')
     def click(self, window, id, event):
         window.dispatch(self._key)
+
+class Exit(Button):
+    def __init__(self, text='Exit', **kwargs):
+        super().__init__(text, **kwargs)
+
+class Ok(Button):
+    def __init__(self, text='Ok', **kwargs):
+        super().__init__(text, **kwargs)
 
 class Listbox(Control):
     def __init__(self, list, **kwargs):
@@ -446,6 +459,7 @@ class Window():
 
     def EVENT_LOOP(self, callback):
         self._callback_to_event_loop = callback
+        self.dispatch('__initialize__')
 
     def dispatch(self, psg_event = None):
         self._psg_event = psg_event
@@ -1035,7 +1049,7 @@ def theme(new_theme=None):
                     color: var(BUTTON[0]);
                 }
                 button:hover {
-                    background: var(TEXT);
+                    background: var(BUTTON[0]);
                     color: var(BUTTON[1]);
                 }
         
