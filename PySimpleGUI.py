@@ -151,11 +151,9 @@ class Text(Control):
     def __init__(self, text, **kwargs):
         super().__init__(kwargs)
         self._text = text
-    def update(self, *args, **kwargs):
-        print(f'Text::update({args=} {kwargs=}')
-        if len(args) or 'value' in kwargs:
-            self._text = ', '.join(args) or kwargs['value']
-            print(f'{args=} {self._text=}')
+    def update(self, text=None, **kwargs):
+        if text is not None or 'value' in kwargs:
+            self._text = kwargs['value'] if text is None else text
             self.elt().text(self._text)
     def to_html(self):
         
