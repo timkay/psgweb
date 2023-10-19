@@ -15,6 +15,9 @@ def running_trinket():
 def set_options(**kwargs):
     pass
 
+def pin(control, **kwargs):
+    return control
+
 class Control():
 
     __controls = []
@@ -26,11 +29,21 @@ class Control():
         self._text = ''
         self._key = kwargs.get('key', kwargs.get('k', None))
         self._kwargs = kwargs
+        self.visible = True
 
     def elt(self):
         if not self._elt:
             self._elt = jQuery(f'[data-id={self._id}]')
         return self._elt
+
+    def update(self, *args, **kwargs):
+        print('in base update')
+        if 'visible' in kwargs:
+            self.visible = kwargs['visible']
+            if self.visible:
+                self.elt().show()
+            else:
+                self.elt().hide()
 
     @classmethod
     def dispatch(cls, window, event):
@@ -60,9 +73,14 @@ class Control():
         # styles = ['flex-grow: 1']
         if self._kwargs.get('expand_x'):
             styles.append('flex-grow: 1')
-        # if self._kwargs.get('size'):
-        #     w, h = self._kwargs.get('size')
-        #     styles.append(f'width: {14 * w}px; height: {28 * h}px')
+        size = self._kwargs.get('size')
+        if size:
+            w, h = size
+            if str(w).endswith('%'):
+                # doesn't work
+                styles.append(f'width: {w}; height: {28 * h}px')
+            else:
+                styles.append(f'width: {14 * w}px; height: {28 * h}px')
             
         if style or len(styles):
             attrs['style'] = '; '.join(styles or []) + '; ' + style
@@ -79,28 +97,28 @@ class Control():
     def to_html(self):
         return ''
 
+    def value(self):
+        pass
+
     def click(self, window, id, event):
         return
         print('ignored click event')
     def change(self, window, id, event):
-        return
+        if self._kwargs.get('enable_events'):
+            print('change', self._key)
+            window.dispatch(self._key)
+            return
         print('ignored change event')
     def input(self, window, id, event):
         return
         print('ignored input event')
     def keyup(self, window, id, event):
-        if window._return_keyboard_events:
+        # if window._return_keyboard_events:
             print('ignored keyup event')
     def mousewheel(self, window, id, event):
         if window._return_keyboard_events:
             print('ignored mousewheel event')
     def timeout(self, window, id, event):
-        pass
-
-    def update(self, **kwargs):
-        print('ignored update')
-    
-    def value(self):
         pass
 
     # By default, a control has only one (key, value), and we know what the key
@@ -133,9 +151,12 @@ class Text(Control):
     def __init__(self, text, **kwargs):
         super().__init__(kwargs)
         self._text = text
-    def update(self, text):
-        self._text = text
-        jQuery(f'[data-key={self._key}]').text(text)
+    def update(self, *args, **kwargs):
+        print(f'Text::update({args=} {kwargs=}')
+        if len(args) or 'value' in kwargs:
+            self._text = ', '.join(args) or kwargs['value']
+            print(f'{args=} {self._text=}')
+            self.elt().text(self._text)
     def to_html(self):
         
         c = []
@@ -152,7 +173,7 @@ class Text(Control):
         if self._kwargs.get('font'):
             styles = []
             font = self._kwargs.get('font')
-            if type(font) == 'str':
+            if isinstance(font, str):
                 font = font.split(' ')
             family, size = font
             styles.append(f'font-size: {size}pt; height: {size}pt')
@@ -167,6 +188,8 @@ T = Text
 class InputText(Control):
     def __init__(self, **kwargs):
         super().__init__(kwargs)
+    def update(self, text):
+        self.elt().val(text)
     def to_html(self):
         return self.to_tag('input', 'type="text" placeholder="input"')
     def value(self):
@@ -189,7 +212,7 @@ class Link(Control):
         self._text = text
     def update(self, text):
         self._text = text
-        jQuery(f'[data-key={self._key}]').text(text)
+        self.elt().text(text)
     def to_html(self):
         return self.to_tag('a', f'class="nowrap" href="{self._href}"', '', self._text)
     def click(self, window, id, event):
@@ -210,6 +233,8 @@ class Button(Control):
         return self.to_tag('button', 'type="button"')
     def click(self, window, id, event):
         window.dispatch(self._key)
+
+B = Button
 
 class Exit(Button):
     def __init__(self, text='Exit', **kwargs):

@@ -1,30 +1,39 @@
 import PySimpleGUI as sg
-from pyodide.http import pyfetch
+from js import location
 
 layout = [
     [sg.Text('PySimpleGUI Web Launcher')],
     [sg.Text('Enter the Owner/Repo/Path of a PySimpleGUI application:')],
-    [sg.Text('GitHub Owner/Repo/path:'), sg.Input(k='-URL-', size=(30, 1))],
+    [sg.Text('GitHub Owner/Repo/path:')],
+    [sg.Input(k='-URL-', enable_events=True, size=(45, 1))],
     [sg.Text('Choose a file:'), sg.Listbox(['loading...', 'Please wait'])],
     [sg.Push(), sg.Button('Go'), sg.Button('Exit')],
 ]
 
 window = sg.Window('PySimpleGUI Web Launcher', layout)
 
-def load(url):
-        res = pyfetch(url)
-        print(res)
+# window['-URL-'] = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
+# window['-URL-'] = 'https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Invisible_Elements_Pinning.py'
 
 while True:
-    event, values = window.read(timeout=1000)
-    # print(event, values)
 
-    if event == '__timeout__':
-        print('Timeout!')
 
-    if event == 'Go':
-        print("It's go time!", values['-URL-'])
-        # load(values['-URL-'])
+
+    event, values = window.read()
+    print(event, values)
+
+    if event == 'Go' or event == '-URL-':
+        url = values['-URL-']
+        if url:
+            print('-->', url)
+            if url.startswith('https://'):
+                print(location)
+                parts = location.href.split('/')
+                print(parts)
+                prefix = '/'.join(parts[0:5])
+                url = prefix + '/' + url.replace('https://', '').replace('.', '%252E')
+            print(url)
+            location.href = url
 
     if event == 'Exit':
         break
