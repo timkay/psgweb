@@ -3,8 +3,8 @@ from js import location
 
 layout = [
     [sg.Text('PySimpleGUI Web Launcher')],
-    [sg.Text('Enter the Owner/Repo/Path of a PySimpleGUI application:')],
-    [sg.Text('GitHub Owner/Repo/path:')],
+    [sg.Text('Enter the URL of a PySimpleGUI application:')],
+    [sg.Text('(The URL should take you to the raw code.)')],
     [sg.Input(k='-URL-', enable_events=True, size=(45, 1))],
     [sg.Text('Choose a file:'), sg.Listbox(['loading...', 'Please wait'])],
     [sg.Push(), sg.Button('Go'), sg.Button('Exit')],
