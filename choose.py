@@ -1,0 +1,74 @@
+import PySimpleGUI as sg
+from js import location
+
+works = '''
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/element.py
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_All_Elements_Simple.py
+https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Keyboard.py
+https://gist.githubusercontent.com/KenoLeon/907a4df79e5be20a1ffb37617f00d2e4/raw/de833217fa8b13d542b2a1cff29f82d3cefb1b9b/dispTimeGUI.py
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Invisible_Elements_Pinning.py
+'''
+
+broken = '''
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Matplotlib.py
+https://github.com/chanon-kr/simple_imagui_app
+https://github.com/chanon-kr/simple_imagui_app/blob/main/README.md
+'''
+
+url_from_name = {}
+for urls in [works, broken]:
+    list = ['Choose an application:']
+    for app in urls.strip().split('\n'):
+        name = app.split('/')[-1]
+        list.append(name)
+        url_from_name[name] = app
+    if urls == works:
+        works = list
+    else:
+        broken = list
+
+layout = [
+    [sg.Text('PySimpleGUI Web Launcher')],
+    [sg.Text('Enter the URL of a PySimpleGUI application:')],
+    [sg.Text('(The URL should take you to the raw code.)')],
+    [sg.Input(k='-URL-', enable_events=True, size=(45, 1))],
+    [sg.Text('OR', justification='c')],
+    [sg.Text('Choose a working application:'), sg.Listbox(works, k='-W-')],
+    [sg.Text('Choose a broken application:'), sg.Listbox(broken, k='-B-')],
+    [sg.Push(), sg.Button('Go'), sg.Button('Exit')],
+]
+
+window = sg.Window('PySimpleGUI Web Launcher', layout)
+
+while True:
+
+    event, values = window.read()
+    print(event, values)
+
+    name = None
+    url = None
+
+    if event == '-W-':
+        name = values['-W-']
+    if event == '-B-':
+        name = values['-B-']
+    if name:
+        url = url_from_name[name]
+
+    if event == 'Go' or event == '-URL-':
+        url = values['-URL-']
+
+    if url and url.startswith('https://'):
+        parts = location.href.split('/')
+        k = 5 if location.host == 'webedit.com' else 3
+        prefix = '/'.join(parts[0:k])
+        print(prefix)
+        url = prefix + '/' + url.replace('https://', '').replace('.', '%252E')
+        print('url', url)
+        location.href = url
+
+    if event == 'Exit':
+        break
+
+window.close()
