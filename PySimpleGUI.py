@@ -470,7 +470,6 @@ class Window():
             self._callback_event_to_py_proxy = None
         # jQuery(self._elt).remove()
         jQuery(self._elt).html('')
-        print('window closed')
 
     def add_control(self, control):
         self._controls.append(control)

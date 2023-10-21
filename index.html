@@ -268,21 +268,35 @@
                 return output.join('\n')
             }
 
+const matplotlib = true
+
             function startPy() {
-                // full, debug, or pyc
-                return import("https://cdn.jsdelivr.net/pyodide/v0.24.1/pyc/pyodide.mjs")
-                .then(({loadPyodide}) => loadPyodide({
-                    // indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc',
-                    // args: ['-v'],
-                    // fullStdLib: true,
-                    // packages: ['micropip', 'matplotlib'],
-                }))
-                .then(pyodide => {
-                    pyodide.setStdout({batched: s => say `${s}`})
-                    return pyodide
-                    return pyodide.loadPackage('matplotlib')
-                    .then(() => pyodide)
-                })
+
+                if (matplotlib) {
+
+                    return import("https://cdn.jsdelivr.net/pyodide/v0.21.3/full/pyodide.mjs")
+                    .then(({loadPyodide}) => loadPyodide())
+                    .then(pyodide => {
+                        return pyodide.loadPackage('matplotlib')
+                        .then(() => pyodide)
+                    })
+
+                } else {
+
+                    // full, debug, or pyc
+                    return import("https://cdn.jsdelivr.net/pyodide/v0.24.1/pyc/pyodide.mjs")
+                    .then(({loadPyodide}) => loadPyodide({
+                        // indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc',
+                        // args: ['-v'],
+                        // fullStdLib: true,
+                        // packages: ['micropip', 'matplotlib'],
+                    }))
+                    .then(pyodide => {
+                        pyodide.setStdout({batched: s => say `${s}`})
+                        return pyodide
+                    })
+                }
+
             }
 
             function loadFile(url) {
@@ -297,6 +311,7 @@
             }
 
             let url = 'choose.py'
+            // url = 'matplotlib.py'
             // let mainFile = 'main.py'
             // let mainFile = 'calculator.py'
             // let mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
@@ -312,20 +327,33 @@
             say `${url}`
 
             $(document).ready(() => {
-                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
-                .then(([pyodide, psgpy, mainpy]) => {
-                    pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
-                    // massage(mainpy)
-                    const mainpy1 = massage(mainpy
-                        .replace(/\t/g, '    ')
-                        .replace("from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg", '')
-                        // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
-                        .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
 
-                    )
-                    // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
-                    pyodide.runPythonAsync(mainpy1)
-                });
+                if (false) {
+
+                    Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile('matplotlib.py')])
+                    .then(([pyodide, psgpy, mainpy]) => {
+                        pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
+                        return pyodide.runPython(mainpy)
+                    })
+
+                } else {
+
+                    Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
+                    .then(([pyodide, psgpy, mainpy]) => {
+                        pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
+                        // massage(mainpy)
+                        const mainpy1 = massage(mainpy
+                            .replace(/\t/g, '    ')
+                            .replace("from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg", '')
+                            // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
+                            .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
+    
+                        )
+                        // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
+                        return pyodide.runPythonAsync(mainpy1)
+                    });
+
+                }
             });
         </script>
         <script>
