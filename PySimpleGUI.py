@@ -9,7 +9,9 @@ MENU_RIGHT_CLICK_EDITME_VER_EXIT = 12
 MENU_RIGHT_CLICK_EDITME_EXIT = 13   #TBD
 
 def theme_button_color():           #TBD
-    return (0, 0)
+    key = theme()
+    data = theme_uc.get(key, theme_lc.get(key))
+    return data.get('BUTTON', (0, 0))
 
 Print = print
 
@@ -26,13 +28,14 @@ class Control():
 
     __controls = []
 
-    def __init__(self, kwargs):
+    def __init__(self, **kwargs):
         self.__controls.append(self)
         self._id = len(self.__controls)
         self._elt = None
         self._text = ''
         self._key = kwargs.get('key', kwargs.get('k', None))
         self._kwargs = kwargs
+        self._units = 'em'
         self.visible = True
 
     def elt(self):
@@ -84,8 +87,13 @@ class Control():
                 # doesn't work
                 styles.append(f'width: {w}; height: {28 * h}px')
             else:
-                styles.append(f'width: {14 * w}px; height: {28 * h}px')
-            
+                if self._units == 'px':
+                    styles.append(f'width: {w}px; height: {h}px')
+                else:
+                    styles.append(f'width: {14 * w}px; height: {28 * h}px')
+        background_color = self._kwargs.get('background_color')
+        if background_color:
+            styles.append(f'background: {background_color}')
         if style or len(styles):
             attrs['style'] = '; '.join(styles or []) + '; ' + style
 
@@ -133,7 +141,7 @@ class Control():
 
 class Body(Control):
     def __init__(self, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         # add data-id=N to the document body,
         # so that events find their way to a control
         self._key = '-BODY-'
@@ -153,7 +161,7 @@ class Body(Control):
 
 class Text(Control):
     def __init__(self, text = '', **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._text = text
     def update(self, text=None, **kwargs):
         if text is not None or 'value' in kwargs:
@@ -189,7 +197,7 @@ T = Text
 
 class InputText(Control):
     def __init__(self, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
     def update(self, text):
         self.elt().val(text)
     def to_html(self):
@@ -201,7 +209,7 @@ Input = InputText
 
 class Number(Control):
     def __init__(self, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
     def to_html(self):
         return self.to_tag('input', 'type="number" placeholder="input"')
     def value(self):
@@ -209,7 +217,7 @@ class Number(Control):
 
 class Link(Control):
     def __init__(self, href, text, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._href = href
         self._text = text
     def update(self, text):
@@ -228,7 +236,7 @@ class Link(Control):
 
 class Button(Control):
     def __init__(self, text, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._text = text
         self._key = self._key or str(text)
     def to_html(self):
@@ -248,7 +256,7 @@ class Ok(Button):
 
 class Listbox(Control):
     def __init__(self, list, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._list = list
     def to_html(self):
         w, h = self._kwargs.get('size', self._kwargs.get('s', (10, 1)))
@@ -264,7 +272,7 @@ class Listbox(Control):
 
 class Multiline(Control):
     def __init__(self, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
     def to_html(self):
         return self.to_tag('textarea', 'placeholder="multiline\ninput"')
     def value(self):
@@ -278,7 +286,7 @@ class Output(Multiline):
 
 class xCombo(Control):
     def __init__(self, values, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._values = values
     def to_html(self):
         id = f'datalist-{self._id}'
@@ -305,7 +313,7 @@ OptionMenu = Combo
 
 class Slider(Control):
     def __init__(self, range, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._min, self._max = range
     def to_html(self):
         return self.to_tag('div', '', 'display: flex',
@@ -318,7 +326,7 @@ class Slider(Control):
 
 class Checkbox(Control):
     def __init__(self, text, default=False, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._text = text
     def to_html(self):
         return f'<label class="nowrap"><input type="checkbox" data-id="{self._id}"> {self._text}</label>'
@@ -327,7 +335,7 @@ class Checkbox(Control):
 
 class Radio(Control):
     def __init__(self, text, group_id, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._text = text
         self._group_id = group_id
     def to_html(self):
@@ -337,7 +345,7 @@ class Radio(Control):
 
 class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._max_value = max_value
     def update(self, value):
         # self._text = text
@@ -348,13 +356,13 @@ class ProgressBar(Control):
 
 class HSep(Control):
     def __init__(self, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
     def to_html(self):
         return f'<hr style="width: 100%" />'
 
 class Image(Control):
     def __init__(self, image, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._image = str(image, encoding='utf8')
     def to_html(self):
         return f'<img src="data:image/jpeg;base64,{self._image}">'
@@ -362,21 +370,20 @@ class Image(Control):
 class TreeData(Control):
     # TBD
     def __init__(self, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
     def Insert(*args, **kwargs):
         pass
 
 class TBD(Control):
     # TBD
     def __init__(self, *args, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
     def draw_image(self, *args, **kwargs):
         pass
 
 Spin = TBD
 ButtonMenu = TBD
 Graph = TBD
-Canvas = TBD
 Table = TBD
 Tree = TBD
 VSep = TBD
@@ -389,21 +396,30 @@ Sizer = TBD
 StatusBar = TBD
 Sizegrip = TBD
 
+class Canvas(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        print('units', self._units)
+        self._units = 'px'
+        print('units', self._units)
+    def to_html(self):
+        return self.to_tag('canvas')
+
 class Push(Control):
     def __init__(self, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
     def to_html(self):
         return f'<div class="push"></div>'
 
 class Wrap(Control):
     def __init__(self, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
     def to_html(self):
         return f'<div class="wrap"></div>'
 
 class Column(Control):
     def __init__(self, layout, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
         self._layout = layout
     def to_html(self, html = ''):
         html += '<div class="column">'
@@ -422,7 +438,7 @@ class Column(Control):
 
 class Menu(Control):
     def __init__(self, list, **kwargs):
-        super().__init__(kwargs)
+        super().__init__(**kwargs)
 
 Col = Column
 
@@ -1080,67 +1096,48 @@ def theme(new_theme=None):
     colors = theme_uc.get(key, theme_lc.get(key))
     # print('\n'.join([f'{color} = {colors[color]}' for color in colors]))
 
-    if False:
-        style = '<style>\n' + '\n    '.join([
-            ':root {',
-            f"--background_color: {colors['BACKGROUND']};",
-            f"--theme_element_background_color: {colors['BACKGROUND']};",
-            f"--text_color: {colors['TEXT']};",
-            f"--theme_text_element_background_color: {colors['BACKGROUND']};",
-            f"--theme_input_background_color: {colors['INPUT']};",
-            f"--theme_input_text_color: {colors['TEXT_INPUT']};",
-            f"--theme_button_color: {colors['BUTTON'][0]};",
-            f"--theme_button_color_background: {colors['BUTTON'][1]};",
-            f"--theme_button_color_text: {colors['TEXT']};",
-            f"--theme_slider_color: {colors['BUTTON'][1]};",
-            f"--theme_border_width: 1;",
-            f"--theme_slider_border_width: 0;",
-            f"--theme_progress_bar_border_width: 0;",
-            f"--theme_element_text_color: #FFFFFF;",
-        ]) + '\n}\n</style>\n'
-    else:
-        style_template = '''
-            <style>
-                button {
-                    background: var(BUTTON[1]);
-                    color: var(BUTTON[0]);
-                }
-                button:hover {
-                    background: var(BUTTON[0]);
-                    color: var(BUTTON[1]);
-                }
-        
-                input, select, textarea {
-                    background: var(INPUT);
-                    color: var(TEXT_INPUT);
-                    /*caret-color: var(TEXT_INPUT);*/
-                }
-        
-                input[type=range] {
-                    accent-color: var(TEXT);
-                    background: var(INPUT);
-                }
-                .window {
-                    background: var(BACKGROUND);
-                    color: var(TEXT);
-                }
-                .title {
-                    background: var(TEXT);
-                    color: var(BACKGROUND);
-                }
-            </style>
-        '''
-        
-        def replacer(m):
-            if m.group(3):
-                return colors[m.group(2)][int(m.group(3))]
-            return colors[m.group(2)]
-        style = sub(r'(var\()(.*?)(?:\[(\d)\])?(\))', replacer, style_template)
+    style_template = '''
+        <style>
+            button {
+                background: var(BUTTON[1]);
+                color: var(BUTTON[0]);
+            }
+            button:hover {
+                background: var(BUTTON[0]);
+                color: var(BUTTON[1]);
+            }
+    
+            input, select, textarea {
+                background: var(INPUT);
+                color: var(TEXT_INPUT);
+                /*caret-color: var(TEXT_INPUT);*/
+            }
+    
+            input[type=range] {
+                accent-color: var(TEXT);
+                background: var(INPUT);
+            }
+            .window {
+                background: var(BACKGROUND);
+                color: var(TEXT);
+            }
+            .title {
+                background: var(TEXT);
+                color: var(BACKGROUND);
+            }
+        </style>
+    '''
+    
+    def replacer(m):
+        if m.group(3):
+            return colors[m.group(2)][int(m.group(3))]
+        return colors[m.group(2)]
+    style = sub(r'(var\()(.*?)(?:\[(\d)\])?(\))', replacer, style_template)
 
     # print(style)
     jQuery('head').append(style)
 
-    return CURRENT_LOOK_AND_FEEL
+    return CURRENT_LOOK_AND_FEEL.replace(' ', '')
 
 theme(OFFICIAL_PYSIMPLEGUI_THEME)
 
