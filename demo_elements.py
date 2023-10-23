@@ -90,7 +90,7 @@
     
         window['-PBAR-'] = 50                                                             # Show 30% complete on ProgressBar
         # window['-GRAPH-'].draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
-        window['href'].update(js.location.href)
+        # window['href'].update(js.location.href)
 
         return window
     

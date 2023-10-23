@@ -24,6 +24,16 @@ def set_options(**kwargs):
 def pin(control, **kwargs):
     return control
 
+def popup_non_blocking(*args, title=None):
+    jQuery('.popup_non_blocking').remove()
+    jQuery('body').append(f'''
+<div class="popup_non_blocking">
+    <div>{title or 'Popup'}</div>
+    <div>{args}</div>
+    <div>OK</div>
+</div>
+    ''')
+
 class Control():
 
     __controls = []
@@ -90,7 +100,8 @@ class Control():
                 if self._units == 'px':
                     styles.append(f'width: {w}px; height: {h}px')
                 else:
-                    styles.append(f'width: {14 * w}px; height: {28 * h}px')
+                    pass
+                    # styles.append(f'width: {7 * w}px; height: {14 * h}px')
         background_color = self._kwargs.get('background_color')
         if background_color:
             styles.append(f'background: {background_color}')
@@ -388,8 +399,6 @@ Table = TBD
 Tree = TBD
 VSep = TBD
 Frame = TBD
-TabGroup = TBD
-Tab = TBD
 Pane = TBD
 VPush = TBD
 Sizer = TBD
@@ -399,23 +408,9 @@ Sizegrip = TBD
 class Canvas(Control):
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
-        print('units', self._units)
         self._units = 'px'
-        print('units', self._units)
     def to_html(self):
         return self.to_tag('canvas')
-
-class Push(Control):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-    def to_html(self):
-        return f'<div class="push"></div>'
-
-class Wrap(Control):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-    def to_html(self):
-        return f'<div class="wrap"></div>'
 
 class Column(Control):
     def __init__(self, layout, **kwargs):
@@ -436,11 +431,48 @@ class Column(Control):
                 values.append(control.values())
         return values
 
+Col = Column
+
+class Tab(Column):
+    def __init__(self, tab_name, layout, **kwargs):
+        super().__init__(layout, **kwargs)
+        self._tab_name = tab_name
+
+class TabGroup(Control):
+    def __init__(self, layout, *args, **kwargs):
+        super().__init__(**kwargs)
+        self._layout = layout
+    def to_html(self):
+        html = ''
+        for row in self._layout:
+            html += '<div class="tabgroup">'
+            html += '<div class="tabtabs">'
+            for tab in row:
+                html += f'<div class="tab">{tab._tab_name}</div>'
+            html += '</div>'
+            html += '<div class="tabbody">'
+            html += '<div class="spacer"></div>'
+            html += ''.join(map(lambda control: control.to_html(), row))
+            html += '</div>'
+            html += '</div>'
+        return html
+        return self.to_tag('div', '', '', html)
+
+class Push(Control):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+    def to_html(self):
+        return f'<div class="push"></div>'
+
+class Wrap(Control):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+    def to_html(self):
+        return f'<div class="wrap"></div>'
+
 class Menu(Control):
     def __init__(self, list, **kwargs):
         super().__init__(**kwargs)
-
-Col = Column
 
 class Window():
     __recent_closed_callback_to_event_loop = None
@@ -457,7 +489,19 @@ class Window():
         self._elt = jQuery('#root').html(self._html)
         # FireFox doesn't support :has, so...
         jQuery('#root').find('.row > .column').parent().css('align-items', 'flex-start')
+        jQuery('#root').find('.row > .column').parent().css('flex-wrap', 'wrap')
         jQuery('#root').find('.row > .wrap').parent().css('flex-wrap', 'wrap')
+        # size tab body spacers to match tabs
+        def each_tabbody(_, b):
+            w, h = 0, 0
+            def each_div(_, b):
+                nonlocal w, h
+                elt = jQuery(b)
+                w = max(w, elt.width())
+                h = max(h, elt.height())
+            jQuery(b).find('> div:not(.spacer)').each(each_div)
+            jQuery(b).find('.spacer').width(w).height(h)
+        jQuery('#root').find('.tabbody').each(each_tabbody)
         self.add_controls(self._layout)
         self.listen()
 

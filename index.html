@@ -83,6 +83,40 @@
                 flex-grow: 1;
                 /*flex: 1 1 auto;*/
             }
+
+            .tabgroup {
+                display: flex;
+                flex-direction: column;
+            }
+            .tabtabs {
+                display: flex;
+                flex-direction: row;
+            }
+            .tab {
+                display: flex;
+                border: thin solid black;
+                border-radius: 7px 7px 0 0;
+                padding: 4px;
+            }
+            .tabbody {
+                display: flex;
+                position: relative;
+            }
+            .tabbody > .spacer {
+                width: 193px;
+                height: 55px;
+                border: thin solid red;
+            }
+            .tabbody > div:not(.spacer) {
+                display: flex;
+                position: absolute;
+                left: 0;
+                visibility: hidden;
+            }
+            .tabbody > div:nth-child(2) {
+                visibility: visible;
+            }
+
             .row {
                 position: relative;
                 display: flex;
@@ -120,7 +154,30 @@
                 text-align: left;
             }
 
-
+            .popup_non_blocking {
+                opacity: 50%;
+                position: fixed;
+                right: 20px;
+                bottom: 20px;
+                border: thin solid black;
+                border-radius: 5px 5px 0 0;
+            }
+            .popup_non_blocking div {
+                padding: 4px;
+            }
+            .popup_non_blocking div:nth-child(1) {
+                background: blue;
+                color: white;
+                border-radius: 5px 5px 0 0;
+            }
+            .popup_non_blocking div:nth-child(2) {
+                padding: 10px;
+                background: white;
+            }
+            .popup_non_blocking div:nth-child(3) {
+                background: blue;
+                color: white;
+            }
             #console_say_output_parent {
                 position: fixed;
                 left: 14px;
@@ -347,6 +404,7 @@
                             .replace("from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg", '')
                             // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
                             .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
+                            .replace('tab 1', 'tab 1 BIGGER and BIGGER')
     
                         )
                         // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
