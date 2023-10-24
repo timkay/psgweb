@@ -43,6 +43,7 @@ class Control():
         self._id = len(self.__controls)
         self._elt = None
         self._text = ''
+        self._selected = False
         self._key = kwargs.get('key', kwargs.get('k', None))
         self._kwargs = kwargs
         self._units = 'em'
@@ -66,16 +67,19 @@ class Control():
     def dispatch(cls, window, event):
         if event is None:
             window.dispatch('__timeout__')
-            return
-            event = type("", (), {})() # See https://stackoverflow.com/a/1123054
-            event.target = jQuery('body')
-            event.type = 'timeout'
-        target = event.target
+        target = jQuery(event.target)
+        if event.type == 'click':
+            if target.hasClass('tab'):
+                target.siblings().removeClass('selected')
+                target.addClass('selected')
+                n = target.prevAll().length
+                target.parent().siblings('.tabbody').find('> div:not(.spacer)').removeClass('selected').eq(n).addClass('selected')
+                print('tab', n)
         if event.type == 'keyup' or event.type == 'mousewheel':
-            target = event.currentTarget
-        id = jQuery(target).data('id')
+            target = jQuery(event.currentTarget)
+        id = target.data('id')
         if id is None:
-            print(f'{event.type=} id is None!')
+            # print(f'{event.type=} id is None!')
             return
         getattr(cls.__controls[id - 1], event.type)(window, id, event)
 
@@ -417,7 +421,8 @@ class Column(Control):
         super().__init__(**kwargs)
         self._layout = layout
     def to_html(self, html = ''):
-        html += '<div class="column">'
+        selected = 'selected' if self._selected else ''
+        html += f'<div class="column {selected}">'
         for row in self._layout:
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.to_html(), row))
@@ -442,13 +447,17 @@ class TabGroup(Control):
     def __init__(self, layout, *args, **kwargs):
         super().__init__(**kwargs)
         self._layout = layout
+        # Select the first tab if none are selected
+        if not any([item._selected for item in layout[0]]):
+            layout[0][0]._selected = True
     def to_html(self):
         html = ''
         for row in self._layout:
             html += '<div class="tabgroup">'
             html += '<div class="tabtabs">'
             for tab in row:
-                html += f'<div class="tab">{tab._tab_name}</div>'
+                selected = 'selected' if tab._selected else ''
+                html += f'<div class="tab {selected}">{tab._tab_name}</div>'
             html += '</div>'
             html += '<div class="tabbody">'
             html += '<div class="spacer"></div>'
@@ -487,21 +496,23 @@ class Window():
         self._control_from_key = {}
         self._html = self.to_html()
         self._elt = jQuery('#root').html(self._html)
+
         # FireFox doesn't support :has, so...
         jQuery('#root').find('.row > .column').parent().css('align-items', 'flex-start')
         jQuery('#root').find('.row > .column').parent().css('flex-wrap', 'wrap')
         jQuery('#root').find('.row > .wrap').parent().css('flex-wrap', 'wrap')
+
         # size tab body spacers to match tabs
         def each_tabbody(_, b):
             w, h = 0, 0
             def each_div(_, b):
                 nonlocal w, h
-                elt = jQuery(b)
-                w = max(w, elt.width())
-                h = max(h, elt.height())
+                w = max(w, jQuery(b).width())
+                h = max(h, jQuery(b).height())
             jQuery(b).find('> div:not(.spacer)').each(each_div)
             jQuery(b).find('.spacer').width(w).height(h)
         jQuery('#root').find('.tabbody').each(each_tabbody)
+
         self.add_controls(self._layout)
         self.listen()
 

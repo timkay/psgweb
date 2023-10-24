@@ -94,9 +94,19 @@
             }
             .tab {
                 display: flex;
-                border: thin solid black;
-                border-radius: 7px 7px 0 0;
+                border-width: 1px;
+                border-style: outset;
+                border-color: #8888;
+                border-radius: 4px 4px 0 0;
                 padding: 4px;
+                margin-bottom: -1px;
+                z-index: 1;
+                background: white;
+                cursor: default;
+            }
+            .tab.selected {
+                border-style: outset;
+                border-color: white black transparent white;
             }
             .tabbody {
                 display: flex;
@@ -105,7 +115,10 @@
             .tabbody > .spacer {
                 width: 193px;
                 height: 55px;
-                border: thin solid red;
+                /*border: thin solid red;*/
+                border-width: 1px;
+                border-style: outset;
+                border-color: white black black white;
             }
             .tabbody > div:not(.spacer) {
                 display: flex;
@@ -113,7 +126,7 @@
                 left: 0;
                 visibility: hidden;
             }
-            .tabbody > div:nth-child(2) {
+            .tabbody > .column.selected {
                 visibility: visible;
             }
 
