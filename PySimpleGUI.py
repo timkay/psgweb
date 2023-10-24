@@ -73,6 +73,8 @@ class Control():
             return
         target = jQuery(event.target)
         if event.type == 'click':
+            if target.hasClass('close'):
+                window.dispatch(WIN_CLOSED)
             if target.hasClass('tab'):
                 target.siblings().removeClass('selected')
                 target.addClass('selected')
@@ -526,7 +528,9 @@ class Window():
         self._elt = jQuery('#root').html(self._html)
 
         # FireFox doesn't support :has, so...
+        # align columns to top but everything else to middle
         jQuery('#root').find('.row > .column').parent().css('align-items', 'flex-start')
+        # rows wrap if they contain sg.Column() or sg.Wrap()
         jQuery('#root').find('.row > .column').parent().css('flex-wrap', 'wrap')
         jQuery('#root').find('.row > .wrap').parent().css('flex-wrap', 'wrap')
 
