@@ -100,11 +100,11 @@
                 border-radius: 4px 4px 0 0;
                 padding: 4px;
                 margin-bottom: -1px;
-                z-index: 1;
                 background: white;
                 cursor: default;
             }
             .tab.selected {
+                z-index: 1;
                 border-style: outset;
                 border-color: white black transparent white;
             }
@@ -417,7 +417,7 @@
                             .replace("from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg", '')
                             // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
                             .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
-                            .replace('tab 1', 'tab 1 BIGGER and BIGGER')
+                            // .replace('tab 1', 'tab 1 BIGGER and BIGGER')
     
                         )
                         // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
