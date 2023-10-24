@@ -7,11 +7,11 @@ from pyodide.ffi import create_proxy
 from re import sub
 from platform import python_version
 
-WIN_CLOSED = 11
-MENU_RIGHT_CLICK_EDITME_VER_EXIT = 12
-MENU_RIGHT_CLICK_EDITME_EXIT = 13   #TBD
+WIN_CLOSED = '__close__'
+MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
+MENU_RIGHT_CLICK_EDITME_EXIT = '__editme__'
 
-def theme_button_color():           #TBD
+def theme_button_color():
     key = theme()
     data = theme_uc.get(key, theme_lc.get(key))
     return data.get('BUTTON', (0, 0))
@@ -145,8 +145,6 @@ class Control():
         if text is None:
             text = ''
         # text = text or self._text or '' #or '\xa0'
-        if name == 'button':
-            print(attr)
         return f'<{name} {attr}>{text}</{name}>'
 
     def to_html(self):
