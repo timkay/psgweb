@@ -25,6 +25,9 @@
                 display: flex;
                 justify-content: center;
             }
+            div {
+                display: flex;
+            }
             svg * {
                 pointer-events: none;
             }
@@ -38,17 +41,16 @@
                 color: var(--text_color);
             }
             .title {
-                /*display: flex;*/
-                background: var(--text_color);
-                color: var(--background_color);
+                position: relative;
                 padding: 10px;
-                text-align: center;
+                justify-content: center;
                 font-size: large;
                 font-weight: bold;
             }
             .close {
-                float: right;
+                position: absolute;
                 margin-top: 2px;
+                right: 5px;
                 filter: invert(50%);
             }
             .body {
@@ -59,12 +61,6 @@
             }
             button {
                 padding: 4px 10px 4px 10px;
-            }
-
-            input, select, textarea {
-                background: var(--theme_input_background_color);
-                color: var(--theme_input_text_color);
-                /*caret-color: var(--theme_input_text_color);*/
             }
 
             input[type=range] {
@@ -139,6 +135,7 @@
                 position: relative;
                 display: flex;
                 /*align-items: center;*/
+                /*justify-items: center;*/
                 width: 100%;
                 flex-wrap: nowrap;
             }
@@ -152,7 +149,9 @@
             .row > :not(.wrap, .column) {
                 /*margin: 8px 0 0 8px;*/
                 margin: 4px;
-                align-self: center;
+            }
+            .row > * {
+                align-items: center;
             }
             .push {
                 flex-grow: 1;
@@ -162,7 +161,7 @@
             }
             .center {
                 /*flex-grow: 1;*/
-                text-align: center
+                justify-content: center;
             }
             /*.right {*/
             /*    flex-grow: 1;*/
