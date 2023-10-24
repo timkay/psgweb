@@ -1,8 +1,11 @@
+# PySimpleGUI Web
+# Copyright 2023 PySimpleSoft
+
 
 from js import jQuery, setTimeout, clearTimeout
 from pyodide.ffi import create_proxy
 from re import sub
-
+from platform import python_version
 
 WIN_CLOSED = 11
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = 12
@@ -67,6 +70,7 @@ class Control():
     def dispatch(cls, window, event):
         if event is None:
             window.dispatch('__timeout__')
+            return
         target = jQuery(event.target)
         if event.type == 'click':
             if target.hasClass('tab'):
@@ -74,7 +78,6 @@ class Control():
                 target.addClass('selected')
                 n = target.prevAll().length
                 target.parent().siblings('.tabbody').find('> div:not(.spacer)').removeClass('selected').eq(n).addClass('selected')
-                print('tab', n)
         if event.type == 'keyup' or event.type == 'mousewheel':
             target = jQuery(event.currentTarget)
         id = target.data('id')
@@ -94,6 +97,7 @@ class Control():
         # styles = ['flex-grow: 1']
         if self._kwargs.get('expand_x'):
             styles.append('flex-grow: 1')
+
         size = self._kwargs.get('size')
         if size:
             w, h = size
@@ -104,8 +108,8 @@ class Control():
                 if self._units == 'px':
                     styles.append(f'width: {w}px; height: {h}px')
                 else:
+                    styles.append(f'width: {8 * w}px; height: {16 * h}px')
                     pass
-                    # styles.append(f'width: {7 * w}px; height: {14 * h}px')
 
         background_color = self._kwargs.get('background_color')
         if background_color:
@@ -180,6 +184,8 @@ class Body(Control):
         window.dispatch('__timeout__')
     # def value(self):
     #     return 42
+
+
 
 class Text(Control):
     def __init__(self, text = '', **kwargs):
@@ -425,7 +431,6 @@ class Canvas(Control):
 
 class Column(Control):
     def __init__(self, layout, **kwargs):
-        print(kwargs)
         super().__init__(**kwargs)
         self._layout = layout
     def to_html(self, html = ''):
@@ -584,7 +589,7 @@ class Window():
         html += f'<div class="title">{self._name}<img class="close" src="{x}"></div>'
         html += '<div class="body">'
         # html += to_html(self._layout)
-        for row in self._layout:
+        for row in self._layout + [[Text(f' PySimpleGUI Web v0.1 (P{python_version()})', text_color='black', font='_ 10')]]:
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>'

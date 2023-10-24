@@ -8,11 +8,11 @@ https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/c
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Keyboard.py
 https://gist.githubusercontent.com/KenoLeon/907a4df79e5be20a1ffb37617f00d2e4/raw/de833217fa8b13d542b2a1cff29f82d3cefb1b9b/dispTimeGUI.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Invisible_Elements_Pinning.py
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/matplotlib.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Tabs.py
 '''
 
 broken = '''
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/matplotlib.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Canvas.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Matplotlib.py
 https://github.com/chanon-kr/simple_imagui_app
@@ -37,7 +37,7 @@ layout = [
     [sg.Text('(The URL should take you to the raw code.)')],
     [sg.Input(k='-URL-', enable_events=True, size=(45, 1))],
     [sg.Text('OR', justification='c')],
-    [sg.Text('Choose a working application:'), sg.Listbox(works, k='-W-')],
+    [sg.Text('Choose a working application:'), sg.Listbox(works, s=(None,10), k='-W-')],
     [sg.Text('Choose a broken application:'), sg.Listbox(broken, k='-B-')],
     [sg.Push(), sg.Button('Go'), sg.Button('Exit')],
 ]
@@ -47,7 +47,7 @@ window = sg.Window('PySimpleGUI Web Launcher', layout)
 while True:
 
     event, values = window.read()
-    print(event, values)
+    # print(event, values)
 
     name = None
     url = None
