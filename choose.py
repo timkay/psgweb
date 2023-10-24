@@ -32,10 +32,9 @@ for urls in [works, broken]:
         broken = list
 
 layout = [
-    [sg.Text('PySimpleGUI Web Launcher')],
     [sg.Text('Enter the URL of a PySimpleGUI application:')],
     [sg.Text('(The URL should take you to the raw code.)')],
-    [sg.Input(k='-URL-', enable_events=True, size=(45, 1))],
+    [sg.Input(k='-URL-', enable_events=True, size=(72, 1))],
     [sg.Text('OR', justification='c')],
     [sg.Text('Choose a working application:'), sg.Listbox(works, s=(None,10), k='-W-')],
     [sg.Text('Choose a broken application:'), sg.Listbox(broken, k='-B-')],

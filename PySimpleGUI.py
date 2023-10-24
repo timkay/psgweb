@@ -109,6 +109,7 @@ class Control():
             text_color = hex_color_from_name.get(text_color, text_color)
             styles.append(f'color: {text_color}')
 
+        # See https://stackoverflow.com/a/21015393/24558
         font_size = 8
         font = self._kwargs.get('font')
         if font:
@@ -410,6 +411,8 @@ class Image(Control):
         super().__init__(**kwargs)
         self._image = str(image, encoding='utf8')
     def to_html(self):
+        if self._image.startswith('http'):
+            return f'<img src="{self._image}">'
         return f'<img src="data:image/jpeg;base64,{self._image}">'
 
 class TreeData(Control):
