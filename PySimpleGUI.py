@@ -98,19 +98,6 @@ class Control():
         if self._kwargs.get('expand_x'):
             styles.append('flex-grow: 1')
 
-        size = self._kwargs.get('size')
-        if size:
-            w, h = size
-            if str(w).endswith('%'):
-                # doesn't work
-                styles.append(f'width: {w}; height: {28 * h}px')
-            else:
-                if self._units == 'px':
-                    styles.append(f'width: {w}px; height: {h}px')
-                else:
-                    styles.append(f'width: {8 * w}px; height: {16 * h}px')
-                    pass
-
         background_color = self._kwargs.get('background_color')
         if background_color:
             background_color = hex_color_from_name.get(background_color, background_color)
@@ -119,6 +106,31 @@ class Control():
         if text_color:
             text_color = hex_color_from_name.get(text_color, text_color)
             styles.append(f'color: {text_color}')
+
+        font_size = 8
+        font = self._kwargs.get('font')
+        if font:
+            if isinstance(font, str):
+                font = font.split(' ')
+            family, font_size = font
+            font_size = int(font_size)
+            styles.append(f'font-size: {font_size}pt')
+            if family != '_':
+                styles.append(f'font-family: {family}')
+            style = '; '.join(styles)
+
+        size = self._kwargs.get('size')
+        if size:
+            w, h = size
+            if str(w).endswith('%'):
+                # doesn't work
+                styles.append(f'width: {w}; height: {2 * font_size * h}px')
+            elif self._units:
+                if self._units == 'px':
+                    styles.append(f'width: {w}px; height: {h}px')
+                else:
+                    styles.append(f'width: {font_size * w}px; height: {2 * font_size * h}px')
+                    pass
 
         if style or len(styles):
             attrs['style'] = '; '.join(styles or []) + '; ' + style
@@ -130,6 +142,8 @@ class Control():
         if text is None:
             text = ''
         # text = text or self._text or '' #or '\xa0'
+        if name == 'button':
+            print(attr)
         return f'<{name} {attr}>{text}</{name}>'
 
     def to_html(self):
@@ -207,19 +221,19 @@ class Text(Control):
 
         c = ' '.join(c)
 
-        style = ''
-        if self._kwargs.get('font'):
-            styles = []
-            font = self._kwargs.get('font')
-            if isinstance(font, str):
-                font = font.split(' ')
-            family, size = font
-            styles.append(f'font-size: {size}pt; height: {size}pt')
-            if family != '_':
-                styles.append(f'font-family: {family}')
-            style = '; '.join(styles)
+        # style = ''
+        # if self._kwargs.get('font'):
+        #     styles = []
+        #     font = self._kwargs.get('font')
+        #     if isinstance(font, str):
+        #         font = font.split(' ')
+        #     family, size = font
+        #     styles.append(f'font-size: {size}pt; height: {size}pt')
+        #     if family != '_':
+        #         styles.append(f'font-family: {family}')
+        #     style = '; '.join(styles)
 
-        return self.to_tag('div', f'class="{c}"', style)
+        return self.to_tag('div', f'class="{c}"')
 
 T = Text
 
@@ -267,8 +281,9 @@ class Button(Control):
         super().__init__(**kwargs)
         self._text = text
         self._key = self._key or str(text)
+        self._units = None
     def to_html(self):
-        return self.to_tag('button', 'type="button"')
+        return self.to_tag('button')
     def click(self, window, id, event):
         window.dispatch(self._key)
 
@@ -522,8 +537,8 @@ class Window():
                 nonlocal w, h
                 w = max(w, jQuery(b).width())
                 h = max(h, jQuery(b).height())
-            jQuery(b).find('> div:not(.spacer)').each(each_div)
-            jQuery(b).find('> div').width(w).height(h)
+            jQuery(b).find('> div:not(.spacer)').each(each_div).width(w).height(h)
+            jQuery(b).find('> div.spacer').width(w + 2).height(h + 2)
         jQuery('#root').find('.tabbody').each(each_tabbody)
 
         self.add_controls(self._layout)
@@ -582,11 +597,10 @@ class Window():
                         values[key or index] = value
         return values
 
-    def to_html(self):
-        x = 'data:image/svg+xml;utf8,%3Csvg%20class%3D%22octicon%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2216%22%20viewBox%3D%220%200%2012%2016%22%3E%3Cpath%20fill-rule%3D%22evenodd%22%20d%3D%22M7.48%208l3.75%203.75-1.48%201.48L6%209.48l-3.75%203.75-1.48-1.48L4.52%208%20.77%204.25l1.48-1.48L6%206.52l3.75-3.75%201.48%201.48L7.48%208z%22%2F%3E%3C%2Fsvg%3E'
-        html = ''
+    def to_html(self, html = ''):
         html += '<div class="window">'
-        html += f'<div class="title">{self._name}<img class="close" src="{x}"></div>'
+        html += ''
+        html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
         # html += to_html(self._layout)
         for row in self._layout + [[Text(f' PySimpleGUI Web v0.1 (P{python_version()})', text_color='black', font='_ 10')]]:
