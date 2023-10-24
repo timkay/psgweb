@@ -35,7 +35,6 @@
                 border-radius: 5px 5px 0 0;
                 display: flex;
                 flex-direction: column;
-                /*align-items: stretch;*/
                 overflow: auto;
                 background: var(--background_color);
                 color: var(--text_color);
@@ -58,6 +57,12 @@
                 flex-direction: column;
                 border: thin solid gray;
                 /*padding: 0 8px 8px 0;*/
+            }
+            // See https://stackoverflow.com/a/41503905/24558
+            .text {
+            }
+            .text::after {
+                content: '\200b';
             }
             button {
                 padding: 4px 10px 4px 10px;
@@ -159,17 +164,16 @@
             .nowrap {
                 white-space: nowrap;
             }
+            .left {
+                flex-grow: 1;
+                jusitfy-content: left;
+            }
             .center {
                 /*flex-grow: 1;*/
                 justify-content: center;
             }
-            /*.right {*/
-            /*    flex-grow: 1;*/
-            /*    text-align: right;*/
-            /*}*/
-            .left {
-                flex-grow: 1;
-                text-align: left;
+            .right {
+                justify-content: right;
             }
 
             .popup_non_blocking {

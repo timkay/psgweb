@@ -220,6 +220,7 @@ class Text(Control):
     def to_html(self):
         
         c = []
+        c.append('text')
         c.append('nowrap')
         justification = self._kwargs.get('justification', 'left')
         if justification.startswith('c'):
