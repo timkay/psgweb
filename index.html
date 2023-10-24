@@ -398,7 +398,6 @@
             if (parts.length > 2) {
                 url = decodeURIComponent(parts.join('/').replace(/%252E|%%2E/g, '.'))
             }
-            say `${url}`
             $('#view-source').attr('href', url)
 
             $(document).ready(() => {
