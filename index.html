@@ -59,7 +59,6 @@
             }
             button {
                 padding: 4px 10px 4px 10px;
-                // tk height: 100%;
             }
 
             input, select, textarea {
@@ -391,12 +390,6 @@
             }
 
             let url = 'choose.py'
-            // url = 'matplotlib.py'
-            // let mainFile = 'main.py'
-            // let mainFile = 'calculator.py'
-            // let mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py'
-            // let mainFile = 'https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/snake.py'
-            // let mainFile = 'https://gist.githubusercontent.com/KenoLeon/907a4df79e5be20a1ffb37617f00d2e4/raw/de833217fa8b13d542b2a1cff29f82d3cefb1b9b/dispTimeGUI.py'
 
             const parts = location.pathname.split(/\//)
             parts.splice(0, 1, 'https:/')
@@ -405,7 +398,6 @@
                 url = decodeURIComponent(parts.join('/').replace(/%252E|%%2E/g, '.'))
             }
             say `${url}`
-
             $('#view-source').attr('href', url)
 
             $(document).ready(() => {
@@ -423,7 +415,7 @@
                     Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
                     .then(([pyodide, psgpy, mainpy]) => {
                         pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
-                        // massage(mainpy)
+                        massage(mainpy)
                         const mainpy1 = massage(mainpy
                             .replace(/\t/g, '    ')
                             .replace("from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg", '')
@@ -431,9 +423,16 @@
                             .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
                             // .replace('tab 1', 'tab 1 BIGGER and BIGGER')
                             .replace(', size=(NAME_SIZE,1)', '')
-                            .replace('# sg.Print', 'sg.Print')
-    
+
                         )
+
+                        if (location.search === '?view') {
+                            mainpy1.trim().split(/\r?\n/).forEach(line => {
+                                say `${line}`
+                            })
+                            return
+                        }
+
                         // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
                         return pyodide.runPythonAsync(mainpy1)
                     });

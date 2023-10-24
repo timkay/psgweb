@@ -128,7 +128,7 @@ class Control():
             if str(w).endswith('%'):
                 # doesn't work
                 styles.append(f'width: {w}; height: {2 * font_size * h}px')
-            elif self._units:
+            elif True or self._units:
                 if self._units == 'px':
                     styles.append(f'width: {w}px; height: {h}px')
                 else:
@@ -564,6 +564,7 @@ class Window():
         jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)
 
     def close(self):
+        print('closing')
         if self._timer:
             clearTimeout(self._timer)
             self._timer = None

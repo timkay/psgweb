@@ -70,7 +70,7 @@ while True:
         print('url', url)
         location.href = url
 
-    if event == 'Exit':
+    if event == sg.WIN_CLOSED or event == 'Exit':
         break
 
 window.close()
