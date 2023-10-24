@@ -1,6 +1,6 @@
     import PySimpleGUI as sg
     import js
-
+    
     """
         Demo - Element List
     
@@ -50,7 +50,7 @@
             # [name('ButtonMenu'), sg.ButtonMenu('ButtonMenu', sg.MENU_RIGHT_CLICK_EDITME_EXIT)],
             [name('Slider'), sg.Slider((0,100), orientation='h', s=(10,15), k='-SLIDER-'), sg.Text(5, k='-SLIDER-VALUE-')],
             [name('Listbox'), sg.Listbox(['Listbox', 'Listbox 2', 'Listbox 3'], no_scrollbar=True,  s=(15,2))],
-            [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP)],
+            [name('Image'), sg.Image(sg.EMOJI_BASE64_HAPPY_THUMBS_UP), sg.Image('https://psgweb.timkay.com/EMOJI_BASE64_HAPPY_THUMBS_UP.png')],
             # [name('Graph'), sg.Graph((125, 50), (0,0), (125,50), k='-GRAPH-')],
         ]
     
@@ -91,18 +91,18 @@
         window['-PBAR-'] = 50                                                             # Show 30% complete on ProgressBar
         # window['-GRAPH-'].draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
         # window['href'].update(js.location.href)
-
+    
         return window
     
     
     window = make_window()
-
+    
     while True:
         event, values = window.read()
-        # sg.Print(event, values)
+        sg.Print(event, values)
         if event == sg.WIN_CLOSED or event == 'Exit':
             break
-
+    
         if event == '-SLIDER-':
             window['-SLIDER-VALUE-'] = values['-SLIDER-']
             window['-PBAR-'] = values['-SLIDER-']
@@ -120,5 +120,7 @@
         #     sg.execute_editor(__file__)
         # elif event == 'Version':
         #     sg.popup_scrolled(__file__, sg.get_versions(), keep_on_top=True, non_blocking=True)
-
+    
     window.close()
+    
+    

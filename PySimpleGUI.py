@@ -168,7 +168,7 @@ class Control():
             print('change', self._key)
             window.dispatch(self._key)
             return
-        print('ignored change event')
+        # print('ignored change event')
     def input(self, window, id, event):
         return
         print('ignored input event')
@@ -421,10 +421,15 @@ class HSep(Control):
 class Image(Control):
     def __init__(self, image, **kwargs):
         super().__init__(**kwargs)
-        self._image = str(image, encoding='utf8')
+        self._url = None
+        self._image = None
+        if isinstance(image, str):
+            self._url = image
+        else:
+            self._image = str(image, encoding='utf8')
     def to_html(self):
-        if self._image.startswith('http'):
-            return f'<img src="{self._image}">'
+        if self._url:
+            return f'<img src="{self._url}">'
         return f'<img src="data:image/jpeg;base64,{self._image}">'
 
 class TreeData(Control):
@@ -578,7 +583,6 @@ class Window():
         jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)
 
     def close(self):
-        print('closing')
         if self._timer:
             clearTimeout(self._timer)
             self._timer = None

@@ -316,7 +316,7 @@
                                 addOutput(adjust(delta2, loopLine))
                             } else {
                                 const deltax = deltaTo(whileTrueLine, 'x')
-                                addOutput(adjust(delta + 8, 'return'))
+                                addOutput(adjust(deltax + 8, 'return'))
 
                                 // find remaining lines that are indented same as
                                 // `while True:` (whileTrueLine), which include
@@ -326,7 +326,7 @@
                                     const baseLine = lines[i]
                                     const delta = deltaTo(baseLine, whileTrueLine)
                                     if (delta == 0) {
-                                        addOutput(adjust(delta2, loopLine))
+                                        addOutput(adjust(delta2, baseLine))
                                     }
                                     if (delta || i + 1 == lines.length) {
                                         addOutput(adjust(deltax, 'window.EVENT_LOOP(EVENT_LOOP)'))
@@ -433,6 +433,8 @@
                             })
                             return
                         }
+
+                        // say `${mainpy1}`
 
                         // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
                         return pyodide.runPythonAsync(mainpy1)
