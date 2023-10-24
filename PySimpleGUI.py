@@ -120,19 +120,26 @@ class Control():
             styles.append(f'font-size: {font_size}pt')
             if family != '_':
                 styles.append(f'font-family: {family}')
-            style = '; '.join(styles)
 
-        size = self._kwargs.get('size')
+        size = self._kwargs.get('size', self._kwargs.get('s'))
         if size:
-            w, h = size
+            try:
+                w, h = size
+            except:
+                w, h = size, None
             if str(w).endswith('%'):
                 # doesn't work
                 styles.append(f'width: {w}; height: {2 * font_size * h}px')
             elif True or self._units:
-                if self._units == 'px':
+                if self._units == 'size':
+                    attrs['size'] = h
+                elif self._units == 'px':
                     styles.append(f'width: {w}px; height: {h}px')
                 else:
-                    styles.append(f'width: {font_size * w}px; height: {2 * font_size * h}px')
+                    if w is not None:
+                        styles.append(f'width: {font_size * w}px')
+                    if h is not None:
+                        styles.append(f'height: {2 * font_size * h}px')
                     pass
 
         if style or len(styles):
@@ -302,13 +309,15 @@ class Listbox(Control):
     def __init__(self, list, **kwargs):
         super().__init__(**kwargs)
         self._list = list
+        self._units = 'size'
     def to_html(self):
         w, h = self._kwargs.get('size', self._kwargs.get('s', (10, 1)))
         selected = self._kwargs.get('default_value')
         if selected:
             selected = selected.replace(' ', '')
         options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._list]
-        return self.to_tag('select', f'size="{h}"', '', ''.join(options))
+        # return self.to_tag('select', '', '', ''.join(options))
+        return self.to_tag('select', '', '', ''.join(options))
     def value(self):
         return self.elt().val()
     def change(self, window, id, event):
@@ -359,6 +368,11 @@ class Slider(Control):
     def __init__(self, range, **kwargs):
         super().__init__(**kwargs)
         self._min, self._max = range
+        self._units = 'px'
+        wh = kwargs.get('size', kwargs.get('s'))
+        if wh:
+            w, h = wh
+            self._kwargs['size'] = (w * 10, h / 4)
     def to_html(self):
         return self.to_tag('div', '', 'display: flex',
             self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"'))
