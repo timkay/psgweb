@@ -13,6 +13,7 @@ https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/De
 
 broken = '''
 
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/Demo_Tabs_Simple.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/matplotlib.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Canvas.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Matplotlib.py
@@ -36,9 +37,10 @@ for urls in [works, broken]:
 layout = [
     [sg.Text('Enter the URL of a PySimpleGUI application:')],
     [sg.Text('(The URL should take you to the raw code.)')],
-    [sg.Input(k='-URL-', enable_events=True, size=(72, 1))],
+    [sg.Input(k='-URL-', enable_events=True, size=(50, 1))],
     [sg.Text('OR', justification='c')],
-    [sg.Text('Choose a working application:'), sg.Listbox(works, s=(None,10), k='-W-')],
+    [sg.Text('Choose a working application:')],
+    [sg.Listbox(works, s=(None,10), k='-W-')],
     [sg.Text('Choose a broken application:'), sg.Listbox(broken, k='-B-')],
     [sg.Push(), sg.Button('Go'), sg.Button('Exit')],
 ]

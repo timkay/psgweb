@@ -25,7 +25,7 @@ def set_options(**kwargs):
     pass
 
 def pin(control, **kwargs):
-    return control
+    return controljkjl;ak
 
 def popup_non_blocking(*args, title=None):
     jQuery('.popup_non_blocking').remove()
@@ -75,11 +75,6 @@ class Control():
         if event.type == 'click':
             if target.hasClass('close'):
                 window.dispatch(WIN_CLOSED)
-            if target.hasClass('tab'):
-                target.siblings().removeClass('selected')
-                target.addClass('selected')
-                n = target.prevAll().length
-                target.parent().siblings('.tabbody').find('> div:not(.spacer)').removeClass('selected').eq(n).addClass('selected')
         if event.type == 'keyup' or event.type == 'mousewheel':
             target = jQuery(event.currentTarget)
         id = target.data('id')
@@ -90,7 +85,8 @@ class Control():
 
     def to_tag(self, name, attr = '', style = '', text = None):
         attrs = {}
-        if not text or 'data-id' not in text:
+        if not text or f'data-id="{self._id}"' not in text:
+        # if not text or 'data-id' not in text:
             attrs['data-id'] = self._id
             if self._key:
                 attrs['data-key'] = self._key
@@ -100,6 +96,9 @@ class Control():
         if self._kwargs.get('expand_x'):
             styles.append('flex-grow: 1')
 
+        visible = self._kwargs.get('visible')
+        if visible is not None:
+            styles.append(f'display: none')
         background_color = self._kwargs.get('background_color')
         if background_color:
             background_color = hex_color_from_name.get(background_color, background_color)
@@ -478,7 +477,9 @@ class Column(Control):
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>' #row
-        return self.to_tag('div', f'class="column {selected}"', '', html)
+        c = self.to_tag('div', f'class="column {selected}"', '', html)
+        print('_id', self._id, c)
+        return c
     def values(self):
         values = []
         for row in self._layout:
@@ -488,10 +489,46 @@ class Column(Control):
 
 Col = Column
 
+def select_one_tab(elt):
+    elt.siblings().removeClass('selected')
+    elt.addClass('selected')
+    n = elt.prevAll().length
+    elt.parent().siblings('.tabbody').find('> div:not(.spacer)').removeClass('selected').eq(n).addClass('selected')
+
+class TabTab(Control):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+    def show(self, visible = True):
+        self.visible = visible
+        if visible:
+            self.elt().show()
+            self._body.elt().show()
+        else:
+            self.elt().hide()
+            self._body.elt().hide()
+    def select(self):
+        self.show()
+        select_one_tab(self.elt())
+    def update(self, **kwargs):
+        if 'visible' in kwargs:
+            self.show(kwargs['visible'])
+            del kwargs['visible']
+            print(self.visible, self.elt().is_('.selected'))
+            if not self.visible and self.elt().is_('.selected'):
+                select_one_tab(elt = self.elt().siblings(':visible').first())
+        # super().update(**kwargs)
+    def click(self, window, id, event):
+        print('click TabTab')
+        self.select()
+
 class Tab(Column):
     def __init__(self, text, layout, **kwargs):
         super().__init__(layout, **kwargs)
         self._text = text
+        self._grip = TabTab(**kwargs)
+        self._grip._body = self
+    def click(self, window, id, event):
+        print('click Tab')
 
 class TabGroup(Control):
     def __init__(self, layout, *args, **kwargs):
@@ -507,7 +544,8 @@ class TabGroup(Control):
             html += '<div class="tabtabs">'
             for tab in row:
                 selected = 'selected' if tab._selected else ''
-                html += f'<div class="tab {selected}">{tab._text}</div>'
+                html += tab._grip.to_tag('div', f'class="tab {selected}"', '', tab._text)
+                # html += f'<div class="tab {selected}">{tab._text}</div>'
                 # html += tab.to_tag('div', f'class="tab {selected}"')
             html += '</div>'
             html += '<div class="tabbody">'
@@ -517,6 +555,8 @@ class TabGroup(Control):
             html += '</div>'
         return html
         return self.to_tag('div', '', '', html)
+    def click(self, window, id, event):
+        print('click TabGroup')
 
 class Push(Control):
     def __init__(self, **kwargs):
@@ -606,6 +646,8 @@ class Window():
                     self.add_controls(control._layout)
                 else:
                     self.add_control(control)
+                if hasattr(control, '_grip'):
+                    self.add_control(control._grip)
         self.add_control(Body())
 
     def values(self):
