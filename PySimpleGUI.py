@@ -383,7 +383,7 @@ class Slider(Control):
         window.dispatch(self._key)
 
 class Checkbox(Control):
-    def __init__(self, text, default=False, **kwargs):
+    def __init__(self, text, default = False, **kwargs):
         super().__init__(**kwargs)
         self._text = text
     def to_html(self):
@@ -392,7 +392,7 @@ class Checkbox(Control):
         return jQuery(f':checked[data-id={self._id}]').length > 0
 
 class Radio(Control):
-    def __init__(self, text, group_id, **kwargs):
+    def __init__(self, text, group_id, checked = False, **kwargs):
         super().__init__(**kwargs)
         self._text = text
         self._group_id = group_id
@@ -478,7 +478,6 @@ class Column(Control):
             html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>' #row
         c = self.to_tag('div', f'class="column {selected}"', '', html)
-        print('_id', self._id, c)
         return c
     def values(self):
         values = []
@@ -513,7 +512,6 @@ class TabTab(Control):
         if 'visible' in kwargs:
             self.show(kwargs['visible'])
             del kwargs['visible']
-            print(self.visible, self.elt().is_('.selected'))
             if not self.visible and self.elt().is_('.selected'):
                 select_one_tab(elt = self.elt().siblings(':visible').first())
         # super().update(**kwargs)

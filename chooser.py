@@ -1,4 +1,5 @@
 import PySimpleGUI as sg
+from re import sub
 from js import location
 
 works = '''
@@ -9,11 +10,12 @@ https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/De
 https://gist.githubusercontent.com/KenoLeon/907a4df79e5be20a1ffb37617f00d2e4/raw/de833217fa8b13d542b2a1cff29f82d3cefb1b9b/dispTimeGUI.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Invisible_Elements_Pinning.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Tabs.py
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/Demo_Tabs_Simple.py
 '''
 
 broken = '''
 
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/Demo_Tabs_Simple.py
+https://raw.githubusercontent.com/PySimpleGUI/psgdemos_private/main/psgdemos/demo_programs/Demo_Multiline_Elem_Input_Justification.py?token=GHSAT0AAAAAACFHITCMDQJHXMC7U4LBCRMSZJYWH3Q
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/matplotlib.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Canvas.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Matplotlib.py
@@ -27,6 +29,7 @@ for urls in [works, broken]:
     list = []
     for app in urls.rstrip().split('\n')[1:]:
         name = app.split('/')[-1]
+        name = sub(r'\?.*', '', name)
         list.append(name)
         url_from_name[name] = app
     if urls == works:

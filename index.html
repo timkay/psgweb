@@ -302,6 +302,7 @@
                             const match = eventLoopLine.match(/^(\s*global\s+)/)
                             if (match) {
                                 eventLoopLine = match[1] + globals.join(', ')
+                                // eventLoopLine = eventLoopLine.replace(/global/, 'nonlocal')
                             }
                             addOutput(adjust(delta1, eventLoopLine))
                         }
@@ -399,7 +400,7 @@
             parts.splice(0, 1, 'https:/')
             if (location.host === 'webedit.com') parts.splice(1, 2)
             if (parts.length > 2) {
-                url = decodeURIComponent(parts.join('/').replace(/%252E|%%2E/g, '.'))
+                url = decodeURIComponent(parts.join('/').replace(/%252E|%%2E/g, '.')) + location.search
             }
             $('#view-source').attr('href', url)
 
