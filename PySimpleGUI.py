@@ -516,8 +516,9 @@ class TabTab(Control):
                 select_one_tab(elt = self.elt().siblings(':visible').first())
         # super().update(**kwargs)
     def click(self, window, id, event):
-        print('click TabTab')
         self.select()
+        # Wrong! Should emit TabGroup key
+        window.dispatch(self._key)
 
 class Tab(Column):
     def __init__(self, text, layout, **kwargs):
