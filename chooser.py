@@ -15,10 +15,13 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/Demo_Tabs_Sim
 
 broken = '''
 
-https://raw.githubusercontent.com/PySimpleGUI/psgdemos_private/main/psgdemos/demo_programs/Demo_Multiline_Elem_Input_Justification.py?token=GHSAT0AAAAAACFHITCMDQJHXMC7U4LBCRMSZJYWH3Q
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/matplotlib.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Canvas.py
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/sin.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Matplotlib.py
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/subplot_demo.py
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/plot_bmh.py
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/matplotlib.py
+https://raw.githubusercontent.com/PySimpleGUI/psgdemos_private/main/psgdemos/demo_programs/Demo_Multiline_Elem_Input_Justification.py?token=GHSAT0AAAAAACFHITCMDQJHXMC7U4LBCRMSZJYWH3Q
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Canvas.py
 https://github.com/chanon-kr/simple_imagui_app
 https://raw.githubusercontent.com/chanon-kr/simple_imagui_app/main/gui.py
 https://github.com/chanon-kr/simple_imagui_app/blob/main/README.md

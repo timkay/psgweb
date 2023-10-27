@@ -2,10 +2,10 @@
 # Copyright 2023 PySimpleSoft
 
 
-from js import jQuery, setTimeout, clearTimeout
-from pyodide.ffi import create_proxy
+from js import pyodide, jQuery, setTimeout, clearTimeout
 from re import sub
 from platform import python_version
+
 
 WIN_CLOSED = '__close__'
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
@@ -463,6 +463,9 @@ class Canvas(Control):
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
         self._units = 'px'
+    def tk_canvas(self):
+        pass
+    TKCanvas = tk_canvas
     def to_html(self):
         return self.to_tag('canvas')
 
@@ -580,6 +583,8 @@ class Window():
         self._name = name
         self._layout = layout
         self._timer = None
+        self._psg_event = None
+        self._values = None
         self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
         self._callback_to_event_loop = self.__class__.__recent_closed_callback_to_event_loop
         self._controls = []
@@ -606,7 +611,6 @@ class Window():
         jQuery('#root').find('.tabbody').each(each_tabbody)
 
         self.add_controls(self._layout)
-        self.listen()
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
@@ -618,20 +622,30 @@ class Window():
     def callback_event_to_py(self, event):
         Control.dispatch(self, event)
 
-    def listen(self):
-        self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
-        jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)
+    def listen(self, callback):
+        self._callback_to_event_loop = callback
+        if False:
+            from pyodide.ffi import create_proxy
+            self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
+            jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)
+        else:
+            import js
+            self._callback_event_to_py_proxy = True
+            jQuery('body').on('click change input keyup mousewheel', js.callpy)
+        self.dispatch('__initialize__')
 
     def close(self):
         if self._timer:
             clearTimeout(self._timer)
             self._timer = None
+        if not self._callback_to_event_loop:
+            return
         self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
         if self._callback_event_to_py_proxy:
             jQuery('body').off('click change input keyup mousewheel', self._callback_event_to_py_proxy)
-            self._callback_event_to_py_proxy.destroy()
-            self._callback_event_to_py_proxy = None
-        # jQuery(self._elt).remove()
+            if callable(self._callback_event_to_py_proxy):
+                self._callback_event_to_py_proxy.destroy()
+        self._callback_event_to_py_proxy = None
         jQuery(self._elt).html('')
 
     def add_control(self, control):
@@ -669,7 +683,7 @@ class Window():
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
         # html += to_html(self._layout)
-        for row in self._layout + [[Text(f' PySimpleGUI Web v0.1 (P{python_version()})', text_color='black', font='_ 10')]]:
+        for row in self._layout + [[Text(f' PySimpleGUI Web v0.1 (Pyodide {pyodide.version} @ Python {python_version()})', text_color='black', font='_ 10')]]:
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>'
@@ -678,8 +692,7 @@ class Window():
         return html
 
     def EVENT_LOOP(self, callback):
-        self._callback_to_event_loop = callback
-        self.dispatch('__initialize__')
+        self.listen(callback)
 
     def dispatch(self, psg_event = None):
         self._psg_event = psg_event
@@ -693,6 +706,36 @@ class Window():
         if timeout:
             self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
         return self._psg_event, self._values
+
+
+# import matplotlib.pyplot as plt
+# from matplotlib_pyodide.browser_backend import FigureCanvasWasm
+
+class TK():
+    def __init__(self):
+        pass
+    def pack(self, *args, **kwargs):
+        pass
+
+# See https://stackoverflow.com/a/37124974/24558
+# from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+import sys
+from types import ModuleType
+
+class FigureCanvasTkAgg():
+    def __init__(self, figure, canvas):
+        self._figure = figure
+        self._canvas = canvas
+        import js
+        js.console.log('FCTA', figure, canvas)
+        import matplotlib.pyplot as plt
+        plt.show()
+    def draw(self):
+        print('FCTA::draw')
+    def get_tk_widget(self):
+        print('FCTA::gtw')
+        return TK()
 
 # See https://www.plus2net.com/python/tkinter-colors.php
 hex_color_from_name = {

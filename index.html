@@ -1,19 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html>
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=0.75" />
         <title>PSGWeb Demo</title>
         <style>
-
-            /*a {*/
-            /*    color: var(--text_color);*/
-            /*    text-decoration: none;*/
-            /*}*/
-            /*a:hover {*/
-            /*    text-decoration: underline;*/
-            /*}*/
-
             /*:root {*/
             /*    box-sizing: border-box;*/
             /*}*/
@@ -217,6 +208,14 @@
                 max-height: 100%;
                 color: #000a;
             }
+            #editor {
+                display: none;
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                left: 0;
+            }
         </style>
     </head>
     <body>
@@ -226,9 +225,12 @@
         </div>
         <div id="root"></div>
         <div id="console_say_output_parent"><pre id="console_say_output"></pre></div>
+        <div id="editor"></div>
         <script src="https://unpkg.com/@timkay/say"></script>
         <!--<script src="https://code.jquery.com/jquery-3.7.1.slim.min.js" integrity="sha256-kmHvs0B+OpCW5GVHUNjv9rOmY0IvSIRcf7zGUDTDQM8=" crossorigin="anonymous"></script>-->
         <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.31.0/ace.js" integrity="sha512-LgXIxfP1ToX6a98TRhwS7iEd6Y9mtnP89A2Ex7ehyDUWnt4OFxoX5rIVSSo+NqzUoy5Te49UV+E4kh9IIviLwQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+        <script src="https://psgweb.timkay.com/weedit.js"></script>
         <script>
             "use strict";
             console.clear()
@@ -352,35 +354,35 @@
                 return output.join('\n')
             }
 
-            const matplotlib = location.href.match(/matplotlib/i)
-
             function startPy() {
 
-                if (matplotlib) {
+                // full, debug, or pyc
+                return import("https://cdn.jsdelivr.net/pyodide/v0.24.1/pyc/pyodide.mjs")
+                .then(({loadPyodide}) => loadPyodide({
+                    // indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc',
+                    // args: ['-v'],
+                    // fullStdLib: true,
+                    // packages: ['micropip', 'matplotlib'],
+                }))
+                .then(pyodide => {
+                    pyodide.setStdout({batched: s => say `${s}`})
+                    // return Promise.all([
+                    //     pyodide.loadPackage('matplotlib'),
+                    //     // pyodide.loadPackage('numpy'), // matplotlib loads numpy
+                    // ]).then(() => {
+                    //     return pyodide
+                    // })
+                    return pyodide
+                })
 
-                    return import("https://cdn.jsdelivr.net/pyodide/v0.21.3/full/pyodide.mjs")
-                    .then(({loadPyodide}) => loadPyodide())
-                    .then(pyodide => {
-                        return pyodide.loadPackage('matplotlib')
-                        .then(() => pyodide)
-                    })
+            }
 
-                } else {
-
-                    // full, debug, or pyc
-                    return import("https://cdn.jsdelivr.net/pyodide/v0.24.1/pyc/pyodide.mjs")
-                    .then(({loadPyodide}) => loadPyodide({
-                        // indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc',
-                        // args: ['-v'],
-                        // fullStdLib: true,
-                        // packages: ['micropip', 'matplotlib'],
-                    }))
-                    .then(pyodide => {
-                        pyodide.setStdout({batched: s => say `${s}`})
-                        return pyodide
-                    })
-                }
-
+            function code(s, ...v) {
+                const t = v.reduce((a, v, i) => a + v + s.raw[i + 1], s.raw[0])
+                const lines = t.split(/\r?\n/).slice(1)
+                const n = Math.min(...lines.map(line => line.match(/^\s*[^\s\#]/)?.[0]?.length - 1 || Infinity), Infinity)
+                const u = lines.map(line => line.replace(new RegExp(`^\\s{${n}}`), '')).join('\n')
+                return u
             }
 
             function loadFile(url) {
@@ -406,44 +408,62 @@
 
             $(document).ready(() => {
 
-                if (false) {
+                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
+                .then(([pyodide, psgpy, mainpy]) => {
 
-                    Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile('matplotlib.py')])
-                    .then(([pyodide, psgpy, mainpy]) => {
-                        pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
-                        return pyodide.runPython(mainpy)
+                    globalThis.pyodide = pyodide
+                    globalThis.callpy = event => {
+                        globalThis.callpyarg = event
+                        pyodide.runPython(code `
+                            import js
+                            window.callback_event_to_py(js.callpyarg)
+                        `)
+                    }
+                    pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
+                    massage(mainpy)
+                    const mainpy1 = massage(mainpy
+                        .replace(/\t/g, '    ')
+                        .replace(/^\s*from\s+matplotlib\.backends\..*/m,
+                                    'from PySimpleGUI import FigureCanvasTkAgg')
+                        .replace(/^\s*matplotlib.use.*?/m, '')
+                                    // "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
+                        // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
+                        
+                        // .replace('tab 1', 'tab 1 BIGGER and BIGGER')
+                        .replace(', size=(NAME_SIZE,1)', '')
+                        .replace('normed', 'density')
+
+                    )
+
+                    $('#view-source').attr('href', url).click(event => {
+                        if (event.ctrlKey) {
+                            event.preventDefault()
+                            $('#editor').show()
+                            const editor = ace.edit("editor")
+                            editor.setValue(mainpy1, -1)
+                            // editor.setTheme("ace/theme/monokai")
+                            // editor.session.setMode("ace/mode/python")
+                        }
                     })
 
-                } else {
+                    // say `${mainpy1}`
+                    // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
 
-                    Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
-                    .then(([pyodide, psgpy, mainpy]) => {
-                        pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
-                        massage(mainpy)
-                        const mainpy1 = massage(mainpy
-                            .replace(/\t/g, '    ')
-                            .replace("from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg", '')
-                            // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
-                            .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
-                            // .replace('tab 1', 'tab 1 BIGGER and BIGGER')
-                            .replace(', size=(NAME_SIZE,1)', '')
-
-                        )
-
-                        if (location.search === '?view') {
-                            mainpy1.trim().split(/\r?\n/).forEach(line => {
-                                say `${line}`
-                            })
-                            return
-                        }
-
-                        // say `${mainpy1}`
-
-                        // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
-                        return pyodide.runPythonAsync(mainpy1)
-                    });
-
-                }
+                    if (mainpy.includes(' matplotlib')) {
+                        pyodide.loadPackage('matplotlib')
+                        .then(() => {
+                            // pyodide.runPython(code `
+                            //     import matplotlib
+                            //     print('hello')
+                            //     #matplotlib.use("module://matplotlib_pyodide.wasm_backend")
+                            //     #matplotlib.use('module://matplotlib.backends.html5_canvas_backend')
+                            // `)
+                            pyodide.runPython(mainpy1)
+                        })
+                    } else {
+                        pyodide.runPython(mainpy1)
+                    }
+                });
             });
         </script>
         <script>
