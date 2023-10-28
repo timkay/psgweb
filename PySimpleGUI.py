@@ -2,9 +2,51 @@
 # Copyright 2023 PySimpleSoft
 
 
-from js import pyodide, jQuery, setTimeout, clearTimeout
+from js import pyodide, jQuery, setTimeout, clearTimeout, document
 from re import sub
 from platform import python_version
+
+
+
+# import matplotlib.pyplot as plt
+# from matplotlib_pyodide.browser_backend import FigureCanvasWasm
+
+class TK():
+    def __init__(self):
+        pass
+    def pack(self, *args, **kwargs):
+        pass
+
+# See https://stackoverflow.com/a/37124974/24558
+# from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+try:
+    from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
+    
+    class FigureCanvasTkAgg(FigureCanvasAggWasm):
+        def __init__(self, figure, canvas):
+            super().__init__(figure)
+            document.pyodideMplTarget = canvas
+        def get_tk_widget(self):
+            print('FCTA::gtw')
+            return TK()
+except:
+    pass
+
+# class FigureCanvasTkAgg():
+#     def __init__(self, figure, canvas):
+#         self._figure = figure
+#         self._canvas = canvas
+#         import js
+#         js.console.log('FCTA', figure, canvas)
+#         import matplotlib.pyplot as plt
+#         plt.show()
+#     def draw(self):
+#         print('FCTA::draw')
+#     def get_tk_widget(self):
+#         print('FCTA::gtw')
+#         return TK()
+
 
 
 WIN_CLOSED = '__close__'
@@ -463,16 +505,18 @@ class Canvas(Control):
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
         self._units = 'px'
+    @property
     def tk_canvas(self):
-        pass
+        return self.elt()
     TKCanvas = tk_canvas
     def to_html(self):
-        return self.to_tag('canvas')
+        return self.to_tag('div')
 
 class Column(Control):
     def __init__(self, layout, **kwargs):
         super().__init__(**kwargs)
         self._layout = layout
+        self._units = 'size'
     def to_html(self, html = ''):
         selected = 'selected' if self._selected else ''
         # html += f'<div class="column {selected}">'
@@ -490,6 +534,13 @@ class Column(Control):
         return values
 
 Col = Column
+
+class Frame(Column):
+    def __init__(self, text, layout, **kwargs):
+        super().__init__(layout, **kwargs)
+        self._text = text
+    def to_html(self, html = ''):
+        return self.to_tag('fieldset', '', '', self.to_tag('legend', '', '', self._text) + super().to_html())
 
 def select_one_tab(elt):
     elt.siblings().removeClass('selected')
@@ -614,6 +665,7 @@ class Window():
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
+        print(key, control)
         return control
 
     def __setitem__(self, key, value):
@@ -706,36 +758,6 @@ class Window():
         if timeout:
             self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
         return self._psg_event, self._values
-
-
-# import matplotlib.pyplot as plt
-# from matplotlib_pyodide.browser_backend import FigureCanvasWasm
-
-class TK():
-    def __init__(self):
-        pass
-    def pack(self, *args, **kwargs):
-        pass
-
-# See https://stackoverflow.com/a/37124974/24558
-# from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-
-import sys
-from types import ModuleType
-
-class FigureCanvasTkAgg():
-    def __init__(self, figure, canvas):
-        self._figure = figure
-        self._canvas = canvas
-        import js
-        js.console.log('FCTA', figure, canvas)
-        import matplotlib.pyplot as plt
-        plt.show()
-    def draw(self):
-        print('FCTA::draw')
-    def get_tk_widget(self):
-        print('FCTA::gtw')
-        return TK()
 
 # See https://www.plus2net.com/python/tkinter-colors.php
 hex_color_from_name = {
