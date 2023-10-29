@@ -460,7 +460,7 @@ class HSep(Control):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
     def to_html(self):
-        return f'<hr style="width: 100%" />'
+        return f'<hr style="width: 100%; height: 0" />'
 
 class Image(Control):
     def __init__(self, image, **kwargs):
