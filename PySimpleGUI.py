@@ -419,8 +419,9 @@ class Slider(Control):
         # return self.to_tag('div', '', 'display: flex',
         #     f'<input type="range" min="{self._min}" max="{self._max}">'
         # )
-        control = self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
-        return f'<div style="display: flex">{control}</div>'
+        start = self._kwargs.get('default_value', int((self._min + self._max) / 2))
+        control = self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}" value="{start}" oninput="this.nextElementSibling.value = this.value"')
+        return f'<div style="display: flex">{control}<output>{start}</output></div>'
     def value(self):
         return float(self.elt().val())
     def input(self, window, id, event):
@@ -452,9 +453,10 @@ class ProgressBar(Control):
     def update(self, value):
         # self._text = text
         # print(f'updating progress-bar to {value}')
-        jQuery(f'[data-key={self._key}]').attr('progress', value)
+        jQuery(f'[data-key={self._key}]').attr('value', value)
     def to_html(self):
-        return self.to_tag('progress-bar', f'width="{self._max_value}" range="{self._max_value}" style="width: 100%"')
+        value = self._kwargs.get('default_value', 0)
+        return self.to_tag('progress-bar', f'range="{self._max_value}" value="{value}" style="width: 100%"')
 
 class HSep(Control):
     def __init__(self, **kwargs):

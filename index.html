@@ -469,21 +469,20 @@
         <script>
             customElements.define('progress-bar', class extends HTMLElement {
 
-                static observedAttributes = ['width', 'range', 'progress'];
+                static observedAttributes = ['range', 'value'];
 
                 constructor() {
                     super()
                 }
                 
                 get width() {
-                    const width = this.getAttribute('width')
+                    const width = this.style.width
                     if (!width) return '100%'
                     if (width.endsWith('%')) return width
                     return width + 'px'
                 }
                 
                 get range() {
-                    const range = this.getAttribute('range')
                     const parts = this.getAttribute('range')?.split(/-?[\D]+/)
                     if (!parts?.length) return [0, 10]
                     if (parts.length === 1) return [0, +parts[0]]
@@ -491,14 +490,14 @@
                 }
                 
             
-                get progress() {
-                    let progress = this.getAttribute('progress')
-                    if (!progress?.endsWith('%')) {
+                get value() {
+                    let value = this.getAttribute('value')
+                    if (!value?.endsWith('%')) {
                         const [min, max] = this.range
-                        progress = 100 * (progress - min) / (max - min)
+                        value = 100 * (value - min) / (max - min)
                     }
                     const scrollWidth = this.shadowRoot.querySelectorAll('#bar')[0].scrollWidth
-                    return scrollWidth * parseFloat(progress) / 100
+                    return scrollWidth * parseFloat(value) / 100
                 }
                 
                 connectedCallback() {
@@ -523,7 +522,7 @@
                     const elt = template.content
                     this.attachShadow({mode: 'open'}).appendChild(elt)
                     this.shadowRoot.querySelectorAll('#bar').forEach(div => div.style = `width: ${this.width}`)
-                    this.shadowRoot.querySelectorAll('#bar > div').forEach(div => div.style = `width: ${this.progress}px`)
+                    this.shadowRoot.querySelectorAll('#bar > div').forEach(div => div.style = `width: ${this.value}px`)
 
                     const demo = this.getAttribute('demo')
                     if (this.hasAttribute('demo') &&  demo !== 'no' && demo !== 'false' && demo !== 'off') {
@@ -536,14 +535,11 @@
                 
                 attributeChangedCallback(attrName, oldVal, newVal) {
                     if (!this.shadowRoot) return
-                    if (attrName === 'width') {
-                        this.shadowRoot.querySelectorAll('#bar').forEach(div => div.style = `width: ${this.width}`)
-                    }
+                    // console.log('changed', attrName, oldVal, newVal)
                     if (attrName === 'range') {
-                        // console.log(this.range)
                     }
-                    if (attrName === 'progress') {
-                        this.shadowRoot.querySelectorAll('#bar > div').forEach(div => div.style = `width: ${this.progress}px`)
+                    if (attrName === 'value') {
+                        this.shadowRoot.querySelectorAll('#bar > div').forEach(div => div.style = `width: ${this.value}px`)
                     }
                 }
             })
@@ -551,7 +547,7 @@
             let progress = 0
             const tick = () => {
                 if (progress > 100) progress = 0
-                document.querySelectorAll('progress-bar').forEach(div => div.setAttribute('progress', progress + '%'))
+                document.querySelectorAll('progress-bar').forEach(div => div.setAttribute('value', progress + '%'))
                 progress += 4
             }
         </script>
