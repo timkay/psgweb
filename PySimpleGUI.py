@@ -416,8 +416,10 @@ class Slider(Control):
             w, h = wh
             self._kwargs['size'] = (w * 10, h / 4)
     def to_html(self):
-        return self.to_tag('div', '', 'display: flex',
-            self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"'))
+        # return self.to_tag('div', '', 'display: flex',
+        #     f'<input type="range" min="{self._min}" max="{self._max}">'
+        # )
+        control = self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}"')
         return f'<div style="display: flex">{control}</div>'
     def value(self):
         return float(self.elt().val())
