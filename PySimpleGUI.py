@@ -680,7 +680,7 @@ class Window():
 
     def listen(self, callback):
         self._callback_to_event_loop = callback
-        if False:
+        if True:
             from pyodide.ffi import create_proxy
             self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
             jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)

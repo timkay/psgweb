@@ -11,7 +11,7 @@
             html {
             }
             body {
-                margin: 20px;
+                margin: 40px 10px 10px 10px;
                 background: #ccc;
                 display: flex;
                 justify-content: center;
@@ -412,12 +412,14 @@
                 .then(([pyodide, psgpy, mainpy]) => {
 
                     globalThis.pyodide = pyodide
-                    globalThis.callpy = event => {
-                        globalThis.callpyarg = event
-                        pyodide.runPython(code `
-                            import js
-                            window.callback_event_to_py(js.callpyarg)
-                        `)
+                    if (false) {
+                        globalThis.callpy = event => {
+                            globalThis.callpyarg = event
+                            pyodide.runPython(code `
+                                import js
+                                window.callback_event_to_py(js.callpyarg)
+                            `)
+                        }
                     }
                     pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
                     massage(mainpy)
