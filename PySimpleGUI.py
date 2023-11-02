@@ -669,7 +669,6 @@ class Window():
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
-        print(key, control)
         return control
 
     def __setitem__(self, key, value):
