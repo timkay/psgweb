@@ -642,6 +642,7 @@ class Window():
         self._values = None
         self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
         self._callback_to_event_loop = self.__class__.__recent_closed_callback_to_event_loop
+        print('_callback_to_event_loop', self._callback_to_event_loop)
         self._controls = []
         self._control_from_key = {}
         self._html = self.to_html()
@@ -666,6 +667,7 @@ class Window():
         jQuery('#root').find('.tabbody').each(each_tabbody)
 
         self.add_controls(self._layout)
+        self.listen()
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
@@ -677,8 +679,7 @@ class Window():
     def callback_event_to_py(self, event):
         Control.dispatch(self, event)
 
-    def listen(self, callback):
-        self._callback_to_event_loop = callback
+    def listen(self):
         if True:
             from pyodide.ffi import create_proxy
             self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
@@ -747,12 +748,13 @@ class Window():
         return html
 
     def EVENT_LOOP(self, callback):
-        self.listen(callback)
+        self._callback_to_event_loop = callback
 
     def dispatch(self, psg_event = None):
         self._psg_event = psg_event
         self._values = self.values()
-        self._callback_to_event_loop()
+        if self._callback_to_event_loop:
+            self._callback_to_event_loop()
 
     def read(self, timeout=None):
         if self._timer:
