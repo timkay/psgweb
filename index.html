@@ -529,7 +529,7 @@
                     this.attachShadow({mode: 'open'}).appendChild(elt)
                     // Have to wait for progress-bar to get rendered before calculating the position
                     // of the progress indicator.
-                    setTimeout(() => this.attributeChangedCallback('value', undefined, this._value))
+                    setTimeout(() => this.attributeChangedCallback('value', undefined, this._value), 0)
 
                     const demo = this.getAttribute('demo')
                     if (this.hasAttribute('demo') &&  demo !== 'no' && demo !== 'false' && demo !== 'off') {
