@@ -485,7 +485,9 @@
                 }
                 
                 get range() {
-                    const parts = this.getAttribute('range')?.split(/-?[\D]+/)
+                    // const range = this.getAttribute('range')
+                    const range = this._range
+                    const parts = range?.split(/-?[\D]+/)
                     if (!parts?.length) return [0, 10]
                     if (parts.length === 1) return [0, +parts[0]]
                     return [+parts[0], +parts[1]]
@@ -493,12 +495,13 @@
                 
             
                 get value() {
-                    let value = this.getAttribute('value')
+                    // let value = this.getAttribute('value')
+                    let value = this._value
                     if (!value?.endsWith('%')) {
                         const [min, max] = this.range
                         value = 100 * (value - min) / (max - min)
                     }
-                    const scrollWidth = this.shadowRoot.querySelectorAll('#bar')[0].scrollWidth
+                    const scrollWidth = this.shadowRoot?.querySelectorAll('#bar')[0].scrollWidth
                     return scrollWidth * parseFloat(value) / 100
                 }
                 
@@ -514,6 +517,7 @@
                             #bar {
                                 overflow: hidden;
                                 background: #d8d8d8;
+                                width: ${this.width};
                             }
                             #bar > div {
                                 background: #77f;
@@ -523,8 +527,9 @@
                     `
                     const elt = template.content
                     this.attachShadow({mode: 'open'}).appendChild(elt)
-                    this.shadowRoot.querySelectorAll('#bar').forEach(div => div.style = `width: ${this.width}`)
-                    this.shadowRoot.querySelectorAll('#bar > div').forEach(div => div.style = `width: ${this.value}px`)
+                    // Have to wait for progress-bar to get rendered before calculating the position
+                    // of the progress indicator.
+                    setTimeout(() => this.attributeChangedCallback('value', undefined, this._value))
 
                     const demo = this.getAttribute('demo')
                     if (this.hasAttribute('demo') &&  demo !== 'no' && demo !== 'false' && demo !== 'off') {
@@ -536,8 +541,8 @@
                 }
                 
                 attributeChangedCallback(attrName, oldVal, newVal) {
+                    this[`_${attrName}`] = newVal
                     if (!this.shadowRoot) return
-                    // console.log('changed', attrName, oldVal, newVal)
                     if (attrName === 'range') {
                     }
                     if (attrName === 'value') {
