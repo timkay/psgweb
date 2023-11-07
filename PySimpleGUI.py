@@ -7,26 +7,38 @@ from re import sub
 from platform import python_version
 
 
-
 # import matplotlib.pyplot as plt
 # from matplotlib_pyodide.browser_backend import FigureCanvasWasm
-
-class Tk:
-    def __init__(self):
-        pass
-    def pack(self, *args, **kwargs):
-        pass
 
 # See https://stackoverflow.com/a/37124974/24558
 # from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 try:
-    from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
+    import matplotlib.pyplot as plt
+    from matplotlib_pyodide.wasm_backend import NavigationToolbar2Wasm
+
+    class Tk:
+        def __init__(self):
+            pass
+        def pack(self, *args, **kwargs):
+            pass
+
+    class Toolbar(NavigationToolbar2Wasm):
+        def get_element(self):
+            return document.createElement("span")
     
-    class FigureCanvasTkAgg(FigureCanvasAggWasm):
+    class FigureCanvasTkAgg:
         def __init__(self, figure, canvas):
             # super().__init__(figure)
-            print(figure.canvas)
+
+            # See https://www.geeksforgeeks.org/matplotlib-figure-figure-set_canvas-in-python/
+            dummy = plt.figure() 
+            new_manager = dummy.canvas.manager 
+            new_manager.canvas.figure = figure
+            figure.set_canvas(new_manager.canvas) 
+
+            figure.canvas.set_window_title(None)
+            figure.canvas.toolbar = Toolbar(figure.canvas)
 
             self._figure = figure
             self._canvas = canvas
