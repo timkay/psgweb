@@ -4,8 +4,6 @@ Simple demo with multiple subplots.
 import numpy as np
 import matplotlib
 import matplotlib.pyplot as plt
-matplotlib.use('module://matplotlib.backends.html5_canvas_backend')
-
 
 x1 = np.linspace(0.0, 5.0)
 x2 = np.linspace(0.0, 2.0)

@@ -3,15 +3,19 @@ import numpy as np
 import PySimpleGUI as sg
 from PySimpleGUI import FigureCanvasTkAgg
 import matplotlib
-print(matplotlib.get_backend())
+
 fig = matplotlib.figure.Figure(figsize=(5, 4), dpi=100)
+fig = plt.figure(figsize=(5, 4), dpi=100)
+
 t = np.arange(0, 3, .01)
 fig.add_subplot(111).plot(t, 2 * np.sin(2 * np.pi * t))
+
 def draw_figure(canvas, figure):
   tkcanvas = FigureCanvasTkAgg(figure, canvas)
   tkcanvas.draw()
   tkcanvas.get_tk_widget().pack(side='top', fill='both', expand=1)
   return tkcanvas
+
 layout = [[sg.Text('Plot test')],
   [sg.Canvas(key='-CANVAS-')],
   [sg.Button('Ok')]]

@@ -2,7 +2,7 @@
 # Copyright 2023 PySimpleSoft
 
 
-from js import pyodide, jQuery, setTimeout, clearTimeout, document
+from js import pyodide, jQuery, setTimeout, clearTimeout, document, console
 from re import sub
 from platform import python_version
 
@@ -11,7 +11,7 @@ from platform import python_version
 # import matplotlib.pyplot as plt
 # from matplotlib_pyodide.browser_backend import FigureCanvasWasm
 
-class TK():
+class Tk:
     def __init__(self):
         pass
     def pack(self, *args, **kwargs):
@@ -25,28 +25,21 @@ try:
     
     class FigureCanvasTkAgg(FigureCanvasAggWasm):
         def __init__(self, figure, canvas):
-            super().__init__(figure)
-            document.pyodideMplTarget = canvas
+            # super().__init__(figure)
+            print(figure.canvas)
+
+            self._figure = figure
+            self._canvas = canvas
+            self.tk_widget = Tk()
+            # See https://github.com/pyodide/matplotlib-pyodide/blob/main/README.md
+            document.pyodideMplTarget = canvas.get(0)
+            # document.pyodideMplTarget = canvas
+        def draw(self):
+            self._figure.show()
         def get_tk_widget(self):
-            print('FCTA::gtw')
-            return TK()
+            return self.tk_widget
 except:
     pass
-
-# class FigureCanvasTkAgg():
-#     def __init__(self, figure, canvas):
-#         self._figure = figure
-#         self._canvas = canvas
-#         import js
-#         js.console.log('FCTA', figure, canvas)
-#         import matplotlib.pyplot as plt
-#         plt.show()
-#     def draw(self):
-#         print('FCTA::draw')
-#     def get_tk_widget(self):
-#         print('FCTA::gtw')
-#         return TK()
-
 
 
 WIN_CLOSED = '__close__'
@@ -642,7 +635,6 @@ class Window():
         self._values = None
         self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
         self._callback_to_event_loop = self.__class__.__recent_closed_callback_to_event_loop
-        print('_callback_to_event_loop', self._callback_to_event_loop)
         self._controls = []
         self._control_from_key = {}
         self._html = self.to_html()
