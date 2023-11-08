@@ -5,7 +5,7 @@
 from js import pyodide, jQuery, setTimeout, clearTimeout, document, console
 from re import sub
 from platform import python_version
-
+import math
 
 # import matplotlib.pyplot as plt
 # from matplotlib_pyodide.browser_backend import FigureCanvasWasm
@@ -84,7 +84,7 @@ def popup_non_blocking(*args, title=None):
 </div>
     ''')
 
-class Control():
+class Control:
 
     __controls = []
 
@@ -99,6 +99,31 @@ class Control():
         self._units = 'em'
         self.visible = True
 
+    @classmethod
+    def render_controls(cls):
+        for control in cls.__controls:
+            control.render()
+
+    @classmethod
+    def run_event_loop(cls, window, event):
+        if event is None:
+            window.run_event_loop('__timeout__')
+            return
+        target = jQuery(event.target)
+        if event.type == 'click':
+            if target.hasClass('close'):
+                window.run_event_loop(WIN_CLOSED)
+        if event.type == 'keyup' or event.type == 'mousewheel':
+            target = jQuery(event.currentTarget)
+        id = target.data('id')
+        if id is None:
+            # print(f'{event.type=} id is None!')
+            return
+        getattr(cls.__controls[id - 1], event.type)(window, id, event)
+
+    def render(self):
+        pass
+
     def elt(self):
         if not self._elt:
             self._elt = jQuery(f'[data-id={self._id}]')
@@ -112,23 +137,6 @@ class Control():
                 self.elt().show()
             else:
                 self.elt().hide()
-
-    @classmethod
-    def dispatch(cls, window, event):
-        if event is None:
-            window.dispatch('__timeout__')
-            return
-        target = jQuery(event.target)
-        if event.type == 'click':
-            if target.hasClass('close'):
-                window.dispatch(WIN_CLOSED)
-        if event.type == 'keyup' or event.type == 'mousewheel':
-            target = jQuery(event.currentTarget)
-        id = target.data('id')
-        if id is None:
-            # print(f'{event.type=} id is None!')
-            return
-        getattr(cls.__controls[id - 1], event.type)(window, id, event)
 
     def to_tag(self, name, attr = '', style = '', text = None):
         attrs = {}
@@ -212,7 +220,7 @@ class Control():
     def change(self, window, id, event):
         if self._kwargs.get('enable_events'):
             print('change', self._key)
-            window.dispatch(self._key)
+            window.run_event_loop(self._key)
             return
         # print('ignored change event')
     def input(self, window, id, event):
@@ -243,13 +251,13 @@ class Body(Control):
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
             # event.preventDefault()
-            window.dispatch(event.key)
+            window.run_event_loop(event.key)
     def mousewheel(self, window, id, event):
         if window._return_keyboard_events:
             # event.preventDefault()
-            window.dispatch('wheel')
+            window.run_event_loop('wheel')
     def timeout(self, window, id, event):
-        window.dispatch('__timeout__')
+        window.run_event_loop('__timeout__')
     # def value(self):
     #     return 42
 
@@ -329,7 +337,7 @@ class Link(Control):
         if (not self._url.startswith(js.location.origin)):
             return # browser will navigate away
         event.preventDefault()
-        window.dispatch(self._key)
+        window.run_event_loop(self._key)
 
 class Button(Control):
     def __init__(self, text, **kwargs):
@@ -340,7 +348,7 @@ class Button(Control):
     def to_html(self):
         return self.to_tag('button')
     def click(self, window, id, event):
-        window.dispatch(self._key)
+        window.run_event_loop(self._key)
 
 B = Button
 
@@ -368,7 +376,7 @@ class Listbox(Control):
     def value(self):
         return self.elt().val()
     def change(self, window, id, event):
-        window.dispatch(self._key)
+        window.run_event_loop(self._key)
 
 class Multiline(Control):
     def __init__(self, **kwargs):
@@ -398,7 +406,7 @@ class xCombo(Control):
         return self.elt().val()
     def change(self, window, id, event):
         if self._kwargs.get('enable_events'):
-            window.dispatch(self._key)
+            window.run_event_loop(self._key)
 
 class Combo(Listbox):
     def __init__(self, values, **kwargs):
@@ -430,7 +438,7 @@ class Slider(Control):
     def value(self):
         return float(self.elt().val())
     def input(self, window, id, event):
-        window.dispatch(self._key)
+        window.run_event_loop(self._key)
 
 class Checkbox(Control):
     def __init__(self, text, default = False, **kwargs):
@@ -499,7 +507,6 @@ class TBD(Control):
 
 Spin = TBD
 ButtonMenu = TBD
-Graph = TBD
 Table = TBD
 Tree = TBD
 VSep = TBD
@@ -514,12 +521,114 @@ class Canvas(Control):
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
         self._units = 'px'
+    def to_html(self):
+        return self.to_tag('canvas')
+
+class GraphShape:
+    def __init__(self, renderer, args, kwargs):
+
+        self._renderer = renderer
+        self._args = args
+        self._kwargs = kwargs
+
+        self._fill = kwargs.get('fill_color', kwargs.get('color', 'transparent'))
+        self._stroke = kwargs.get('line_color', kwargs.get('arc_color', kwargs.get('color', 'transparent')))
+        self._width = kwargs.get('line_width', kwargs.get('width', 1))
+
+    def render(self, ctx):
+        # renderer, fill, stroke, width, args, kwargs = shape
+        ctx.fillStyle = self._fill
+        ctx.strokeStyle = self._stroke
+        ctx.lineWidth = self._width
+        ctx.beginPath()
+        print('args', *self._args)
+        self._renderer(self, ctx, *self._args)
+        ctx.fill()
+        ctx.stroke()
+
+class Graph(Control):
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        self._shapes = []
+        self._units = 'px'
+        self._w, self._h = kwargs.get('canvas_size', (400, 300))
+        self._bl = kwargs.get('graph_bottom_left', (0, 0))
+        self._tr = kwargs.get('graph_top_right', (self._w, self._h))
+        print(self._w, self._h, self._bl, self._tr)
     @property
     def tk_canvas(self):
-        return self.elt()
+        return self
     TKCanvas = tk_canvas
+
+    def get_ctx(self):
+        if hasattr(self, '_ctx'):
+            return self._ctx
+        self._ctx = ctx = self.elt().get(0).getContext('2d')
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.scale(1, -1)
+        ctx.translate(0, -400)
+        return self._ctx
+
+    def itemconfig(self, *args, **kwargs):
+        pass
+    def MoveFigure(self, *args, **kwargs):
+        pass
+
+    def add_shape(self, renderer, args, kwargs):
+        shape = GraphShape(renderer, args, kwargs)
+        self._shapes.append(shape)
+        return shape
+    def render(self):
+        print('render')
+        ctx = self.get_ctx()
+        for shape in self._shapes:
+            shape.render(ctx)
+
+    def draw_arc(self, *args, **kwargs):
+        def renderer(self, ctx, tl, br, fi, st):
+            fi += st
+            st, fi = st * math.pi / 180, fi * math.pi / 180
+            x, y = (tl[0] + br[0]) / 2, (tl[1] + br[1]) / 2
+            radiusX, radiusY = abs(br[0] - tl[0]) / 2, abs(br[1] - tl[1]) / 2
+            ctx.ellipse(x, y, radiusX, radiusY, 0, st, fi, False)
+            print(f'ctx.ellipse({x=}, {y=}, {radiusX=}, {radiusY=}, 0, {st=}, {fi=}, False)')
+        return self.add_shape(renderer, args, kwargs)
+    def draw_circle(self, *args, **kwargs):
+        def renderer(self, ctx, center, radius):
+            x, y = center
+            ctx.arc(x, y, radius, 0, 360)
+        print('draw_circle')
+        return self.add_shape(renderer, args, kwargs)
+    def draw_point(self, center, diameter, *args, **kwargs):
+        return self.draw_circle(center, diameter / 2, *args, **kwargs)
+    def draw_line(self, *args, **kwargs):
+        def renderer(self, ctx, p, q):
+            (x0, y0), (x1, y1) = (p, q)
+            ctx.moveTo(x0, y0)
+            ctx.lineTo(x1, y1)
+            if ctx.strokeStyle == 'rgba(0, 0, 0, 0)':
+                ctx.strokeStyle = 'black'
+            print('line', x0, y0, x1, y1, ctx.strokeStyle)
+        return self.add_shape(renderer, args, kwargs)
+    def draw_oval(self, *args, **kwargs):
+        return self.draw_arc(*args, 360, 0, **kwargs)
+    def draw_polygon(self, *args, **kwargs):
+        def renderer(self, ctx, path):
+            ctx.moveTo(*path[0])
+            for v in path:
+                ctx.lineTo(*v)
+        return self.add_shape(renderer, args, kwargs)
+    def draw_rectangle(self, *args, **kwargs):
+        def renderer(self, ctx, tl, br):
+            x, y = tl[0], br[1]
+            w, h = br[0] - x, tl[1] - y
+            ctx.rect(x, y, w, h)
+            print('rectangle', x, y, w, h)
+        return self.add_shape(renderer, args, kwargs)
+
     def to_html(self):
-        return self.to_tag('div')
+        return self.to_tag('canvas', f'width="{self._w}" height="{self._h}"')
 
 class Column(Control):
     def __init__(self, layout, **kwargs):
@@ -581,7 +690,7 @@ class TabTab(Control):
     def click(self, window, id, event):
         self.select()
         # Wrong! Should emit TabGroup key
-        window.dispatch(self._key)
+        window.run_event_loop(self._key)
 
 class Tab(Column):
     def __init__(self, text, layout, **kwargs):
@@ -672,6 +781,7 @@ class Window():
 
         self.add_controls(self._layout)
         self.listen()
+        # self.run_event_loop('__initialize_window__')
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
@@ -681,7 +791,7 @@ class Window():
         self._control_from_key.get(key).update(value)
 
     def callback_event_to_py(self, event):
-        Control.dispatch(self, event)
+        Control.run_event_loop(self, event)
 
     def listen(self):
         if True:
@@ -692,7 +802,6 @@ class Window():
             import js
             self._callback_event_to_py_proxy = True
             jQuery('body').on('click change input keyup mousewheel', js.callpy)
-        self.dispatch('__initialize__')
 
     def close(self):
         if self._timer:
@@ -753,12 +862,14 @@ class Window():
 
     def EVENT_LOOP(self, callback):
         self._callback_to_event_loop = callback
+        self.run_event_loop('__initialize__')
 
-    def dispatch(self, psg_event = None):
+    def run_event_loop(self, psg_event = None):
         self._psg_event = psg_event
         self._values = self.values()
         if self._callback_to_event_loop:
             self._callback_to_event_loop()
+        Control.render_controls()
 
     def read(self, timeout=None):
         if self._timer:
