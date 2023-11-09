@@ -2,6 +2,7 @@
 # Copyright 2023 Tim Kay
 
 
+import js
 from js import pyodide, jQuery, setTimeout, clearTimeout, document, console
 from re import sub
 from platform import python_version
@@ -14,43 +15,87 @@ import math
 # from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 try:
-    import matplotlib.pyplot as plt
-    from matplotlib_pyodide.wasm_backend import NavigationToolbar2Wasm
+    from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
+    import matplotlib.figure
+    import pyodide.ffi
 
     class Tk:
-        def __init__(self):
-            pass
         def pack(self, *args, **kwargs):
             pass
 
-    class Toolbar(NavigationToolbar2Wasm):
-        def get_element(self):
-            return document.createElement("span")
+    class FigureCanvasTkAgg(FigureCanvasAggWasm):
+        def __init__(self, figure, canvas):
+            super().__init__(figure)
+            self._canvas = canvas
+            self._figure = figure
+            self.tk_widget = Tk()
+        
+        def draw(self):
+            super().draw()
+        
+            pixels_proxy = None
+            pixels_buf = None
+        
+            inch_width, inch_height = self._figure.get_size_inches()
+            width = self._figure.get_dpi() * inch_width
+            height = self._figure.get_dpi() * inch_height
+            self._canvas.width = width
+            self._canvas.height = height
+        
+            try:
+                pixels = self.buffer_rgba().tobytes()
+                pixels_proxy = pyodide.ffi.create_proxy(pixels)
+                pixels_buf = pixels_proxy.getBuffer("u8clamped")
+                image_data = js.ImageData.new(pixels_buf.data, width , height)
+                ctx = self._canvas.getContext("2d")
+                ctx.putImageData(image_data, 0, 0)
+            finally:
+                if pixels_buf:
+                    pixels_buf.release()
+                if pixels_proxy:
+                    pixels_proxy.destroy()
+        
+        def get_tk_widget(self):
+          return self.tk_widget
 
     import sys
     import types
 
     class backend_tkagg(types.ModuleType):
-        class FigureCanvasTkAgg:
+        class FigureCanvasTkAgg(FigureCanvasAggWasm):
             def __init__(self, figure, canvas):
-                # See https://www.geeksforgeeks.org/matplotlib-figure-figure-set_canvas-in-python/
-                dummy = plt.figure()
-                new_manager = dummy.canvas.manager 
-                new_manager.canvas.figure = figure
-                figure.set_canvas(new_manager.canvas) 
-    
-                figure.canvas.set_window_title(None)
-                figure.canvas.toolbar = Toolbar(figure.canvas)
-    
-                self._figure = figure
+                super().__init__(figure)
                 self._canvas = canvas
+                self._figure = figure
                 self.tk_widget = Tk()
-                # See https://github.com/pyodide/matplotlib-pyodide/blob/main/README.md
-                document.pyodideMplTarget = canvas.get(0)
+            
             def draw(self):
-                self._figure.show()
+                super().draw()
+            
+                pixels_proxy = None
+                pixels_buf = None
+            
+                inch_width, inch_height = self._figure.get_size_inches()
+                width = self._figure.get_dpi() * inch_width
+                height = self._figure.get_dpi() * inch_height
+                self._canvas.width = width
+                self._canvas.height = height
+            
+                try:
+                    pixels = self.buffer_rgba().tobytes()
+                    pixels_proxy = pyodide.ffi.create_proxy(pixels)
+                    pixels_buf = pixels_proxy.getBuffer("u8clamped")
+                    image_data = js.ImageData.new(pixels_buf.data, width , height)
+                    ctx = self._canvas.getContext("2d")
+                    ctx.putImageData(image_data, 0, 0)
+                finally:
+                    if pixels_buf:
+                        pixels_buf.release()
+                    if pixels_proxy:
+                        pixels_proxy.destroy()
+            
             def get_tk_widget(self):
-                return self.tk_widget
+              return self.tk_widget
 
     sys.modules['matplotlib.backends.backend_tkagg'] = backend_tkagg('backend_tkagg')
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -526,10 +571,10 @@ class Canvas(Control):
         self._units = 'px'
     @property
     def tk_canvas(self):
-        return self.elt()
+        return self.elt().get(0)
     TKCanvas = tk_canvas
     def to_html(self):
-        return self.to_tag('div')
+        return self.to_tag('canvas')
 
 class GraphShape:
     def __init__(self, renderer, *args, **kwargs):
@@ -898,7 +943,8 @@ class Window():
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
         # html += to_html(self._layout)
-        for row in self._layout + [[Text(f' PySimpleGUI Web v0.1 (Pyodide {pyodide.version} @ Python {python_version()})', text_color='black', font='_ 10')]]:
+        # pyodide.version ???
+        for row in self._layout + [[Text(f' PySimpleGUI Web v0.1 (Pyodide {math.pi} @ Python {python_version()})', text_color='black', font='_ 10')]]:
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>'

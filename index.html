@@ -254,12 +254,6 @@
                                 import matplotlib
                                 matplotlib.use = lambda *args: None
                             `)
-                            // pyodide.runPython(code `
-                            //     import matplotlib
-                            //     print('hello')
-                            //     #matplotlib.use("module://matplotlib_pyodide.wasm_backend")
-                            //     #matplotlib.use('module://matplotlib.backends.html5_canvas_backend')
-                            // `)
                             pyodide.runPython(mainpy1)
                         })
                     } else {
