@@ -523,7 +523,7 @@ class Canvas(Control):
         return self.elt()
     TKCanvas = tk_canvas
     def to_html(self):
-        return self.to_tag('canvas')
+        return self.to_tag('div')
 
 class GraphShape:
     def __init__(self, renderer, *args, **kwargs):
