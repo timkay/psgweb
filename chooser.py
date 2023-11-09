@@ -17,6 +17,7 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/sin.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/pyplot.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Matplotlib.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Drawing.py
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/instrument.py
 '''
 
 broken = '''
@@ -31,7 +32,6 @@ https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/De
 https://github.com/chanon-kr/simple_imagui_app
 https://raw.githubusercontent.com/chanon-kr/simple_imagui_app/main/gui.py
 https://github.com/chanon-kr/simple_imagui_app/blob/main/README.md
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/instrument.py
 '''
 
 url_from_name = {}
