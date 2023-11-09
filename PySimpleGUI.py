@@ -33,7 +33,6 @@ try:
 
             # See https://www.geeksforgeeks.org/matplotlib-figure-figure-set_canvas-in-python/
             dummy = plt.figure() 
-            new_manager = dummy.canvas.manager 
             new_manager.canvas.figure = figure
             figure.set_canvas(new_manager.canvas) 
 
@@ -502,8 +501,6 @@ class TBD(Control):
     # TBD
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
-    def draw_image(self, *args, **kwargs):
-        pass
 
 Spin = TBD
 ButtonMenu = TBD
@@ -535,43 +532,43 @@ class GraphShape:
         self._stroke = kwargs.get('line_color', kwargs.get('arc_color', kwargs.get('color', 'transparent')))
         self._width = kwargs.get('line_width', kwargs.get('width', 1))
         self._font = kwargs.get('font', 'Courier 10')
-
-        self._tran = None
+        self._location = None
+        # self._location = kwargs.get('location')
 
     def itemconfig(self, **kwargs):
         fill = kwargs.get('fill')
         if fill:
             self._fill = fill
     def MoveFigure(self, x, y):
-        if self._tran is None:
-            self._tran = (x, y)
+        if self._location is None:
+            self._location = (x, y)
         else:
-            xt, yt = self._tran
-            self._tran = (xt + x, yt + y)
+            xt, yt = self._location
+            self._location = (xt + x, yt + y)
     def render(self, ctx):
         ctx.fillStyle = self._fill
         ctx.strokeStyle = self._stroke
         ctx.lineWidth = self._width
         ctx.font = self._font
-        if self._tran is not None:
+        if self._location is not None:
             ctx.save()
-            ctx.translate(*self._tran)
+            ctx.translate(*self._location)
         ctx.beginPath()
         self._renderer(self, ctx, *self._args)
         ctx.fill()
         ctx.stroke()
-        if self._tran is not None:
+        if self._location is not None:
             ctx.restore()
 
 class Graph(Control):
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, canvas_size, graph_bottom_left, graph_top_right, *args, **kwargs):
         super().__init__(**kwargs)
         self._shapes = []
         self._units = 'px'
-        self._w, self._h = kwargs.get('canvas_size', (400, 300))
-        self._bl = kwargs.get('graph_bottom_left', (0, 0))
-        self._tr = kwargs.get('graph_top_right', (self._w, self._h))
+        self._w, self._h = canvas_size
+        self._bl = graph_bottom_left
+        self._tr = graph_top_right
     @property
     def tk_canvas(self):
         return self
@@ -621,11 +618,18 @@ class Graph(Control):
         return self.add_shape(renderer, top_left, bottom_right, extent, start_angle, *args, **kwargs)
     def draw_circle(self, center_location, radius, *args, **kwargs):
         def renderer(self, ctx, center_location, radius):
-            x, y = center_location
-            ctx.arc(x, y, radius, 0, 360)
+            ctx.arc(*center_location, radius, 0, 360)
         return self.add_shape(renderer, center_location, radius, *args, **kwargs)
-    def draw_point(self, center, size=2, *args, **kwargs):
-        return self.draw_circle(center, size / 2, *args, **kwargs)
+    def draw_image(self, data, *args, **kwargs):
+        def renderer(self, ctx, data):
+            data = str(data, encoding='utf8')
+            image = jQuery(f'<img src="data:image/jpeg;base64,{data}">').get(0)
+            ctx.save()
+            ctx.scale(1, -1)
+            ctx.translate(0, -image.height)
+            ctx.drawImage(image, 0, 0)
+            ctx.restore()
+        return self.add_shape(renderer, data, *args, **kwargs)
     def draw_line(self, point_from, point_to, *args, **kwargs):
         def renderer(self, ctx, point_from, point_to):
             (x0, y0), (x1, y1) = (point_from, point_to)
@@ -636,6 +640,8 @@ class Graph(Control):
         return self.add_shape(renderer, point_from, point_to, *args, **kwargs)
     def draw_oval(self, *args, **kwargs):
         return self.draw_arc(*args, 360, 0, **kwargs)
+    def draw_point(self, center, size=2, *args, **kwargs):
+        return self.draw_circle(center, size / 2, *args, **kwargs)
     def draw_polygon(self, *args, **kwargs):
         def renderer(self, ctx, path):
             ctx.moveTo(*path[0])
