@@ -573,10 +573,6 @@ class Graph(Control):
         self._w, self._h = canvas_size
         self._bl = graph_bottom_left
         self._tr = graph_top_right
-    @property
-    def tk_canvas(self):
-        return self
-    TKCanvas = tk_canvas
 
     def get_ctx(self):
         if hasattr(self, '_ctx'):
@@ -2085,6 +2081,7 @@ def theme(new_theme=None):
 theme(OFFICIAL_PYSIMPLEGUI_THEME)
 
 # See https://stackoverflow.com/a/64386921/24558
+
 
 
 

@@ -97,7 +97,7 @@ layout = [[sg.Text('Plot test')],
 # create the form and show it without the plot
 window = sg.Window('Demo Application - Embedding Matplotlib In PySimpleGUI', layout, finalize=True, element_justification='center', font='Helvetica 18')
 
-# add the plot to the window`
+# add the plot to the window
 fig_canvas_agg = draw_figure(window['-CANVAS-'].TKCanvas, fig)
 
 event, values = window.read()
