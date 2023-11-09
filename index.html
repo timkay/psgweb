@@ -4,6 +4,17 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=0.75" />
         <title>PSGWeb Demo</title>
+        <style>
+            body {
+                margin: 40px 10px 10px 10px;
+                background: #ccc;
+                display: flex;
+                justify-content: center;
+            }
+            div {
+                display: flex;
+            }
+        </style>
     </head>
     <body>
         <div style="position: fixed; left: 5px; top: 5px;">
@@ -235,6 +246,7 @@
                     // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
 
                     if (mainpy.includes(' matplotlib')) {
+                        say `importing matplotlib`
                         pyodide.loadPackage('matplotlib')
                         .then(() => {
                             // pyodide.runPython(code `
