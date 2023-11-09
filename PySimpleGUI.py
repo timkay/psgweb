@@ -26,29 +26,35 @@ try:
     class Toolbar(NavigationToolbar2Wasm):
         def get_element(self):
             return document.createElement("span")
+
+    import sys
+    import types
+
+    class backend_tkagg(types.ModuleType):
+        class FigureCanvasTkAgg:
+            def __init__(self, figure, canvas):
+                # See https://www.geeksforgeeks.org/matplotlib-figure-figure-set_canvas-in-python/
+                dummy = plt.figure()
+                new_manager = dummy.canvas.manager 
+                new_manager.canvas.figure = figure
+                figure.set_canvas(new_manager.canvas) 
     
-    class FigureCanvasTkAgg:
-        def __init__(self, figure, canvas):
-            # super().__init__(figure)
+                figure.canvas.set_window_title(None)
+                figure.canvas.toolbar = Toolbar(figure.canvas)
+    
+                self._figure = figure
+                self._canvas = canvas
+                self.tk_widget = Tk()
+                # See https://github.com/pyodide/matplotlib-pyodide/blob/main/README.md
+                document.pyodideMplTarget = canvas.get(0)
+            def draw(self):
+                self._figure.show()
+            def get_tk_widget(self):
+                return self.tk_widget
 
-            # See https://www.geeksforgeeks.org/matplotlib-figure-figure-set_canvas-in-python/
-            dummy = plt.figure()
-            new_manager = dummy.canvas.manager 
-            new_manager.canvas.figure = figure
-            figure.set_canvas(new_manager.canvas) 
+    sys.modules['matplotlib.backends.backend_tkagg'] = backend_tkagg('backend_tkagg')
+    from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
-            figure.canvas.set_window_title(None)
-            figure.canvas.toolbar = Toolbar(figure.canvas)
-
-            self._figure = figure
-            self._canvas = canvas
-            self.tk_widget = Tk()
-            # See https://github.com/pyodide/matplotlib-pyodide/blob/main/README.md
-            document.pyodideMplTarget = canvas.get(0)
-        def draw(self):
-            self._figure.show()
-        def get_tk_widget(self):
-            return self.tk_widget
 except:
     pass
 
