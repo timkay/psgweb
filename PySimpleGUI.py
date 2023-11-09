@@ -32,7 +32,8 @@ try:
             # super().__init__(figure)
 
             # See https://www.geeksforgeeks.org/matplotlib-figure-figure-set_canvas-in-python/
-            dummy = plt.figure() 
+            dummy = plt.figure()
+            new_manager = dummy.canvas.manager 
             new_manager.canvas.figure = figure
             figure.set_canvas(new_manager.canvas) 
 
@@ -44,7 +45,6 @@ try:
             self.tk_widget = Tk()
             # See https://github.com/pyodide/matplotlib-pyodide/blob/main/README.md
             document.pyodideMplTarget = canvas.get(0)
-            # document.pyodideMplTarget = canvas
         def draw(self):
             self._figure.show()
         def get_tk_widget(self):
@@ -518,6 +518,10 @@ class Canvas(Control):
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
         self._units = 'px'
+    @property
+    def tk_canvas(self):
+        return self.elt()
+    TKCanvas = tk_canvas
     def to_html(self):
         return self.to_tag('canvas')
 
@@ -623,7 +627,8 @@ class Graph(Control):
     def draw_image(self, data, *args, **kwargs):
         def renderer(self, ctx, data):
             data = str(data, encoding='utf8')
-            image = jQuery(f'<img src="data:image/jpeg;base64,{data}">').get(0)
+            image = document.createElement('img')
+            image.src = f'data:image/jpeg;base64,{data}'
             ctx.save()
             ctx.scale(1, -1)
             ctx.translate(0, -image.height)

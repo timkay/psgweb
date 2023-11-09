@@ -4,219 +4,6 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=0.75" />
         <title>PSGWeb Demo</title>
-        <style>
-            /*:root {*/
-            /*    box-sizing: border-box;*/
-            /*}*/
-            html {
-            }
-            body {
-                margin: 40px 10px 10px 10px;
-                background: #ccc;
-                display: flex;
-                justify-content: center;
-            }
-            div {
-                display: flex;
-            }
-            svg * {
-                pointer-events: none;
-            }
-            .window {
-                border-radius: 5px 5px 0 0;
-                display: flex;
-                flex-direction: column;
-                overflow: auto;
-                background: var(--background_color);
-                color: var(--text_color);
-            }
-            .title {
-                position: relative;
-                padding: 10px;
-                justify-content: center;
-                font-size: large;
-                font-weight: bold;
-            }
-            .close {
-                position: absolute;
-                margin-top: 2px;
-                right: 5px;
-                filter: invert(50%);
-            }
-            .body {
-                display: flex;
-                flex-direction: column;
-                border: thin solid gray;
-                /*padding: 0 8px 8px 0;*/
-            }
-            // See https://stackoverflow.com/a/41503905/24558
-            .text {
-            }
-            .text::after {
-                content: '\200b';
-            }
-            button {
-                padding: 4px 10px 4px 10px;
-            }
-
-            input[type=range] {
-                -webkit-appearance: none;
-                accent-color: var(--theme_button_color_text);
-                background: var(--theme_input_background_color);
-                /*border: thick solid green;*/
-                border-radius: 2px;
-                height: 4px;
-                /*width: 356px;*/
-                outline: white;
-                /*transition: background 450ms ease-in;*/
-            }
-            .column {
-                display: flex;
-                flex-direction: column;
-                /*align-items: flex-start;*/
-                /*flex-basis: 0;*/
-                flex-grow: 1;
-                /*flex: 1 1 auto;*/
-            }
-
-            .tabgroup {
-                display: flex;
-                flex-direction: column;
-            }
-            .tabtabs {
-                display: flex;
-                flex-direction: row;
-            }
-            .tab {
-                display: flex;
-                border-width: 1px;
-                border-style: outset;
-                border-color: #8888;
-                border-radius: 5px 0 0 0;
-                padding: 4px;
-                background: white;
-                cursor: default;
-            }
-            .tab.selected {
-                z-index: 1;
-                margin-bottom: -2px;
-                border-width: 1px;
-                border-style: outset;
-                border-color: white black transparent white;
-            }
-            .tabbody {
-                display: flex;
-                position: relative;
-            }
-            .tabbody > .spacer {
-                width: 193px;
-                height: 55px;
-                /*border: thin solid red;*/
-                border-width: 1px;
-                border-style: outset;
-                border-color: white black black white;
-            }
-            .tabbody > div:not(.spacer) {
-                display: flex;
-                position: absolute;
-                left: 2px;
-                top: 2px;
-                visibility: hidden;
-            }
-            .tabbody > .column.selected {
-                visibility: visible;
-            }
-
-            .row {
-                position: relative;
-                display: flex;
-                /*align-items: center;*/
-                /*justify-items: center;*/
-                width: 100%;
-                flex-wrap: nowrap;
-            }
-            /*FireFox doesn't support*/
-            /*.row:has(.column) {*/
-            /*    align-items: flex-start;*/
-            /*}*/
-            /*.row:has(.wrap) {*/
-            /*    flex-wrap: wrap;*/
-            /*}*/
-            .row > :not(hr, .wrap, .column) {
-                /*margin: 8px 0 0 8px;*/
-                margin: 4px;
-            }
-            .row > * {
-                align-items: center;
-            }
-            .push {
-                flex-grow: 1;
-            }
-            .nowrap {
-                white-space: nowrap;
-            }
-            .left {
-                flex-grow: 1;
-                jusitfy-content: left;
-            }
-            .center {
-                /*flex-grow: 1;*/
-                justify-content: center;
-            }
-            .right {
-                justify-content: right;
-            }
-
-            .popup_non_blocking {
-                opacity: 50%;
-                position: fixed;
-                right: 20px;
-                bottom: 20px;
-                border: thin solid black;
-                border-radius: 5px 5px 0 0;
-            }
-            .popup_non_blocking div {
-                padding: 4px;
-            }
-            .popup_non_blocking div:nth-child(1) {
-                background: blue;
-                color: white;
-                border-radius: 5px 5px 0 0;
-            }
-            .popup_non_blocking div:nth-child(2) {
-                padding: 10px;
-                background: white;
-            }
-            .popup_non_blocking div:nth-child(3) {
-                background: blue;
-                color: white;
-            }
-            #console_say_output_parent {
-                position: fixed;
-                left: 14px;
-                bottom: 10px;
-                z-index: -100;
-                width: calc(100% - 20px);
-                height: calc(100% - 20px);
-                overflow: auto;
-            }
-            #console_say_output {
-                position: absolute;
-                left: 0;
-                bottom: 0;
-                margin: 1;
-                max-height: 100%;
-                color: #000a;
-            }
-            #editor {
-                display: none;
-                position: fixed;
-                top: 0;
-                right: 0;
-                bottom: 0;
-                left: 0;
-            }
-        </style>
     </head>
     <body>
         <div style="position: fixed; left: 5px; top: 5px;">
@@ -235,6 +22,10 @@
             "use strict";
             console.clear()
 
+            // Load additional assets that are relative to base
+            const base = location.href.split(/\//).splice(0, location.host === 'webedit.com'? 5: 3).join('/')
+            $('head').append(`<link rel="stylesheet" href="${base}/styles.css">`)
+
             const global_say = globalThis.say
             globalThis.say = (s, ...v) => {
                 global_say(s, ...v)
@@ -242,14 +33,6 @@
                 elt.scrollTop(elt.prop('scrollHeight'))
             }
 
-            // return number of spaces to prepend, so `line` matches `match`
-            // function deltaTo(match, line) {
-            //     const want = match.search(/\S|$/)
-            //     const have = line.search(/\S/)
-            //     say `${{match}}/${{want}} ${{line}}/${{have}}`
-            //     if (have < 0) return 0
-            //     return want - have
-            // }
             function deltaTo(a, b) {
                 const as = a.search(/\S/)
                 const bs = b.search(/\S|$/)
