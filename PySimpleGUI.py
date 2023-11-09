@@ -1,5 +1,5 @@
 # PySimpleGUI Web
-# Copyright 2023 PySimpleSoft
+# Copyright 2023 Tim Kay
 
 
 from js import pyodide, jQuery, setTimeout, clearTimeout, document, console

@@ -222,7 +222,7 @@
                         .replace(/\t/g, '    ')
                         .replace(/^\s*from\s+matplotlib\.backends\..*/m,
                                     'from PySimpleGUI import FigureCanvasTkAgg')
-                        .replace(/^\s*matplotlib.use.*?/m, '')
+                        // .replace(/^\s*matplotlib.use.*?/m, '')
                                     // "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
                         // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
                         
@@ -250,6 +250,10 @@
                         say `importing matplotlib`
                         pyodide.loadPackage('matplotlib')
                         .then(() => {
+                            pyodide.runPython(`
+                                import matplotlib
+                                matplotlib.use = lambda *args: None
+                            `)
                             // pyodide.runPython(code `
                             //     import matplotlib
                             //     print('hello')
