@@ -220,8 +220,8 @@
                     massage(mainpy)
                     const mainpy1 = massage(mainpy
                         .replace(/\t/g, '    ')
-                        .replace(/^\s*from\s+matplotlib\.backends\..*/m,
-                                    'from PySimpleGUI import FigureCanvasTkAgg')
+                        // .replace(/^\s*from\s+matplotlib\.backends\..*/m,
+                        //             'from PySimpleGUI import FigureCanvasTkAgg')
                         // .replace(/^\s*matplotlib.use.*?/m, '')
                                     // "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
                         // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
@@ -251,6 +251,7 @@
                         pyodide.loadPackage('matplotlib')
                         .then(() => {
                             pyodide.runPython(`
+                                import PySimpleGUI as sg
                                 import matplotlib
                                 matplotlib.use = lambda *args: None
                             `)
