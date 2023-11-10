@@ -61,7 +61,7 @@
             }
             
             function massage(file) {
-            
+
                 const eventLoopLines = String.raw `
                     def EVENT_LOOP():
                         global window
@@ -72,20 +72,20 @@
                 const output = []
                 function addOutput(s) {
                     output.push(s)
-                    // say `${output[output.length - 1]}`
                 }
-            
+
                 const lines = file.split(/\r?\n/)
-                const globals = []
+                const globals = new Set()
             
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
-            
+
                     // Copy lines until `while True:`
                     if (whileTrueLine.match(/^\s*while\s*True\s*:\s*(?:\#.*)?$/)) {
                         // whileTrueLine contains the `while True:`
                         i++ // skip `while True:`
-                        
+
+
                         for (let k = 0; k < 3; k++) {
                             if (!lines[i].match(/^\s*$/)) break
                             i++
@@ -96,9 +96,9 @@
                         const delta1 = deltaTo(whileTrueLine, eventLoopLines[0])
                         for (let j = 0; j < eventLoopLines.length; j++) {
                             let eventLoopLine = eventLoopLines[j]
-                            const match = eventLoopLine.match(/^(\s*global\s+)/)
+                            const match = eventLoopLine.match(/^(\s*global\s)/)
                             if (match) {
-                                eventLoopLine = match[1] + globals.join(', ')
+                                eventLoopLine = match[1] + Array.from(globals).join(', ')
                                 // eventLoopLine = eventLoopLine.replace(/global/, 'nonlocal')
                             }
                             addOutput(adjust(delta1, eventLoopLine))
@@ -143,7 +143,7 @@
                     addOutput(whileTrueLine)
                     const match = whileTrueLine.match(/^\s*([a-z_][a-z_0-9]*)\s*=/)
                     if (match) {
-                        globals.push(match[1])
+                        globals.add(match[1])
                     }
                 }
                 return output.join('\n')
@@ -217,7 +217,6 @@
                         }
                     }
                     pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
-                    massage(mainpy)
                     const mainpy1 = massage(mainpy
                         .replace(/\t/g, '    ')
                         // .replace(/^\s*from\s+matplotlib\.backends\..*/m,

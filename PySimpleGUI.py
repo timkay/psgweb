@@ -560,6 +560,7 @@ class GraphShape:
             xt, yt = self._location
             self._location = (xt + x, yt + y)
     def render(self, ctx):
+        self._ctx = ctx
         ctx.fillStyle = self._fill
         ctx.strokeStyle = self._stroke
         ctx.lineWidth = self._width
@@ -568,7 +569,7 @@ class GraphShape:
             ctx.save()
             ctx.translate(*self._location)
         ctx.beginPath()
-        self._renderer(self, ctx, *self._args)
+        self._renderer(self, *self._args)
         ctx.fill()
         ctx.stroke()
         if self._location is not None:
@@ -595,8 +596,8 @@ class Graph(Control):
         self._ctx = ctx = self.elt().get(0).getContext('2d')
         (l, b), (r, t) = self._bl, self._tr
         # ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.translate(0, self._h)
         ctx.scale(1, -1)
-        ctx.translate(0, -self._h)
         ctx.scale(self._w / (r - l), self._h / (t - b))
         ctx.translate(-l, -b)
         # ctx.translate(0, -400)
@@ -624,27 +625,27 @@ class Graph(Control):
             shape.render(ctx)
 
     def draw_arc(self, top_left, bottom_right, extent, start_angle, *args, **kwargs):
-        def renderer(self, ctx, top_left, bottom_right, extent, start_angle):
+        def renderer(self, top_left, bottom_right, extent, start_angle):
             extent += start_angle
             start_angle, extent = start_angle * math.pi / 180, extent * math.pi / 180
             x, y = (top_left[0] + bottom_right[0]) / 2, (top_left[1] + bottom_right[1]) / 2
             radiusX, radiusY = abs(bottom_right[0] - top_left[0]) / 2, abs(bottom_right[1] - top_left[1]) / 2
-            ctx.ellipse(x, y, radiusX, radiusY, 0, start_angle, extent, False)
+            self._ctx.ellipse(x, y, radiusX, radiusY, 0, start_angle, extent, False)
         return self.add_shape(renderer, top_left, bottom_right, extent, start_angle, *args, **kwargs)
     def draw_circle(self, center_location, radius, *args, **kwargs):
-        def renderer(self, ctx, center_location, radius):
-            ctx.arc(*center_location, radius, 0, 360)
+        def renderer(self, center_location, radius):
+            self._ctx.arc(*center_location, radius, 0, 360)
         return self.add_shape(renderer, center_location, radius, *args, **kwargs)
     def draw_image(self, data, *args, **kwargs):
-        def renderer(self, ctx, data):
+        def renderer(self, data):
             def draw(event):
                 image = self._cache
+                ctx = self._ctx
                 ctx.save()
-                print(event is not None, image.height, image, ctx)
                 # if self._location:
                 #     ctx.translate(*self._location)
-                ctx.translate(0, image.height)
-                ctx.scale(1, -1)
+                # ctx.translate(0, image.height)
+                # ctx.scale(1, -1)
                 ctx.drawImage(image, 0, 0)
                 ctx.restore()
             if self._cache is None:
@@ -657,28 +658,28 @@ class Graph(Control):
                 draw(None)
         return self.add_shape(renderer, data, *args, **kwargs)
     def draw_line(self, point_from, point_to, *args, **kwargs):
-        def renderer(self, ctx, point_from, point_to):
+        def renderer(self, point_from, point_to):
             (x0, y0), (x1, y1) = (point_from, point_to)
-            ctx.moveTo(x0, y0)
-            ctx.lineTo(x1, y1)
-            if ctx.strokeStyle == 'rgba(0, 0, 0, 0)':
-                ctx.strokeStyle = 'black'
+            self._ctx.moveTo(x0, y0)
+            self._ctx.lineTo(x1, y1)
+            if self._ctx.strokeStyle == 'rgba(0, 0, 0, 0)':
+                self._ctx.strokeStyle = 'black'
         return self.add_shape(renderer, point_from, point_to, *args, **kwargs)
     def draw_oval(self, *args, **kwargs):
         return self.draw_arc(*args, 360, 0, **kwargs)
     def draw_point(self, center, size=2, *args, **kwargs):
         return self.draw_circle(center, size / 2, *args, **kwargs)
     def draw_polygon(self, *args, **kwargs):
-        def renderer(self, ctx, path):
-            ctx.moveTo(*path[0])
+        def renderer(self, path):
+            self._ctx.moveTo(*path[0])
             for v in path:
-                ctx.lineTo(*v)
+                self._ctx.lineTo(*v)
         return self.add_shape(renderer, *args, **kwargs)
     def draw_rectangle(self, top_left, bottom_right, *args, **kwargs):
-        def renderer(self, ctx, top_left, br):
+        def renderer(self, top_left, br):
             x, y = top_left[0], bottom_right[1]
             w, h = bottom_right[0] - x, top_left[1] - y
-            ctx.rect(x, y, w, h)
+            self._ctx.rect(x, y, w, h)
         return self.add_shape(renderer, top_left, bottom_right, *args, **kwargs)
     def draw_text(self, text, location, *args, **kwargs):
         def renderer(self, ctx, text, location):

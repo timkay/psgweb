@@ -75,39 +75,36 @@ def make_window(theme=None):
 
     window = sg.Window('The PySimpleGUI Element List', layout, finalize=True, right_click_menu=sg.MENU_RIGHT_CLICK_EDITME_VER_EXIT, keep_on_top=True, use_custom_titlebar=use_custom_titlebar)
 
-    window['-GRAPH-'].draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
+    graph = window['-GRAPH-']
+    graph.draw_image(data=sg.EMOJI_BASE64_HAPPY_JOY, location=(0,50))   # Draw something in the Graph Element
 
     return window
 
 
 window = make_window()
 
-def EVENT_LOOP():
-    global use_custom_titlebar, dots, treedata, layout_l, layout_r, layout, window, window
-    for EVENT_LOOP_AGAIN in (False, True):
-        if EVENT_LOOP_AGAIN: return
-        event, values = window.read()
-        # sg.Print(event, values)
-        if event == sg.WIN_CLOSED or event == 'Exit':
-            break
-    
-        if event == '-SLIDER-':
-            window['-PBAR-'] = values['-SLIDER-']
-    
-        if values['-COMBO-'] != sg.theme():
-            sg.theme(values['-COMBO-'])
-            window.close()
-            window = make_window()
-        if event == '-USE CUSTOM TITLEBAR-':
-            use_custom_titlebar = values['-USE CUSTOM TITLEBAR-']
-            sg.set_options(use_custom_titlebar=use_custom_titlebar)
-            window.close()
-            window = make_window()
-        if event == 'Edit Me':
-            sg.execute_editor(__file__)
-        elif event == 'Version':
-            sg.popup_scrolled(__file__, sg.get_versions(), keep_on_top=True, non_blocking=True)
-        return
-    window.close()
-window.EVENT_LOOP(EVENT_LOOP)
+while True:
+    event, values = window.read()
+    # sg.Print(event, values)
+    if event == sg.WIN_CLOSED or event == 'Exit':
+        break
+
+    if event == '-SLIDER-':
+        window['-PBAR-'] = values['-SLIDER-']
+
+    if values['-COMBO-'] != sg.theme():
+        sg.theme(values['-COMBO-'])
+        window.close()
+        window = make_window()
+    if event == '-USE CUSTOM TITLEBAR-':
+        use_custom_titlebar = values['-USE CUSTOM TITLEBAR-']
+        sg.set_options(use_custom_titlebar=use_custom_titlebar)
+        window.close()
+        window = make_window()
+    if event == 'Edit Me':
+        sg.execute_editor(__file__)
+    elif event == 'Version':
+        sg.popup_scrolled(__file__, sg.get_versions(), keep_on_top=True, non_blocking=True)
+
+window.close()
 
