@@ -5,6 +5,7 @@
 import js
 from js import jQuery, setTimeout, clearTimeout, console
 from re import sub
+import pyodide.ffi
 from platform import python_version
 import math
 
@@ -17,7 +18,6 @@ import math
 try:
     from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
     import matplotlib.figure
-    import pyodide.ffi
     import sys
     import types
 
@@ -107,8 +107,9 @@ class Control:
         self.visible = True
 
     @classmethod
-    def render_controls(cls):
+    def render_controls(cls, window):
         for control in cls.__controls:
+            control._window = window
             control.render()
 
     @classmethod
@@ -544,8 +545,9 @@ class GraphShape:
         self._stroke = kwargs.get('line_color', kwargs.get('arc_color', kwargs.get('color', 'transparent')))
         self._width = kwargs.get('line_width', kwargs.get('width', 1))
         self._font = kwargs.get('font', 'Courier 10')
-        self._location = None
-        # self._location = kwargs.get('location')
+        self._location = kwargs.get('location', None)
+
+        self._cache = None
 
     def itemconfig(self, **kwargs):
         fill = kwargs.get('fill')
@@ -582,6 +584,11 @@ class Graph(Control):
         self._bl = graph_bottom_left
         self._tr = graph_top_right
 
+    @property
+    def tk_canvas(self):
+        return self
+    TKCanvas = tk_canvas
+
     def get_ctx(self):
         if hasattr(self, '_ctx'):
             return self._ctx
@@ -593,7 +600,7 @@ class Graph(Control):
         ctx.scale(self._w / (r - l), self._h / (t - b))
         ctx.translate(-l, -b)
         # ctx.translate(0, -400)
-        return self._ctx
+        return ctx
 
     def itemconfig(self, shape, **kwargs):
         shape.itemconfig(**kwargs)
@@ -630,14 +637,24 @@ class Graph(Control):
         return self.add_shape(renderer, center_location, radius, *args, **kwargs)
     def draw_image(self, data, *args, **kwargs):
         def renderer(self, ctx, data):
-            data = str(data, encoding='utf8')
-            image = js.document.createElement('img')
-            image.src = f'data:image/jpeg;base64,{data}'
-            ctx.save()
-            ctx.scale(1, -1)
-            ctx.translate(0, -image.height)
-            ctx.drawImage(image, 0, 0)
-            ctx.restore()
+            def draw(event):
+                image = self._cache
+                ctx.save()
+                print(event is not None, image.height, image, ctx)
+                # if self._location:
+                #     ctx.translate(*self._location)
+                ctx.translate(0, image.height)
+                ctx.scale(1, -1)
+                ctx.drawImage(image, 0, 0)
+                ctx.restore()
+            if self._cache is None:
+                data = str(data, encoding='utf8')
+                image = js.document.createElement('img')
+                image.src = f'data:image/jpeg;base64,{data}'
+                image.addEventListener('load', pyodide.ffi.create_once_callable(draw), {'once': True})
+                self._cache = image
+            else:
+                draw(None)
         return self.add_shape(renderer, data, *args, **kwargs)
     def draw_line(self, point_from, point_to, *args, **kwargs):
         def renderer(self, ctx, point_from, point_to):
@@ -842,14 +859,9 @@ class Window():
         Control.run_event_loop(self, event)
 
     def listen(self):
-        if True:
-            from pyodide.ffi import create_proxy
-            self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
-            jQuery('body').on('click change input keyup mousewheel', self._callback_event_to_py_proxy)
-        else:
-            import js
-            self._callback_event_to_py_proxy = True
-            jQuery('body').on('click change input keyup mousewheel', js.callpy)
+        from pyodide.ffi import create_proxy
+        self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
+        jQuery('body').on('click change input keyup mousewheel load', self._callback_event_to_py_proxy)
 
     def close(self):
         if self._timer:
@@ -916,7 +928,7 @@ class Window():
         self._values = self.values()
         if self._callback_to_event_loop:
             self._callback_to_event_loop()
-        Control.render_controls()
+        Control.render_controls(self)
 
     def read(self, timeout=None):
         if self._timer:
