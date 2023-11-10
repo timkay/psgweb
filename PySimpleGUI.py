@@ -18,86 +18,41 @@ try:
     from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
     import matplotlib.figure
     import pyodide.ffi
+    import sys
+    import types
 
     class Tk:
         def pack(self, *args, **kwargs):
             pass
-
-    # class FigureCanvasTkAgg(FigureCanvasAggWasm):
-    #     def __init__(self, figure, canvas):
-    #         super().__init__(figure)
-    #         self._canvas = canvas
-    #         self._figure = figure
-    #         self.tk_widget = Tk()
-        
-    #     def draw(self):
-    #         super().draw()
-        
-    #         pixels_proxy = None
-    #         pixels_buf = None
-        
-    #         inch_width, inch_height = self._figure.get_size_inches()
-    #         width = self._figure.get_dpi() * inch_width
-    #         height = self._figure.get_dpi() * inch_height
-    #         self._canvas.width = width
-    #         self._canvas.height = height
-        
-    #         try:
-    #             pixels = self.buffer_rgba()
-    #             pixels_proxy = pyodide.ffi.create_proxy(pixels)
-    #             pixels_buf = pixels_proxy.getBuffer("u8clamped")
-    #             image_data = js.ImageData.new(pixels_buf.data, width , height)
-    #             ctx = self._canvas.getContext("2d")
-    #             ctx.putImageData(image_data, 0, 0)
-    #             # ctx.putImageData(self.buffer_rgba(), 0, 0)
-    #         finally:
-    #             if pixels_buf:
-    #                 pixels_buf.release()
-    #             if pixels_proxy:
-    #                 pixels_proxy.destroy()
-        
-    #     def get_tk_widget(self):
-    #         return self.tk_widget
-
-    import sys
-    import types
 
     class backend_tkagg(types.ModuleType):
         class FigureCanvasTkAgg(FigureCanvasAggWasm):
             def __init__(self, figure, canvas):
                 super().__init__(figure)
                 self._canvas = canvas
-                self._figure = figure
-                self.tk_widget = Tk()
-            
+
+                inch_width, inch_height = figure.get_size_inches()
+                canvas.width = figure.get_dpi() * inch_width
+                canvas.height = figure.get_dpi() * inch_height
+
             def draw(self):
                 super().draw()
-            
-                pixels_proxy = None
-                pixels_buf = None
-            
-                inch_width, inch_height = self._figure.get_size_inches()
-                width = self._figure.get_dpi() * inch_width
-                height = self._figure.get_dpi() * inch_height
-                self._canvas.width = width
-                self._canvas.height = height
-            
+
                 try:
-                    pixels = self.buffer_rgba().tobytes()
+                    pixels = self.buffer_rgba()
                     pixels_proxy = pyodide.ffi.create_proxy(pixels)
                     pixels_buf = pixels_proxy.getBuffer("u8clamped")
-                    image_data = js.ImageData.new(pixels_buf.data, width , height)
+                    image_data = js.ImageData.new(pixels_buf.data, self._canvas.width, self._canvas.height)
                     ctx = self._canvas.getContext("2d")
                     ctx.putImageData(image_data, 0, 0)
-                    # ctx.putImageData(self.buffer_rgba(), 0, 0)
                 finally:
                     if pixels_buf:
                         pixels_buf.release()
                     if pixels_proxy:
                         pixels_proxy.destroy()
-            
+
             def get_tk_widget(self):
-                return self.tk_widget
+                return Tk()
 
     sys.modules['matplotlib.backends.backend_tkagg'] = backend_tkagg('backend_tkagg')
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
