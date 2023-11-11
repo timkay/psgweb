@@ -1,11 +1,11 @@
 # PySimpleGUI Web
 # Copyright 2023 Tim Kay
 
-from re import sub
 import js
 from js import jQuery, setTimeout, clearTimeout, console
+from pyodide.ffi import create_proxy
 from platform import python_version
-import pyodide.ffi
+from re import sub
 import math
 
 
@@ -15,10 +15,8 @@ try:
     matplotlib.use('module://PySimpleGUI')
     
 
-    from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
+    # from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
     import matplotlib.figure
-    import sys
-    import types
  
     """
     A matplotlib backend that renders to an HTML5 canvas in the same thread.
@@ -32,89 +30,52 @@ try:
     this primarily is just overriding methods in the base class.
     """
     
-    import base64
-    import io
-    
-    from js import ImageData, document
-    from matplotlib import interactive
+    from js import ImageData
+    # from matplotlib import interactive
     from matplotlib.backend_bases import FigureManagerBase, _Backend
-    from matplotlib.backends import backend_agg
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
     
-    from matplotlib_pyodide.browser_backend import FigureCanvasWasm, NavigationToolbar2Wasm
+    # interactive(True)
     
-    interactive(True)
-    
-    class FigureCanvasAggWasm(backend_agg.FigureCanvasAgg, FigureCanvasWasm):
-        def __init__(self, *args, **kwargs):
-            backend_agg.FigureCanvasAgg.__init__(self, *args, **kwargs)
-            FigureCanvasWasm.__init__(self, *args, **kwargs)
-    
-        def show(self, *args, **kwargs):
-            canvas = jQuery('.pyodideMplTarget').first()
-            if canvas.length:
-                # .replace() doesn't work
-                div = jQuery('<div></div>').insertAfter(canvas)
-                canvas.remove()
-                setattr(document, "pyodideMplTarget", div.get(0))
-            super().show(*args, **kwargs)
-    
-        def draw(self):
-            from pyodide.ffi import create_proxy
-    
-            # Render the figure using Agg
-            self._idle_scheduled = True
-            orig_dpi = self.figure.dpi
-            if self._ratio != 1:
-                self.figure.dpi *= self._ratio
-            pixels_proxy = None
-            pixels_buf = None
+    class FigureCanvasAggWasm(FigureCanvasAgg):
+        def render(self, canvas):
             try:
+                inch_width, inch_height = self.figure.get_size_inches()
+                canvas.width = self.figure.get_dpi() * inch_width
+                canvas.height = self.figure.get_dpi() * inch_height
+
+                pixel_proxy = None
+                pixel_buf = None
+
                 super().draw()
-                # Copy the image buffer to the canvas
-                width, height = self.get_width_height()
-                canvas = self.get_element("canvas")
-                if canvas is None:
-                    return
                 pixels = self.buffer_rgba().tobytes()
                 pixels_proxy = create_proxy(pixels)
                 pixels_buf = pixels_proxy.getBuffer("u8clamped")
-                image_data = ImageData.new(pixels_buf.data, width, height)
+                image_data = ImageData.new(pixels_buf.data, canvas.width, canvas.height)
                 ctx = canvas.getContext("2d")
                 ctx.putImageData(image_data, 0, 0)
             finally:
-                self.figure.dpi = orig_dpi
                 self._idle_scheduled = False
                 if pixels_proxy:
                     pixels_proxy.destroy()
                 if pixels_buf:
                     pixels_buf.release()
-    
-    class FigureManagerAggWasm(FigureManagerBase):
-        def __init__(self, canvas, num):
-            FigureManagerBase.__init__(self, canvas, num)
-            self.set_window_title('')
-            self.toolbar = NavigationToolbar2Wasm(canvas)
-    
+
         def show(self, *args, **kwargs):
-            self.canvas.show(*args, **kwargs)
-    
-        def resize(self, w, h):
-            pass
-    
-        def set_window_title(self, title):
-            self.canvas.set_window_title(title)
-    
-    
+            canvas = jQuery('.pyodideMplTarget').first().get(0)
+            if canvas:
+                self.render(canvas)
+
     @_Backend.export
     class _BackendWasmCoreAgg(_Backend):
         FigureCanvas = FigureCanvasAggWasm
-        FigureManager = FigureManagerAggWasm
-    
         @staticmethod
         def show(*args, **kwargs):
             from matplotlib import pyplot as plt
-    
             plt.gcf().canvas.show(*args, **kwargs)
+
+    import sys
+    import types
 
     class Tk:
         def pack(self, *args, **kwargs):
@@ -126,25 +87,8 @@ try:
                 super().__init__(figure)
                 self._canvas = canvas.elt().get(0)
 
-                inch_width, inch_height = figure.get_size_inches()
-                self._canvas.width = figure.get_dpi() * inch_width
-                self._canvas.height = figure.get_dpi() * inch_height
-
             def draw(self):
-                super().draw()
-
-                try:
-                    pixels = self.buffer_rgba()
-                    pixels_proxy = pyodide.ffi.create_proxy(pixels)
-                    pixels_buf = pixels_proxy.getBuffer("u8clamped")
-                    image_data = js.ImageData.new(pixels_buf.data, self._canvas.width, self._canvas.height)
-                    ctx = self._canvas.getContext("2d")
-                    ctx.putImageData(image_data, 0, 0)
-                finally:
-                    if pixels_buf:
-                        pixels_buf.release()
-                    if pixels_proxy:
-                        pixels_proxy.destroy()
+                self.render(self._canvas)
 
             def get_tk_widget(self):
                 return Tk()
@@ -955,7 +899,6 @@ class Window():
         Control.run_event_loop(self, event)
 
     def listen(self):
-        from pyodide.ffi import create_proxy
         self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
         jQuery('body').on('click change input keyup mousewheel load', self._callback_event_to_py_proxy)
 
