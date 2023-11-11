@@ -110,12 +110,12 @@
                         for (; i < lines.length; i++) {
                             const loopLine = lines[i]
                             const delta = deltaTo(loopLine, whileTrueLine)
-                            // say `${j} deltaTo(${loopLine}, ${whileTrueLine}) --> ${delta}`
                             // line is in the loop if it is indented further than
                             // the `for True:`
                             if (delta > 0) {
                                 addOutput(adjust(delta2, loopLine))
-                            } else {
+                            } 
+                            if (delta <= 0 || i + 1 == lines.length) {
                                 const deltax = deltaTo(whileTrueLine, 'x')
                                 addOutput(adjust(deltax + 8, 'return'))
             

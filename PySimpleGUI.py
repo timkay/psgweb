@@ -29,11 +29,11 @@ try:
         class FigureCanvasTkAgg(FigureCanvasAggWasm):
             def __init__(self, figure, canvas):
                 super().__init__(figure)
-                self._canvas = canvas
+                self._canvas = canvas.elt().get(0)
 
                 inch_width, inch_height = figure.get_size_inches()
-                canvas.width = figure.get_dpi() * inch_width
-                canvas.height = figure.get_dpi() * inch_height
+                self._canvas.width = figure.get_dpi() * inch_width
+                self._canvas.height = figure.get_dpi() * inch_height
 
             def draw(self):
                 super().draw()
@@ -523,17 +523,6 @@ Sizer = TBD
 StatusBar = TBD
 Sizegrip = TBD
 
-class Canvas(Control):
-    def __init__(self, *args, **kwargs):
-        super().__init__(**kwargs)
-        self._units = 'px'
-    @property
-    def tk_canvas(self):
-        return self.elt().get(0)
-    TKCanvas = tk_canvas
-    def to_html(self):
-        return self.to_tag('canvas')
-
 class GraphShape:
     def __init__(self, ctx, renderer, *args, **kwargs):
 
@@ -547,6 +536,7 @@ class GraphShape:
         self._width = kwargs.get('line_width', kwargs.get('width', 1))
         self._font = kwargs.get('font', 'Courier 10')
         self._location = kwargs.get('location', None)
+        self._location = None
 
         self._cache = None
 
@@ -566,20 +556,27 @@ class GraphShape:
         ctx.strokeStyle = self._stroke
         ctx.lineWidth = self._width
         ctx.font = self._font
-        # if self._location is not None:
-        #     ctx.save()
-        #     ctx.translate(*self._location)
+        if self._location is not None:
+            ctx.save()
+            ctx.translate(*self._location)
         ctx.beginPath()
         self._renderer(self, *self._args)
         ctx.fill()
         ctx.stroke()
-        # if self._location is not None:
-        #     ctx.restore()
+        if self._location is not None:
+            ctx.restore()
 
 class Graph(Control):
 
-    def __init__(self, canvas_size, graph_bottom_left, graph_top_right, *args, **kwargs):
+    def __init__(self, canvas_size=(400,300), graph_bottom_left=(0,0), graph_top_right=(400,300), *args, **kwargs):
         super().__init__(**kwargs)
+
+        size = kwargs.get('size')
+        print('size', size)
+        if size is not None:
+            canvas_size = size
+            graph_top_right = size
+
         self._shapes = []
         self._units = 'px'
         self._w, self._h = canvas_size
@@ -625,8 +622,7 @@ class Graph(Control):
 
     def draw_arc(self, top_left, bottom_right, extent, start_angle, *args, **kwargs):
         def renderer(self, top_left, bottom_right, extent, start_angle):
-            extent += start_angle
-            start_angle, extent = start_angle * math.pi / 180, extent * math.pi / 180
+            start_angle, extent = start_angle * math.pi / 180, (extent + start_angle) * math.pi / 180
             x, y = (top_left[0] + bottom_right[0]) / 2, (top_left[1] + bottom_right[1]) / 2
             radiusX, radiusY = abs(bottom_right[0] - top_left[0]) / 2, abs(bottom_right[1] - top_left[1]) / 2
             self._ctx.ellipse(x, y, radiusX, radiusY, 0, start_angle, extent, False)
@@ -635,6 +631,13 @@ class Graph(Control):
         def renderer(self, center_location, radius):
             self._ctx.arc(*center_location, radius, 0, 360)
         return self.add_shape(renderer, center_location, radius, *args, **kwargs)
+    def draw_point(self, center, size=2, *args, **kwargs):
+        return self.draw_circle(center, size / 2, *args, **kwargs)
+    def draw_oval(self, *args, **kwargs):
+        return self.draw_arc(*args, 360, 0, **kwargs)
+    def create_oval(self, x0, y0, x1, y1, *args, **kwargs):
+        return self.draw_arc((x0, y1), (x1, y0), 360, 0, *args, **kwargs)
+
     def draw_image(self, data, *args, **kwargs):
         def renderer(shape, data):
             if shape._cache is None:
@@ -653,6 +656,7 @@ class Graph(Control):
             ctx.drawImage(image, 0, 0)
             ctx.restore()
         return self.add_shape(renderer, data, *args, **kwargs)
+
     def draw_line(self, point_from, point_to, *args, **kwargs):
         def renderer(self, point_from, point_to):
             (x0, y0), (x1, y1) = (point_from, point_to)
@@ -661,22 +665,21 @@ class Graph(Control):
             if self._ctx.strokeStyle == 'rgba(0, 0, 0, 0)':
                 self._ctx.strokeStyle = 'black'
         return self.add_shape(renderer, point_from, point_to, *args, **kwargs)
-    def draw_oval(self, *args, **kwargs):
-        return self.draw_arc(*args, 360, 0, **kwargs)
-    def draw_point(self, center, size=2, *args, **kwargs):
-        return self.draw_circle(center, size / 2, *args, **kwargs)
+
     def draw_polygon(self, *args, **kwargs):
         def renderer(self, path):
             self._ctx.moveTo(*path[0])
             for v in path:
                 self._ctx.lineTo(*v)
         return self.add_shape(renderer, *args, **kwargs)
+
     def draw_rectangle(self, top_left, bottom_right, *args, **kwargs):
         def renderer(self, top_left, br):
             x, y = top_left[0], bottom_right[1]
             w, h = bottom_right[0] - x, top_left[1] - y
             self._ctx.rect(x, y, w, h)
         return self.add_shape(renderer, top_left, bottom_right, *args, **kwargs)
+
     def draw_text(self, text, location, *args, **kwargs):
         def renderer(self, text, location):
             ctx = self._ctx
@@ -692,6 +695,19 @@ class Graph(Control):
 
     def to_html(self):
         return self.to_tag('canvas', f'width="{self._w}" height="{self._h}"')
+
+Canvas = Graph
+
+# class Canvas(Graph):
+#     def __init__(self, *args, **kwargs):
+#         super().__init__(**kwargs)
+#         self._units = 'px'
+#     @property
+#     def tk_canvas(self):
+#         return self
+#     TKCanvas = tk_canvas
+#     def to_html(self):
+#         return self.to_tag('canvas')
 
 class Column(Control):
     def __init__(self, layout, **kwargs):

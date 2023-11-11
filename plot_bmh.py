@@ -9,6 +9,7 @@ This example demonstrates the style used in the Bayesian Methods for Hackers
 .. [1] http://camdavidsonpilon.github.io/Probabilistic-Programming-and-Bayesian-Methods-for-Hackers/
 
 """
+import PySimpleGUI as sg
 from numpy.random import beta
 import matplotlib.pyplot as plt
 
@@ -25,3 +26,10 @@ ax.set_title("'bmh' style sheet")
 
 plt.show()
 print(fig)
+
+
+layout = [
+    [sg.Canvas()]
+]
+
+window = sg.Window("'bmh' style sheet", layout)
