@@ -1,11 +1,9 @@
 #!/usr/bin/env python
 from matplotlib.ticker import NullFormatter  # useful for `logit` scale
-import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import PySimpleGUI as sg
 import matplotlib
-matplotlib.use('TkAgg')
 
 """
 Demonstrates one way of embedding Matplotlib figures into a PySimpleGUI window.

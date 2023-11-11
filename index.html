@@ -32,19 +32,19 @@
         <script>
             "use strict";
             console.clear()
-            
+
             // Load additional assets that are relative to base
             const base = location.href.split(/\//).splice(0, location.host === 'webedit.com'? 5: 3).join('/')
             $('head').append(`<link rel="stylesheet" href="${base}/styles.css">`)
             "use strict";
-            
+
             const global_say = globalThis.say
             globalThis.say = (s, ...v) => {
                 global_say(s, ...v)
                 const elt = $('#console_say_output_parent')
                 elt.scrollTop(elt.prop('scrollHeight'))
             }
-            
+
             function deltaTo(a, b) {
                 const as = a.search(/\S/)
                 const bs = b.search(/\S|$/)
@@ -59,7 +59,7 @@
                     return ' '.repeat(delta) + line
                 }
             }
-            
+
             function massage(file) {
 
                 const eventLoopLines = String.raw `
@@ -68,7 +68,7 @@
                         for EVENT_LOOP_AGAIN in (False, True):
                             if EVENT_LOOP_AGAIN: return
                 `.trimEnd().split(/\n/).slice(1)
-            
+
                 const output = []
                 function addOutput(s) {
                     output.push(s)
@@ -246,14 +246,26 @@
                     // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
             
                     if (mainpy.includes(' matplotlib')) {
-                        say `importing matplotlib`
+                        say `loading matplotlib`
                         pyodide.loadPackage('matplotlib')
                         .then(() => {
                             pyodide.runPython(`
                                 import PySimpleGUI as sg
                                 import matplotlib
+                                #matplotlib.use('TkAgg')
                                 matplotlib.use = lambda *args: None
                             `)
+                            // pyodide.runPython(`
+                            //     import PySimpleGUI as sg
+                            //     import matplotlib
+                            //     import matplotlib.pyplot as plt
+                            //     plt.switch_backend('TkAgg')
+                            //     # orig_matplotlib_use = matplotlib.use
+                            //     # def matplotlib_use(*args):
+                            //     #     console.log('in use')
+                            //     #     matplotlib_use('TkAgg')
+                            //     matplotlib.use = lambda *args: None
+                            // `)
                             pyodide.runPython(mainpy1)
                         })
                     } else {

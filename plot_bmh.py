@@ -11,7 +11,9 @@ This example demonstrates the style used in the Bayesian Methods for Hackers
 """
 import PySimpleGUI as sg
 from numpy.random import beta
+import matplotlib
 import matplotlib.pyplot as plt
+print('backend', matplotlib.get_backend())
 
 def plot_beta_hist(ax, a, b):
     ax.hist(beta(a, b, size=10000), histtype="stepfilled",
@@ -24,12 +26,10 @@ plot_beta_hist(ax, 50, 12)
 plot_beta_hist(ax, 6, 55)
 ax.set_title("'bmh' style sheet")
 
-plt.show()
-print(fig)
-
 
 layout = [
     [sg.Canvas()]
 ]
 
 window = sg.Window("'bmh' style sheet", layout)
+plt.show()

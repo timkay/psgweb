@@ -1,25 +1,120 @@
 # PySimpleGUI Web
 # Copyright 2023 Tim Kay
 
-
+from re import sub
 import js
 from js import jQuery, setTimeout, clearTimeout, console
-from re import sub
-import pyodide.ffi
 from platform import python_version
+import pyodide.ffi
 import math
 
-# import matplotlib.pyplot as plt
-# from matplotlib_pyodide.browser_backend import FigureCanvasWasm
-
-# See https://stackoverflow.com/a/37124974/24558
-# from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 try:
+
+    import matplotlib
+    matplotlib.use('module://PySimpleGUI')
+    
+
     from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
     import matplotlib.figure
     import sys
     import types
+ 
+    """
+    A matplotlib backend that renders to an HTML5 canvas in the same thread.
+    
+    The Agg backend is used for the actual rendering underneath, and renders the
+    buffer to the HTML5 canvas. This happens with only a single copy of the data
+    into the Canvas -- passing the data from Python to JavaScript requires no
+    copies.
+    
+    See matplotlib.backend_bases for documentation for most of the methods, since
+    this primarily is just overriding methods in the base class.
+    """
+    
+    import base64
+    import io
+    
+    from js import ImageData, document
+    from matplotlib import interactive
+    from matplotlib.backend_bases import FigureManagerBase, _Backend
+    from matplotlib.backends import backend_agg
+    
+    from matplotlib_pyodide.browser_backend import FigureCanvasWasm, NavigationToolbar2Wasm
+    
+    interactive(True)
+    
+    class FigureCanvasAggWasm(backend_agg.FigureCanvasAgg, FigureCanvasWasm):
+        def __init__(self, *args, **kwargs):
+            backend_agg.FigureCanvasAgg.__init__(self, *args, **kwargs)
+            FigureCanvasWasm.__init__(self, *args, **kwargs)
+    
+        def show(self, *args, **kwargs):
+            canvas = jQuery('.pyodideMplTarget').first()
+            if canvas.length:
+                # .replace() doesn't work
+                div = jQuery('<div></div>').insertAfter(canvas)
+                canvas.remove()
+                setattr(document, "pyodideMplTarget", div.get(0))
+            super().show(*args, **kwargs)
+    
+        def draw(self):
+            from pyodide.ffi import create_proxy
+    
+            # Render the figure using Agg
+            self._idle_scheduled = True
+            orig_dpi = self.figure.dpi
+            if self._ratio != 1:
+                self.figure.dpi *= self._ratio
+            pixels_proxy = None
+            pixels_buf = None
+            try:
+                super().draw()
+                # Copy the image buffer to the canvas
+                width, height = self.get_width_height()
+                canvas = self.get_element("canvas")
+                if canvas is None:
+                    return
+                pixels = self.buffer_rgba().tobytes()
+                pixels_proxy = create_proxy(pixels)
+                pixels_buf = pixels_proxy.getBuffer("u8clamped")
+                image_data = ImageData.new(pixels_buf.data, width, height)
+                ctx = canvas.getContext("2d")
+                ctx.putImageData(image_data, 0, 0)
+            finally:
+                self.figure.dpi = orig_dpi
+                self._idle_scheduled = False
+                if pixels_proxy:
+                    pixels_proxy.destroy()
+                if pixels_buf:
+                    pixels_buf.release()
+    
+    class FigureManagerAggWasm(FigureManagerBase):
+        def __init__(self, canvas, num):
+            FigureManagerBase.__init__(self, canvas, num)
+            self.set_window_title('')
+            self.toolbar = NavigationToolbar2Wasm(canvas)
+    
+        def show(self, *args, **kwargs):
+            self.canvas.show(*args, **kwargs)
+    
+        def resize(self, w, h):
+            pass
+    
+        def set_window_title(self, title):
+            self.canvas.set_window_title(title)
+    
+    
+    @_Backend.export
+    class _BackendWasmCoreAgg(_Backend):
+        FigureCanvas = FigureCanvasAggWasm
+        FigureManager = FigureManagerAggWasm
+    
+        @staticmethod
+        def show(*args, **kwargs):
+            from matplotlib import pyplot as plt
+    
+            plt.gcf().canvas.show(*args, **kwargs)
 
     class Tk:
         def pack(self, *args, **kwargs):
@@ -56,7 +151,6 @@ try:
 
     sys.modules['matplotlib.backends.backend_tkagg'] = backend_tkagg('backend_tkagg')
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-
 except:
     pass
 
@@ -572,7 +666,6 @@ class Graph(Control):
         super().__init__(**kwargs)
 
         size = kwargs.get('size')
-        print('size', size)
         if size is not None:
             canvas_size = size
             graph_top_right = size
@@ -583,6 +676,9 @@ class Graph(Control):
         self._bl = graph_bottom_left
         self._tr = graph_top_right
         self._ctx = None
+
+    def to_html(self):
+        return self.to_tag('canvas', f'class="pyodideMplTarget" width="{self._w}" height="{self._h}"')
 
     @property
     def tk_canvas(self):
@@ -693,21 +789,7 @@ class Graph(Control):
             ctx.restore()
         return self.add_shape(renderer, text, location, *args, **kwargs)
 
-    def to_html(self):
-        return self.to_tag('canvas', f'width="{self._w}" height="{self._h}"')
-
 Canvas = Graph
-
-# class Canvas(Graph):
-#     def __init__(self, *args, **kwargs):
-#         super().__init__(**kwargs)
-#         self._units = 'px'
-#     @property
-#     def tk_canvas(self):
-#         return self
-#     TKCanvas = tk_canvas
-#     def to_html(self):
-#         return self.to_tag('canvas')
 
 class Column(Control):
     def __init__(self, layout, **kwargs):
