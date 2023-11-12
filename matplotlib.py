@@ -20,4 +20,10 @@ plt.imshow(
     vmax=abs(Z).max(),
     vmin=-abs(Z).max(),
 )
+
+layout = [
+    [sg.Canvas()],
+]
+
+sg.Window('Matplotlib Demo', layout)
 plt.show()

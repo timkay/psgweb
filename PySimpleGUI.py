@@ -3,7 +3,7 @@
 
 import js
 from js import jQuery, setTimeout, clearTimeout, console
-from pyodide.ffi import create_proxy
+import pyodide.ffi
 from platform import python_version
 from re import sub
 import math
@@ -39,23 +39,22 @@ try:
     
     class FigureCanvasAggWasm(FigureCanvasAgg):
         def render(self, canvas):
+            # Bug: If the canvas starts out small (but not 0) and gets resized
+            # bigger, then the original small corner never gets updated.
+            inch_width, inch_height = self.figure.get_size_inches()
+            canvas.width = self.figure.get_dpi() * inch_width
+            canvas.height = self.figure.get_dpi() * inch_height
+            super().draw()
             try:
-                inch_width, inch_height = self.figure.get_size_inches()
-                canvas.width = self.figure.get_dpi() * inch_width
-                canvas.height = self.figure.get_dpi() * inch_height
-
                 pixel_proxy = None
                 pixel_buf = None
-
-                super().draw()
                 pixels = self.buffer_rgba().tobytes()
-                pixels_proxy = create_proxy(pixels)
+                pixels_proxy = pyodide.ffi.create_proxy(pixels)
                 pixels_buf = pixels_proxy.getBuffer("u8clamped")
                 image_data = ImageData.new(pixels_buf.data, canvas.width, canvas.height)
                 ctx = canvas.getContext("2d")
                 ctx.putImageData(image_data, 0, 0)
             finally:
-                self._idle_scheduled = False
                 if pixels_proxy:
                     pixels_proxy.destroy()
                 if pixels_buf:
@@ -80,6 +79,8 @@ try:
     class Tk:
         def pack(self, *args, **kwargs):
             pass
+        def forget(self, *args, **kwargs):
+            pass
 
     class backend_tkagg(types.ModuleType):
         class FigureCanvasTkAgg(FigureCanvasAggWasm):
@@ -90,6 +91,9 @@ try:
             def draw(self):
                 self.render(self._canvas)
 
+            def clear(self):
+                pass
+
             def get_tk_widget(self):
                 return Tk()
 
@@ -99,9 +103,19 @@ except:
     pass
 
 
-WIN_CLOSED = '__close__'
+version = '0.1'
+tclversion_detailed = '0.0'
+
+WINDOW_CLOSED = WIN_CLOSED = '__close__'
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
 MENU_RIGHT_CLICK_EDITME_EXIT = '__editme__'
+SELECT_MODE_EXTENDED = '__EXTENDED__'
+
+def user_settings_get_entry(key, default):
+    return default
+
+def cprint_set_output_destination(key, default):
+    return default
 
 def theme_button_color():
     key = theme()
@@ -117,7 +131,10 @@ def set_options(**kwargs):
     pass
 
 def pin(control, **kwargs):
-    return controljkjl;ak
+    return control
+
+def vtop(controls, **kwargs):
+    return controls
 
 def popup_non_blocking(*args, title=None):
     jQuery('.popup_non_blocking').remove()
@@ -407,7 +424,7 @@ class Ok(Button):
         super().__init__(text, **kwargs)
 
 class Listbox(Control):
-    def __init__(self, list, **kwargs):
+    def __init__(self, list=[], **kwargs):
         super().__init__(**kwargs)
         self._list = list
         self._units = 'size'
@@ -456,10 +473,10 @@ class xCombo(Control):
 
 class Combo(Listbox):
     def __init__(self, values, **kwargs):
-        s = kwargs.get('size', kwargs.get('s'))
-        if s:
-            del kwargs['s']
-            w, h = s
+        size = kwargs.get('size', kwargs.get('s'))
+        if size:
+            # del kwargs['s']
+            w, h = size
             kwargs['size'] = (w, h / 7)
         super().__init__(values, **kwargs)
 
@@ -494,6 +511,8 @@ class Checkbox(Control):
         return f'<label class="nowrap"><input type="checkbox" data-id="{self._id}"> {self._text}</label>'
     def value(self):
         return jQuery(f':checked[data-id={self._id}]').length > 0
+
+CB = Checkbox
 
 class Radio(Control):
     def __init__(self, text, group_id, checked = False, **kwargs):
@@ -606,7 +625,7 @@ class GraphShape:
 
 class Graph(Control):
 
-    def __init__(self, canvas_size=(400,300), graph_bottom_left=(0,0), graph_top_right=(400,300), *args, **kwargs):
+    def __init__(self, canvas_size=(0,0), graph_bottom_left=(0,0), graph_top_right=(0,0), *args, **kwargs):
         super().__init__(**kwargs)
 
         size = kwargs.get('size')
@@ -751,9 +770,9 @@ class Column(Control):
         return c
     def values(self):
         values = []
-        for row in self._layout:
-            for control in row:
-                values.append(control.values())
+        # for row in self._layout:
+        #     for control in row:
+        #         values.append(control.values())
         return values
 
 Col = Column
@@ -899,7 +918,7 @@ class Window():
         Control.run_event_loop(self, event)
 
     def listen(self):
-        self._callback_event_to_py_proxy = create_proxy(lambda event=None: self.callback_event_to_py(event))
+        self._callback_event_to_py_proxy = pyodide.ffi.create_proxy(lambda event=None: self.callback_event_to_py(event))
         jQuery('body').on('click change input keyup mousewheel load', self._callback_event_to_py_proxy)
 
     def close(self):
@@ -925,8 +944,7 @@ class Window():
             for control in row:
                 if hasattr(control, '_layout'):
                     self.add_controls(control._layout)
-                else:
-                    self.add_control(control)
+                self.add_control(control)
                 if hasattr(control, '_grip'):
                     self.add_control(control._grip)
         self.add_control(Body())
@@ -935,8 +953,6 @@ class Window():
         index = 0
         values = {}
         for control in self._controls:
-            # key = control._key
-            # value = control.value()
             results = control.values()
             if results:
                 for key, value in results:
@@ -950,7 +966,7 @@ class Window():
         html += ''
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
-        for row in self._layout + [[Text(f' PySimpleGUI Web v0.1 (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 10')]]:
+        for row in self._layout + [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 10')]]:
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>'

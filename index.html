@@ -32,6 +32,7 @@
         <script>
             "use strict";
             console.clear()
+            print = console.log
 
             // Load additional assets that are relative to base
             const base = location.href.split(/\//).splice(0, location.host === 'webedit.com'? 5: 3).join('/')
@@ -76,9 +77,15 @@
 
                 const lines = file.split(/\r?\n/)
                 const globals = new Set()
+                const nonlocals = new Set()
+                let nonlocalsIndent = 0
             
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
+                    const smatch = whileTrueLine.match(/^(\s*)/)
+                    if (smatch[1].length < nonlocalsIndent) {
+                        nonlocals.clear()
+                    }
 
                     // Copy lines until `while True:`
                     if (whileTrueLine.match(/^\s*while\s*True\s*:\s*(?:\#.*)?$/)) {
@@ -96,10 +103,17 @@
                         const delta1 = deltaTo(whileTrueLine, eventLoopLines[0])
                         for (let j = 0; j < eventLoopLines.length; j++) {
                             let eventLoopLine = eventLoopLines[j]
-                            const match = eventLoopLine.match(/^(\s*global\s)/)
+                            const match = eventLoopLine.match(/^(\s*)(global\s)/)
                             if (match) {
-                                eventLoopLine = match[1] + Array.from(globals).join(', ')
-                                // eventLoopLine = eventLoopLine.replace(/global/, 'nonlocal')
+                                const spaces = match[1]
+                                const statements = []
+                                if (globals.size) {
+                                    statements.push('global ' + Array.from(globals).join(', '))
+                                }
+                                if (nonlocals.size) {
+                                    statements.push('nonlocal ' + Array.from(nonlocals).join(', '))
+                                }
+                                eventLoopLine = spaces + statements.join('; ')
                             }
                             addOutput(adjust(delta1, eventLoopLine))
                         }
@@ -141,9 +155,14 @@
                     }
             
                     addOutput(whileTrueLine)
-                    const match = whileTrueLine.match(/^\s*([a-z_][a-z_0-9]*)\s*=/)
+                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=/)
                     if (match) {
-                        globals.add(match[1])
+                        if (match[1].length && !globals.has(match[2])) {
+                            nonlocals.add(match[2])
+                            nonlocalsIndent = match[1].length
+                        } else {
+                            globals.add(match[2])
+                        }
                     }
                 }
                 return output.join('\n')
@@ -161,12 +180,6 @@
                 }))
                 .then(pyodide => {
                     pyodide.setStdout({batched: s => say `${s}`})
-                    // return Promise.all([
-                    //     pyodide.loadPackage('matplotlib'),
-                    //     // pyodide.loadPackage('numpy'), // matplotlib loads numpy
-                    // ]).then(() => {
-                    //     return pyodide
-                    // })
                     return pyodide
                 })
             
@@ -216,19 +229,28 @@
                             `)
                         }
                     }
+                    // pyodide.FS.trackingDelegate['onOpenFile'] = function(path, flags) {
+                    //     say `Opened ${path} with flags ${flags}`
+                    // };
+
                     pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
+
+                    fetch('https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms?ref=master')
+                    .then(res => res.json())
+                    .then(list => {
+                        for (const item of list) {
+                            say `${item.path}`
+                            // pyodide.FS.writeFile(item.path, '', {encoding: "utf8"})
+                            break
+                        }
+                    })
+
+
                     const mainpy1 = massage(mainpy
                         .replace(/\t/g, '    ')
-                        // .replace(/^\s*from\s+matplotlib\.backends\..*/m,
-                        //             'from PySimpleGUI import FigureCanvasTkAgg')
-                        // .replace(/^\s*matplotlib.use.*?/m, '')
-                                    // "matplotlib.use('module://matplotlib.backends.html5_canvas_backend')")
-                        // .replace("matplotlib.use('TkAgg')", "matplotlib.use('module://matplotlib_pyodide.wasm_backend')")
-                        
-                        // .replace('tab 1', 'tab 1 BIGGER and BIGGER')
                         .replace(', size=(NAME_SIZE,1)', '')
                         .replace('normed', 'density')
-            
+                        .replace('__file__', "'main.py'")            
                     )
             
                     $('#view-source').attr('href', url).click(event => {
@@ -252,20 +274,8 @@
                             pyodide.runPython(`
                                 import PySimpleGUI as sg
                                 import matplotlib
-                                #matplotlib.use('TkAgg')
                                 matplotlib.use = lambda *args: None
                             `)
-                            // pyodide.runPython(`
-                            //     import PySimpleGUI as sg
-                            //     import matplotlib
-                            //     import matplotlib.pyplot as plt
-                            //     plt.switch_backend('TkAgg')
-                            //     # orig_matplotlib_use = matplotlib.use
-                            //     # def matplotlib_use(*args):
-                            //     #     console.log('in use')
-                            //     #     matplotlib_use('TkAgg')
-                            //     matplotlib.use = lambda *args: None
-                            // `)
                             pyodide.runPython(mainpy1)
                         })
                     } else {
