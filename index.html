@@ -167,7 +167,24 @@
                 }
                 return output.join('\n')
             }
-            
+
+            async function loadDemoPrograms() {
+                // fetch('https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms?ref=master')
+                fetch(`${base}/demoprograms.json`)
+                .then(res => res.json())
+                .then(list => {
+                    try {
+                        pyodide.FS.mkdir('DemoPrograms')
+                    } catch (e) {
+                    }
+                    for (const item of list) {
+                        // console.log(item.path)
+                        // say `${item.path}`
+                        pyodide.FS.writeFile(item.path, "print('Hello, World!')", {encoding: "utf8"})
+                    }
+                })
+            }
+
             function startPy() {
             
                 // full, debug, or pyc
@@ -235,17 +252,6 @@
 
                     pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
 
-                    fetch('https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms?ref=master')
-                    .then(res => res.json())
-                    .then(list => {
-                        for (const item of list) {
-                            say `${item.path}`
-                            // pyodide.FS.writeFile(item.path, '', {encoding: "utf8"})
-                            break
-                        }
-                    })
-
-
                     const mainpy1 = massage(mainpy
                         .replace(/\t/g, '    ')
                         .replace(', size=(NAME_SIZE,1)', '')
@@ -271,12 +277,12 @@
                         say `loading matplotlib`
                         pyodide.loadPackage('matplotlib')
                         .then(() => {
-                            pyodide.runPython(`
+                            pyodide.runPythonAsync(`
                                 import PySimpleGUI as sg
                                 import matplotlib
                                 matplotlib.use = lambda *args: None
                             `)
-                            pyodide.runPython(mainpy1)
+                            pyodide.runPythonAsync(mainpy1)
                         })
                     } else {
                         pyodide.runPython(mainpy1)

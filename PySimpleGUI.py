@@ -111,11 +111,22 @@ MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
 MENU_RIGHT_CLICK_EDITME_EXIT = '__editme__'
 SELECT_MODE_EXTENDED = '__EXTENDED__'
 
-def user_settings_get_entry(key, default):
+def user_settings_get_entry(key, default=None):
+    if key == '-demos folder-':
+        js.loadDemoPrograms()
+        return 'DemoPrograms'
+    if key == '-advanced mode-':
+        return False
     return default
+
+def cprint(*args, **kwargs):
+    print('cprint', args, kwargs)
 
 def cprint_set_output_destination(key, default):
     return default
+
+def execute_py_file(*args, **kwargs):
+    print('execute_py_file', args, kwargs)
 
 def theme_button_color():
     key = theme()
@@ -424,19 +435,27 @@ class Ok(Button):
         super().__init__(text, **kwargs)
 
 class Listbox(Control):
-    def __init__(self, list=[], **kwargs):
+    def __init__(self, values=[], **kwargs):
         super().__init__(**kwargs)
-        self._list = list
+        self._values = values
         self._units = 'size'
+    def update(self, values):
+        self._values = values
+        selected = None
+        options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._values]
+        # console.log('options', options)
+        self.elt().html(''.join(options))
+        pass
     def to_html(self):
         w, h = self._kwargs.get('size', self._kwargs.get('s', (10, 1)))
         selected = self._kwargs.get('default_value')
         if selected:
             selected = selected.replace(' ', '')
-        options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._list]
-        # return self.to_tag('select', '', '', ''.join(options))
+        options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._values]
         return self.to_tag('select', '', '', ''.join(options))
     def value(self):
+        if self._kwargs.get('select_mode'):
+            return [self.elt().val()]
         return self.elt().val()
     def change(self, window, id, event):
         window.run_event_loop(self._key)
@@ -472,7 +491,7 @@ class xCombo(Control):
             window.run_event_loop(self._key)
 
 class Combo(Listbox):
-    def __init__(self, values, **kwargs):
+    def __init__(self, values, selected=None, **kwargs):
         size = kwargs.get('size', kwargs.get('s'))
         if size:
             # del kwargs['s']
@@ -579,6 +598,9 @@ VPush = TBD
 Sizer = TBD
 StatusBar = TBD
 Sizegrip = TBD
+FolderBrowse = TBD
+FileBrowse = TBD
+In = TBD
 
 class GraphShape:
     def __init__(self, ctx, renderer, *args, **kwargs):
@@ -908,7 +930,10 @@ class Window():
         # self.run_event_loop('__initialize_window__')
 
     def __getitem__(self, key):
-        control = self._control_from_key.get(key)
+        try:
+            control = self._control_from_key.get(key)
+        except KeyError:
+            print('No control with key', key)
         return control
 
     def __setitem__(self, key, value):
@@ -981,6 +1006,7 @@ class Window():
     def run_event_loop(self, psg_event = None):
         self._psg_event = psg_event
         self._values = self.values()
+        print(psg_event, self._values.get('-DEMO LIST-', '--'), self._values)
         if self._callback_to_event_loop:
             self._callback_to_event_loop()
         Control.render_controls(self)
