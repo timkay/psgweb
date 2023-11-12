@@ -447,12 +447,15 @@ class Listbox(Control):
         self.elt().html(''.join(options))
         pass
     def to_html(self):
-        w, h = self._kwargs.get('size', self._kwargs.get('s', (10, 1)))
+        w, h = self._kwargs.get('size', self._kwargs.get('s', (None, None)))
         selected = self._kwargs.get('default_value')
         if selected:
             selected = selected.replace(' ', '')
         options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._values]
-        return self.to_tag('select', '', '', ''.join(options))
+        style = ''
+        if w:
+            style = f'width: {10 * w}px'
+        return self.to_tag('select', '', style, ''.join(options))
     def value(self):
         if self._kwargs.get('select_mode'):
             return [self.elt().val()]
