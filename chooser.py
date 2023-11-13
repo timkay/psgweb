@@ -70,9 +70,9 @@ while True:
     url = None
 
     if event == '-W-':
-        name = values['-W-']
+        name = values['-W-'][0]
     if event == '-B-':
-        name = values['-B-']
+        name = values['-B-'][0]
     if name:
         url = url_from_name[name]
 

@@ -274,18 +274,28 @@
                     })
             
                     const promises = []
+                    const config = [`
+                            def exit(code=0):
+                                print(f'Exit {code=}')
+                    `]
 
-                    if (mainpy.includes(' matplotlib')) {
+                    if (mainpy.includes(' matplotlib') || mainpy.includes(' PIL')) {
                         say `loading matplotlib`
-                        promises.push(pyodide.loadPackage('matplotlib')
-                            .then(() => {
-                                pyodide.runPythonAsync(`
-                                    import PySimpleGUI as sg
-                                    import matplotlib
-                                    matplotlib.use = lambda *args: None
-                                `)
-                            })
-                        )
+                        promises.push(pyodide.loadPackage('matplotlib'))
+                        config.push(`
+                            import PySimpleGUI as sg
+                            import matplotlib
+                            matplotlib.use = lambda *args: None
+                        `)
+                    }
+
+                    if (mainpy.includes(' PIL')) {
+                        promises.push(pyodide.loadPackage('pillow'))
+                        config.push(`
+                            import PySimpleGUI as sg
+                            import matplotlib
+                            matplotlib.use = lambda *args: None
+                        `)
                     }
 
                     if (mainpy.includes('-demos folder-')) {
@@ -294,10 +304,7 @@
 
                     Promise.all(promises)
                     .then(() => {
-                        pyodide.runPythonAsync(`
-                            def exit(code=0):
-                                print(f'Exit {code=}')
-                        `)
+                        pyodide.runPython(config.join('\n'))
                     })
                     .then(() => pyodide.runPythonAsync(mainpy1))
                 });
