@@ -82,6 +82,7 @@
             
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
+
                     const smatch = whileTrueLine.match(/^(\s*)/)
                     if (smatch[1].length < nonlocalsIndent) {
                         nonlocals.clear()
@@ -112,6 +113,7 @@
                                 }
                                 if (nonlocals.size) {
                                     statements.push('nonlocal ' + Array.from(nonlocals).join(', '))
+                                    statements.push('print("fld", file_list_dict)')
                                 }
                                 eventLoopLine = spaces + statements.join('; ')
                             }
@@ -170,7 +172,7 @@
 
             async function loadDemoPrograms() {
                 // fetch('https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms?ref=master')
-                fetch(`${base}/demoprograms.json`)
+                return fetch(`${base}/demoprograms.json`)
                 .then(res => res.json())
                 .then(list => {
                     try {
@@ -270,23 +272,29 @@
                         }
                     })
             
-                    // say `${mainpy1}`
-                    // mainpy1.split(/\n/).forEach((line, i) => say `${String(i).padStart(5)}  ${line}`)
-            
+                    const promises = []
+
                     if (mainpy.includes(' matplotlib')) {
                         say `loading matplotlib`
-                        pyodide.loadPackage('matplotlib')
-                        .then(() => {
-                            pyodide.runPythonAsync(`
-                                import PySimpleGUI as sg
-                                import matplotlib
-                                matplotlib.use = lambda *args: None
-                            `)
-                            pyodide.runPythonAsync(mainpy1)
-                        })
-                    } else {
-                        pyodide.runPython(mainpy1)
+                        promises.push(pyodide.loadPackage('matplotlib')
+                            .then(() => {
+                                pyodide.runPythonAsync(`
+                                    import PySimpleGUI as sg
+                                    import matplotlib
+                                    matplotlib.use = lambda *args: None
+                                `)
+                            })
+                        )
                     }
+
+                    if (mainpy.includes('-demos folder-')) {
+                        promises.push(loadDemoPrograms())
+                    }
+
+                    Promise.all(promises)
+                    .then(() => {
+                        pyodide.runPython(mainpy1)
+                    })
                 });
             });
             </script>

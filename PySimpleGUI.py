@@ -113,7 +113,6 @@ SELECT_MODE_EXTENDED = '__EXTENDED__'
 
 def user_settings_get_entry(key, default=None):
     if key == '-demos folder-':
-        js.loadDemoPrograms()
         return 'DemoPrograms'
     if key == '-advanced mode-':
         return False
