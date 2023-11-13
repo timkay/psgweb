@@ -4,9 +4,9 @@
 html {
 }
 body {
+    display: flex;
     margin: 40px 10px 10px 10px;
     background: #ccc;
-    display: flex;
     justify-content: center;
 }
 div {
@@ -42,7 +42,7 @@ svg * {
     border: thin solid gray;
     /*padding: 0 8px 8px 0;*/
 }
-// See https://stackoverflow.com/a/41503905/24558
+/* See https://stackoverflow.com/a/41503905/24558 */
 .text {
 }
 .text::after {
@@ -208,4 +208,6 @@ input[type=range] {
     right: 0;
     bottom: 0;
     left: 0;
+    z-index: 2;
 }
+

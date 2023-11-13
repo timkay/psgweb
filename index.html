@@ -6,10 +6,9 @@
         <title>PSGWeb Demo</title>
         <style>
             body {
+                display: none;
                 margin: 40px 10px 10px 10px;
                 background: #ccc;
-                display: flex;
-                justify-content: center;
             }
             div {
                 display: flex;
@@ -36,6 +35,7 @@
 
             // Load additional assets that are relative to base
             const base = location.href.split(/\//).splice(0, location.host === 'webedit.com'? 5: 3).join('/')
+            say `${{base}}`
             $('head').append(`<link rel="stylesheet" href="${base}/styles.css">`)
             "use strict";
 
@@ -83,8 +83,8 @@
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
 
-                    const smatch = whileTrueLine.match(/^(\s*)/)
-                    if (smatch[1].length < nonlocalsIndent) {
+                    const smatch = whileTrueLine.match(/^(\s*)\S/)
+                    if (smatch?.[1].length < nonlocalsIndent) {
                         nonlocals.clear()
                     }
 
@@ -113,7 +113,6 @@
                                 }
                                 if (nonlocals.size) {
                                     statements.push('nonlocal ' + Array.from(nonlocals).join(', '))
-                                    statements.push('print("fld", file_list_dict)')
                                 }
                                 eventLoopLine = spaces + statements.join('; ')
                             }
@@ -267,6 +266,8 @@
                             $('#editor').show()
                             const editor = ace.edit("editor")
                             editor.setValue(mainpy1, -1)
+                            editor.getSession().setUndoManager(new ace.UndoManager())
+                            editor.focus()
                             // editor.setTheme("ace/theme/monokai")
                             // editor.session.setMode("ace/mode/python")
                         }
