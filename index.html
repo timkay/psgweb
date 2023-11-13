@@ -35,7 +35,6 @@
 
             // Load additional assets that are relative to base
             const base = location.href.split(/\//).splice(0, location.host === 'webedit.com'? 5: 3).join('/')
-            say `${{base}}`
             $('head').append(`<link rel="stylesheet" href="${base}/styles.css">`)
             "use strict";
 

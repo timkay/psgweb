@@ -237,6 +237,9 @@ class Control:
                 self.elt().show()
             else:
                 self.elt().hide()
+        if 'disabled' in kwargs:
+            self.disabled = kwargs['disabled']
+            self.elt().attr('disabled', self.disabled)
 
     def to_tag(self, name, attr = '', style = '', text = None):
         attrs = {}
@@ -444,7 +447,7 @@ class Button(Control):
         super().__init__(**kwargs)
         try:
             # One demo is using (name, image) as a key
-            self._key = self._key[0]
+            self._key, = self._key
         except:
             pass
         self._text = text
@@ -452,7 +455,7 @@ class Button(Control):
         self._key = self._key or str(text)
         self._units = None
     def to_html(self):
-        button = self._key
+        button = self._text
         if self._image_data:
             import base64
             data = self._image_data
@@ -986,6 +989,7 @@ class Window():
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
+        print('control', key, control)
         return control
 
     def __setitem__(self, key, value):
@@ -2187,7 +2191,6 @@ def theme(new_theme=None):
     if new_theme is None:
         return CURRENT_LOOK_AND_FEEL.replace(' ', '')
     CURRENT_LOOK_AND_FEEL = new_theme
-    print(f'{CURRENT_LOOK_AND_FEEL=}')
     key = CURRENT_LOOK_AND_FEEL.replace(' ', '')
     colors = theme_uc.get(key, theme_lc.get(key))
     if colors is None:
