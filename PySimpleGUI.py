@@ -124,8 +124,17 @@ def cprint(*args, **kwargs):
 def cprint_set_output_destination(key, default):
     return default
 
-def execute_py_file(*args, **kwargs):
-    print('execute_py_file', args, kwargs)
+def execute_py_file(url):
+    if not url.startswith('https://'):
+        if url.startswith('DemoPrograms/'):
+            path = 'https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master'
+            url = '/'.join([path, url])
+    parts = js.location.href.split('/')
+    k = 5 if js.location.host == 'webedit.com' else 3
+    prefix = '/'.join(parts[0:k])
+    url = prefix + '/' + url.replace('https://', '').replace('.', '%252E')
+    print('execute_py_file', url)
+    js.location.href = url
 
 def theme_button_color():
     key = theme()
