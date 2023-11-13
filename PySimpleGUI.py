@@ -466,8 +466,8 @@ class Listbox(Control):
             style = f'width: {10 * w}px'
         return self.to_tag('select', '', style, ''.join(options))
     def value(self):
-        if self._kwargs.get('select_mode'):
-            return [self.elt().val()]
+        # if self._kwargs.get('select_mode'):
+        return [self.elt().val()]
         return self.elt().val()
     def change(self, window, id, event):
         window.run_event_loop(self._key)
@@ -560,10 +560,10 @@ class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
         super().__init__(**kwargs)
         self._max_value = max_value
-    def update(self, value):
+    def update(self, current_count=1):
         # self._text = text
         # print(f'updating progress-bar to {value}')
-        jQuery(f'[data-key={self._key}]').attr('value', value)
+        jQuery(f'[data-key="{self._key}"]').attr('value', current_count)
     def to_html(self):
         value = self._kwargs.get('default_value', 0)
         return self.to_tag('progress-bar', f'range="{self._max_value}" value="{value}" style="width: 100%"')
@@ -960,10 +960,7 @@ class Window():
         # self.run_event_loop('__initialize_window__')
 
     def __getitem__(self, key):
-        try:
-            control = self._control_from_key.get(key)
-        except KeyError:
-            print('No control with key', key)
+        control = self._control_from_key.get(key)
         return control
 
     def __setitem__(self, key, value):
@@ -2166,8 +2163,10 @@ def theme(new_theme=None):
     CURRENT_LOOK_AND_FEEL = new_theme
     # print(f'{CURRENT_LOOK_AND_FEEL=}')
     key = CURRENT_LOOK_AND_FEEL.replace(' ', '')
-    # print(theme_uc.get(key, theme_lc.get(key)))
     colors = theme_uc.get(key, theme_lc.get(key))
+    if colors is None:
+        print('No such theme', key, new_theme)
+        return
     # print('\n'.join([f'{color} = {colors[color]}' for color in colors]))
 
     style_template = '''
