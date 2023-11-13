@@ -294,8 +294,12 @@
 
                     Promise.all(promises)
                     .then(() => {
-                        pyodide.runPython(mainpy1)
+                        pyodide.runPythonAsync(`
+                            def exit(code=0):
+                                print(f'Exit {code=}')
+                        `)
                     })
+                    .then(() => pyodide.runPythonAsync(mainpy1))
                 });
             });
             </script>

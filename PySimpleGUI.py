@@ -677,9 +677,21 @@ class Graph(Control):
         self._bl = graph_bottom_left
         self._tr = graph_top_right
         self._ctx = None
+        self._value = None
 
     def to_html(self):
         return self.to_tag('canvas', f'class="pyodideMplTarget" width="{self._w}" height="{self._h}"')
+
+    def value(self):
+        return self._value
+
+    def click(self, window, id, event):
+        if self._key:
+            m = self._transform
+            if m:
+                x, y = event.offsetX, event.offsetY
+                self._value = (x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f)
+                window.run_event_loop(self._key)
 
     @property
     def tk_canvas(self):
@@ -695,6 +707,7 @@ class Graph(Control):
         ctx.scale(1, -1)
         ctx.scale(self._w / (r - l), self._h / (t - b))
         ctx.translate(-l, -b)
+        self._transform = ctx.getTransform().invertSelf()
         return ctx
 
     def itemconfig(self, shape, **kwargs):
@@ -852,7 +865,8 @@ class TabTab(Control):
     def click(self, window, id, event):
         self.select()
         # Wrong! Should emit TabGroup key
-        window.run_event_loop(self._key)
+        if self._key:
+            window.run_event_loop(self._key)
 
 class Tab(Column):
     def __init__(self, text, layout, **kwargs):
@@ -983,8 +997,9 @@ class Window():
         jQuery(self._elt).html('')
 
     def add_control(self, control):
-        self._controls.append(control)
-        self._control_from_key[control._key] = control
+        if control._key is not None:
+            self._controls.append(control)
+            self._control_from_key[control._key] = control
 
     def add_controls(self, list):
         for row in list:
@@ -1028,6 +1043,7 @@ class Window():
     def run_event_loop(self, psg_event = None):
         self._psg_event = psg_event
         self._values = self.values()
+        print(self._psg_event, self._values)
         print(psg_event, self._values.get('-DEMO LIST-', '--'), self._values)
         if self._callback_to_event_loop:
             self._callback_to_event_loop()
@@ -1039,7 +1055,7 @@ class Window():
             clearTimeout(self._timer)
             self._timer = None
         if timeout:
-            timeout = max(timeout, 1000)
+            timeout = max(timeout, 500)
             self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
         return self._psg_event, self._values
 
