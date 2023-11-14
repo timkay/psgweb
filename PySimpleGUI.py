@@ -1,7 +1,8 @@
 # PySimpleGUI Web
 # Copyright 2023 Tim Kay
 
-debug = True
+debug = False
+#debug = True
 
 import js
 from js import jQuery, setTimeout, clearTimeout, console
@@ -2343,7 +2344,7 @@ def theme(new_theme=None):
         return CURRENT_LOOK_AND_FEEL.replace(' ', '')
     CURRENT_LOOK_AND_FEEL = new_theme
     key = CURRENT_LOOK_AND_FEEL.replace(' ', '')
-    colors = theme_uc.get(key, theme_lc.get(key))
+    colors = theme_uc.get(key, theme_lc.get(key.lower()))
     if colors is None:
         print('No such theme', key, new_theme)
         return
