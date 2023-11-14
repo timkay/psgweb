@@ -26,6 +26,7 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/plot_bmh.py
 
 broken = '''
 
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Buttons_Nice_Graphics.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/subplot_demo.py
 https://raw.githubusercontent.com/PySimpleGUI/psgdemos_private/main/psgdemos/demo_programs/Demo_Multiline_Elem_Input_Justification.py?token=GHSAT0AAAAAACFHITCMDQJHXMC7U4LBCRMSZJYWH3Q
 https://github.com/chanon-kr/simple_imagui_app
