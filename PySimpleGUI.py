@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-#debug = True
+debug = True
 
 import js
 from js import jQuery, setTimeout, clearTimeout, console
@@ -134,6 +134,11 @@ def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
     print(f'{f} (pass) {args} {kwargs}')
 
+
+def read_all_windows(timeout=None):
+    return window, window.read(timeout)
+
+
 def user_settings_get_entry(key, default=None):
     if key == '-demos folder-':
         return 'DemoPrograms'
@@ -172,13 +177,13 @@ def popup_get_folder(*args, **kwargs):
 def popup_cancel(*args, **kwargs):
     nop('sg.popup_cancel', *args, **kwargs)
 
-def theme_background_color(color=None):
-    nop('sg.theme_background_color', *args, **kwargs)
+def theme_background_color(color=None, *args, **kwargs):
+    nop('sg.theme_background_color', color, *args, **kwargs)
 
 def theme_text_color(color=None):
     nop('sg.theme_text_color', *args, **kwargs)
 
-def set_options(**kwargs):
+def set_options(*args, **kwargs):
     nop('sg.set_options', *args, **kwargs)
 
 def theme_button_color():
@@ -256,17 +261,19 @@ class Control:
         return self._elt
 
     def update(self, *args, **kwargs):
-        if 'visible' in kwargs:
-            self.visible = kwargs['visible']
-            if self.visible:
+        visible = kwargs.pop('visible', None)
+        if visible is not None:
+            self.visible = visible
+            if visible:
                 self.elt().show()
             else:
                 self.elt().hide()
-        elif 'disabled' in kwargs:
-            self.disabled = kwargs['disabled']
-            self.elt().attr('disabled', self.disabled)
-        else:
-            print('Control::update (pass)')
+        disabled = kwargs.pop('disabled', None)
+        if disabled is not None:
+            self.disabled = disabled
+            self.elt().attr('disabled', disabled)
+        if len(args) or len(kwargs):
+            print('Control::update (pass)', args, kwargs)
 
     def to_tag(self, name, attr = '', style = '', text = None):
         attrs = {}
@@ -433,8 +440,10 @@ T = Text
 class InputText(Control):
     def __init__(self, text=None, **kwargs):
         super().__init__(**kwargs)
-    def update(self, text):
-        self.elt().val(text)
+    def update(self, text=None, *args, **kwargs):
+        if text is not None:
+            self.elt().val(text)
+        super().update(*args, **kwargs)
     def to_html(self):
         return self.to_tag('input', 'type="text" placeholder="input"')
     def value(self):
@@ -524,13 +533,13 @@ class Listbox(Control):
         super().__init__(**kwargs)
         self._values = values
         self._units = 'size'
-    def update(self, values):
-        self._values = values
-        selected = None
-        options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._values]
-        # console.log('options', options)
-        self.elt().html(''.join(options))
-        pass
+    def update(self, values=None, *args, **kwargs):
+        if values is not None:
+            self._values = values
+            selected = None
+            options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._values]
+            self.elt().html(''.join(options))
+        super().update(*args, **kwargs)
     def to_html(self):
         w, h = self._kwargs.get('size', self._kwargs.get('s', (None, None)))
         selected = self._kwargs.get('default_value')
@@ -567,6 +576,8 @@ class Multiline(Control):
         return self.to_tag('textarea', 'placeholder="multiline\ninput"', '', self._text)
     def value(self):
         return self.elt().val()
+
+ML = Multiline
 
 class Output(Multiline):
     def to_html(self):
@@ -607,6 +618,7 @@ class Checkbox(Control):
         return jQuery(f':checked[data-id={self._id}]').length > 0
 
 CB = Checkbox
+CBox = Checkbox
 
 class Radio(Control):
     def __init__(self, text, group_id, checked = False, **kwargs):
@@ -1098,7 +1110,7 @@ class Window():
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
         watermark = [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 7')]]
-        # watermark = []
+        watermark = []
         for row in self._layout + watermark:
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.to_html(), row))

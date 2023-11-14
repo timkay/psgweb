@@ -30,6 +30,9 @@ svg * {
     font-size: large;
     font-weight: bold;
 }
+.title::after {
+    content: '\200b';
+}
 .close {
     position: absolute;
     margin-top: 2px;
