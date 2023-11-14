@@ -143,9 +143,10 @@
                                     if (delta == 0) {
                                         addOutput(adjust(delta2, baseLine))
                                     }
-                                    if (delta || i + 1 == lines.length) {
+                                    const atEnd = i === lines.length - 1
+                                    if (delta || atEnd) {
                                         addOutput(adjust(deltax, 'window.EVENT_LOOP(EVENT_LOOP)'))
-                                        addOutput(loopLine)
+                                        if (!atEnd) addOutput(loopLine)
                                         break
                                     }
                                 }
@@ -238,7 +239,7 @@
             $('#view-source').attr('href', url)
             
             $(document).ready(() => {
-            
+
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
                 .then(([pyodide, psgpy, mainpy]) => {
             
@@ -305,6 +306,10 @@
 
                     if (mainpy.includes('-demos folder-')) {
                         promises.push(loadDemoPrograms())
+                    }
+
+                    if (promises.length) {
+                        say `ready loading ${promises.length} dependencies`
                     }
 
                     Promise.all(promises)
