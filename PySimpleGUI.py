@@ -485,6 +485,9 @@ class Button(Control):
         if self._image_data:
             data = convert_image_data(self._image_data)
             button = f'<img style="pointer-events: none" src="{data}">'
+            if self._text:
+                style = 'position: absolute; display: flex; justify-content: center; left: 0; right: 0'
+                return f'''<div style="position: relative">{self.to_tag('button', '', '', button)}<div style="{style}">{self._text}</div></div>'''
         return self.to_tag('button', '', '', button)
     def update(self, text=None, image_data=None, **kwargs):
         super().update(**kwargs)
