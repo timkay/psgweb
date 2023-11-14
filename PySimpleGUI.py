@@ -129,6 +129,10 @@ MENU_RIGHT_CLICK_EDITME_EXIT = '__editme__'
 SELECT_MODE_EXTENDED = '__EXTENDED__'
 BUTTON_DISABLED_MEANS_IGNORE = '__diabled_ignore__'
 
+def nop(f, *args, **kwargs):
+    # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
+    print(f'{f} (pass) {args} {kwargs}')
+
 def user_settings_get_entry(key, default=None):
     if key == '-demos folder-':
         return 'DemoPrograms'
@@ -154,21 +158,27 @@ def execute_py_file(url):
     print('execute_py_file', url)
     js.location.href = url
 
+def popup(*args, **kwargs):
+    nop('sg.popup', *args, **kwargs)
+
 def popup_animated(*args, **kwargs):
+    nop('sg.animated', *args, **kwargs)
     return False
 
 def popup_get_folder(*args, **kwargs):
-    print('sg.popup_get_folder (pass)')
+    nop('sg.popup_get_folder', *args, **kwargs)
 
 def popup_cancel(*args, **kwargs):
-    print('sg.popup_cancel (pass)')
+    nop('sg.popup_cancel', *args, **kwargs)
 
 def theme_background_color(color=None):
-    print('sg.theme_background_color (pass)')
+    nop('sg.theme_background_color', *args, **kwargs)
+
 def theme_text_color(color=None):
-    print('sg.theme_text_color (pass)')
+    nop('sg.theme_text_color', *args, **kwargs)
+
 def set_options(**kwargs):
-    print('sg.set_options (pass)')
+    nop('sg.set_options', *args, **kwargs)
 
 def theme_button_color():
     key = theme()
@@ -686,8 +696,8 @@ class GraphShape:
         self._args = args
         self._kwargs = kwargs
 
-        self._fill = kwargs.get('fill_color', kwargs.get('color', 'transparent'))
-        self._stroke = kwargs.get('line_color', kwargs.get('arc_color', kwargs.get('color', 'transparent')))
+        self._fill = kwargs.get('fill_color', kwargs.get('color', 'white'))
+        self._stroke = kwargs.get('line_color', kwargs.get('arc_color', kwargs.get('color', 'white')))
         self._width = kwargs.get('line_width', kwargs.get('width', 1))
         self._font = kwargs.get('font', 'Courier 10')
         self._location = kwargs.get('location', None)
