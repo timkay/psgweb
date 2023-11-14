@@ -262,7 +262,7 @@ class Control:
         if not text or f'data-id="{self._id}"' not in text:
         # if not text or 'data-id' not in text:
             attrs['data-id'] = self._id
-            if self._key:
+            if self._key is not None:
                 attrs['data-key'] = self._key
 
         styles = []
@@ -420,7 +420,7 @@ class Text(Control):
 T = Text
 
 class InputText(Control):
-    def __init__(self, **kwargs):
+    def __init__(self, text=None, **kwargs):
         super().__init__(**kwargs)
     def update(self, text):
         self.elt().val(text)
@@ -429,6 +429,7 @@ class InputText(Control):
     def value(self):
         return self.elt().val()
 
+I = InputText
 Input = InputText
 
 class Number(Control):
@@ -641,7 +642,7 @@ class Image(Control):
     update = update_animation
 
     def click(self, window, id, event):
-        if self._key:
+        if self._key is not None:
             x, y = event.offsetX, event.offsetY
             window.run_event_loop(self._key)
 Im = Image
@@ -742,7 +743,7 @@ class Graph(Control):
         return self._value
 
     def click(self, window, id, event):
-        if self._key:
+        if self._key is not None:
             m = self._transform
             if m:
                 x, y = event.offsetX, event.offsetY
@@ -923,7 +924,7 @@ class TabTab(Control):
     def click(self, window, id, event):
         self.select()
         # Wrong! Should emit TabGroup key
-        if self._key:
+        if self._key is not None:
             window.run_event_loop(self._key)
 
 class Tab(Column):
@@ -1075,7 +1076,7 @@ class Window():
                 for key, value in results:
                     if value is not None:
                         index += 1
-                        values[key or index] = value
+                        values[key if key is not None else index] = value
         return values
 
     def to_html(self, html = ''):
