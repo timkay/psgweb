@@ -146,7 +146,7 @@
                                     const atEnd = i === lines.length - 1
                                     if (delta || atEnd) {
                                         addOutput(adjust(deltax, 'window.EVENT_LOOP(EVENT_LOOP)'))
-                                        if (!atEnd) addOutput(loopLine)
+                                        if (!atEnd) addOutput(baseLine)
                                         break
                                     }
                                 }
@@ -278,17 +278,22 @@
                             // editor.session.setMode("ace/mode/python")
                         }
                     })
-            
+
+                    const packages = []
                     const promises = []
                     const config = [`
                             def exit(code=0):
                                 print(f'Exit {code=}')
                     `]
 
+                    function load(pkg, init) {
+                        packages.push(pkg)
+                        promises.push(pyodide.loadPackage(pkg))
+                        config.push(init)
+                    }
+
                     if (mainpy.includes(' matplotlib') || mainpy.includes(' PIL')) {
-                        say `loading matplotlib`
-                        promises.push(pyodide.loadPackage('matplotlib'))
-                        config.push(`
+                        load('matplotlib', `
                             import PySimpleGUI as sg
                             import matplotlib
                             matplotlib.use = lambda *args: None
@@ -296,8 +301,7 @@
                     }
 
                     if (mainpy.includes(' PIL')) {
-                        promises.push(pyodide.loadPackage('pillow'))
-                        config.push(`
+                        load('pillow', `
                             import PySimpleGUI as sg
                             import matplotlib
                             matplotlib.use = lambda *args: None
@@ -309,7 +313,7 @@
                     }
 
                     if (promises.length) {
-                        say `ready loading ${promises.length} dependencies`
+                        say `Loading ${packages.join(', ')}`
                     }
 
                     Promise.all(promises)
