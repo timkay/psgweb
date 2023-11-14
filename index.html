@@ -129,7 +129,7 @@
                             if (delta > 0) {
                                 addOutput(adjust(delta2, loopLine))
                             } 
-                            if (delta <= 0 || i + 1 == lines.length) {
+                            if (delta <= 0 || i + 1 === lines.length) {
                                 const deltax = deltaTo(whileTrueLine, 'x')
                                 addOutput(adjust(deltax + 8, 'return'))
             
@@ -145,6 +145,7 @@
                                     }
                                     if (delta || i + 1 == lines.length) {
                                         addOutput(adjust(deltax, 'window.EVENT_LOOP(EVENT_LOOP)'))
+                                        addOutput(loopLine)
                                         break
                                     }
                                 }
