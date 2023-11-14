@@ -155,11 +155,16 @@
                     }
             
                     addOutput(whileTrueLine)
-                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=/)
+                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=\s*(?:([a-z_][a-z_0-9]*)\s*=)?/)
                     if (match) {
-                        if (match[1].length && !globals.has(match[2])) {
-                            nonlocals.add(match[2])
-                            nonlocalsIndent = match[1].length
+                        if (match[1].length) {
+                            if (!globals.has(match[2])) {
+                                nonlocals.add(match[2])
+                                nonlocalsIndent = match[1].length
+                            }
+                            if (match[3] && !globals.has(match[3])) {
+                                nonlocals.add(match[3])
+                            }
                         } else {
                             globals.add(match[2])
                         }
