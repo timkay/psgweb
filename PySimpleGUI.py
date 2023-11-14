@@ -986,7 +986,7 @@ class Menu(Control):
 class Window():
     __recent_closed_callback_to_event_loop = None
 
-    def __init__(self, name, layout, **kwargs):
+    def __init__(self, name, layout=[], **kwargs):
         self._name = name
         self._layout = layout
         self._timer = None
@@ -1086,7 +1086,9 @@ class Window():
         html += ''
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
-        for row in self._layout + [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 10')]]:
+        watermark = [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 7')]]
+        # watermark = []
+        for row in self._layout + watermark:
             html += '<div class="row">'
             html += ''.join(map(lambda control: control.to_html(), row))
             html += '</div>'
@@ -2339,13 +2341,13 @@ def theme(new_theme=None):
 
     style_template = '''
         <style>
-            button {
-                background: var(BUTTON[1]);
-                color: var(BUTTON[0]);
-            }
             button:hover {
                 background: var(BUTTON[0]);
                 color: var(BUTTON[1]);
+            }
+            button, button[disabled]:hover {
+                background: var(BUTTON[1]);
+                color: var(BUTTON[0]);
             }
             input, select, textarea {
                 background: var(INPUT);
