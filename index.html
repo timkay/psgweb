@@ -185,8 +185,13 @@
                     } catch (e) {
                     }
                     for (const item of list) {
-                        // console.log(item.path)
-                        // say `${item.path}`
+                        const lcpath = item.path.toLowerCase()
+                        if (lcpath.includes('_desktop_')) continue
+                        if (lcpath.includes('_save_')) continue
+                        if (lcpath.includes('_system_tray_')) continue
+                        if (lcpath.includes('_user_settings_')) continue
+                        if (lcpath.includes('_psutil_')) continue
+                        if (lcpath.includes('_multithreaded_')) continue
                         pyodide.FS.writeFile(item.path, "print('Hello, World!')", {encoding: "utf8"})
                     }
                 })

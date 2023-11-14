@@ -2,7 +2,10 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-debug = True
+#debug = True
+
+freeze = False
+#freeze = True
 
 import js
 from js import jQuery, setTimeout, clearTimeout, console
@@ -839,7 +842,7 @@ class Graph(Control):
                 data = str(data, encoding='utf8')
                 shape._cache = image = js.document.createElement('img')
                 image.src = f'data:image/jpeg;base64,{data}'
-                image.addEventListener('load', pyodide.ffi.create_once_callable(lambda event: shape.render()), {'once': True})
+                image.addEventListener('load', pyodide.ffi.create_once_callable(lambda event: shape.render()), {'once': True}) #'
                 return
             image = shape._cache
             ctx = shape._ctx
@@ -1131,12 +1134,11 @@ class Window():
         Control.render_controls(self)
 
     def read(self, timeout=None):
-        timeout = None
+        if freeze: timeout = None
         if self._timer:
             clearTimeout(self._timer)
             self._timer = None
-        if timeout:
-            timeout = max(timeout, 500)
+        if timeout is not None:
             self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
         if debug: print(self._psg_event, self._values)
         return self._psg_event, self._values
