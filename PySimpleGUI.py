@@ -230,16 +230,17 @@ class Control:
         return self._elt
 
     def update(self, *args, **kwargs):
-        print('in base update')
         if 'visible' in kwargs:
             self.visible = kwargs['visible']
             if self.visible:
                 self.elt().show()
             else:
                 self.elt().hide()
-        if 'disabled' in kwargs:
+        elif 'disabled' in kwargs:
             self.disabled = kwargs['disabled']
             self.elt().attr('disabled', self.disabled)
+        else:
+            print('Control::update (pass)')
 
     def to_tag(self, name, attr = '', style = '', text = None):
         attrs = {}
@@ -753,6 +754,8 @@ class Graph(Control):
         shape = GraphShape(self.get_ctx(), renderer, *args, **kwargs)
         self._shapes.append(shape)
         return shape
+    def erase(self):
+        self._shapes.clear()
     def render(self):
         self.get_ctx().clearRect(0, 0, self._w, self._h)
         for shape in self._shapes:
@@ -989,7 +992,6 @@ class Window():
 
     def __getitem__(self, key):
         control = self._control_from_key.get(key)
-        print('control', key, control)
         return control
 
     def __setitem__(self, key, value):
@@ -1081,7 +1083,7 @@ class Window():
         if timeout:
             timeout = max(timeout, 500)
             self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
-        print(self._psg_event, self._values)
+        # print(self._psg_event, self._values)
         return self._psg_event, self._values
 
 # See https://www.plus2net.com/python/tkinter-colors.php
