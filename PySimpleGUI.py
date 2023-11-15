@@ -137,7 +137,6 @@ def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
     print(f'{f} (pass) {args} {kwargs}')
 
-
 def read_all_windows(timeout=None):
     return window, window.read(timeout)
 
@@ -215,6 +214,16 @@ def popup_non_blocking(*args, title=None):
 </div>
     ''')
 
+
+        
+def layout_to_html(layout, html=''):
+    for row in layout:
+        html += '<div class="row">'
+        html += ''.join(map(lambda control: control.to_html(), row))
+        html += '</div>'
+    return html
+
+
 class Control:
 
     __controls = []
@@ -231,6 +240,9 @@ class Control:
         if debug >= 2: print('metadata', self.metadata, kwargs)
         self._units = 'em'
         self.visible = True
+
+    def contents_changed(self):
+        pass
 
     @classmethod
     def render_controls(cls, window):
@@ -900,13 +912,8 @@ class Column(Control):
         self._units = 'size'
     def to_html(self, html = ''):
         selected = 'selected' if self._selected else ''
-        # html += f'<div class="column {selected}">'
-        for row in self._layout:
-            html += '<div class="row">'
-            html += ''.join(map(lambda control: control.to_html(), row))
-            html += '</div>' #row
-        c = self.to_tag('div', f'class="column {selected}"', '', html)
-        return c
+        html += layout_to_html(self._layout)
+        return self.to_tag('div', f'class="column {selected}"', '', html)
     def values(self):
         values = []
         # for row in self._layout:
@@ -921,7 +928,7 @@ class Frame(Column):
         super().__init__(layout, **kwargs)
         self._text = text
     def to_html(self, html = ''):
-        return self.to_tag('fieldset', '', '', self.to_tag('legend', '', '', self._text) + super().to_html())
+        return self.to_tag('fieldset', '', '', f'<legend>{self._text}</legend>' + super().to_html())
 
 def select_one_tab(elt):
     elt.siblings().removeClass('selected')
@@ -1053,6 +1060,17 @@ class Window():
     def __setitem__(self, key, value):
         self._control_from_key.get(key).update(value)
 
+    def extend_layout(self, control, layout):
+        html = layout_to_html(layout)
+        if self == control:
+            jQuery('.body').append(html)
+        else:
+            control.elt().append(html)
+        self.add_controls(layout)
+        pass
+    def visibility_changed(self):
+        pass
+
     @property
     def size(*args, **kwargs):
         print('size (pass)')
@@ -1085,8 +1103,8 @@ class Window():
             self._controls.append(control)
             self._control_from_key[control._key] = control
 
-    def add_controls(self, list):
-        for row in list:
+    def add_controls(self, layout):
+        for row in layout:
             for control in row:
                 if hasattr(control, '_layout'):
                     self.add_controls(control._layout)
@@ -1107,19 +1125,16 @@ class Window():
                         values[key if key is not None else index] = value
         return values
 
-    def to_html(self, html = ''):
+    def to_html(self, html=''):
         html += '<div class="window">'
         html += ''
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
-        watermark = [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 7')]]
-        watermark = []
-        for row in self._layout + watermark:
-            html += '<div class="row">'
-            html += ''.join(map(lambda control: control.to_html(), row))
-            html += '</div>'
-        html += '</div>' #body
-        html += '</div>' #window
+        # watermark = [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 7')]]
+        # watermark = []
+        html += layout_to_html(self._layout)
+        html += '</div>' # .body
+        html += '</div>' # .window
         return html
 
     def EVENT_LOOP(self, callback):
