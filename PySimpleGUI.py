@@ -7,6 +7,9 @@ debug = False
 freeze = False
 #freeze = True
 
+initial = True
+#initial = False
+
 import js
 from js import jQuery, setTimeout, clearTimeout, console
 import pyodide.ffi
@@ -100,10 +103,13 @@ try:
 
             def get_tk_widget(self):
                 return Tk()
+        FigureCanvasAgg = matplotlib.backends.backend_agg.FigureCanvasAgg
 
     sys.modules['matplotlib.backends.backend_tkagg'] = backend_tkagg('backend_tkagg')
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-except:
+    from matplotlib.backends.backend_tkagg import FigureCanvasAgg
+except Exception as e:
+    # print('Something failed', e)
     pass
 
 class win32clipboard_module(types.ModuleType):
@@ -235,9 +241,14 @@ class Control():
         self._text = ''
         self._selected = False
         self._key = kwargs.get('key', kwargs.get('k', None))
+        if self._key is not None:
+            self._key = str(self._key)
         try:
-            # One demo is using (name, image) as a key
-            self._key = self._key[0]
+            if not isinstance(self._key, str):
+                # One demo is using (name, image) as a key
+                # Happens when the app is storing data in the key, which is bad
+                # practice.
+                self._key = self._key[0]
         except:
             pass
         self._kwargs = kwargs
@@ -297,7 +308,7 @@ class Control():
 
     def to_tag(self, name, attr = '', style = '', text = None):
         attrs = {}
-        if not text or f'data-id="{self._id}"' not in text:
+        if text is None or f'data-id="{self._id}"' not in str(text):
         # if not text or 'data-id' not in text:
             attrs['data-id'] = self._id
             if self._key is not None:
@@ -395,7 +406,7 @@ class Control():
     # By default, a control has only one (key, value), and we know what the key
     # is. Get the value from the control itself. The Column control overloads
     # values() to recurse.
-    def values(self):
+    def subvalues(self):
         return [(self._key, self.value())]
 
 class Body(Control):
@@ -547,6 +558,7 @@ class Listbox(Control):
     def __init__(self, values=[], **kwargs):
         super().__init__(**kwargs)
         self._values = values
+        self._select_mode = kwargs.pop('select_mode', None)
         self._units = 'size'
     def update(self, values=None, *args, **kwargs):
         if values is not None:
@@ -564,10 +576,18 @@ class Listbox(Control):
         style = ''
         if w:
             style = f'width: {10 * w}px'
-        return self.to_tag('select', '', style, ''.join(options))
+        multiple = ''
+        if self._select_mode == SELECT_MODE_EXTENDED:
+            # multiple = 'multiple'
+            pass
+        return self.to_tag('select', f'{multiple}', style, ''.join(options))
     def value(self):
-        # if self._kwargs.get('select_mode'):
-        return [self.elt().val()]
+        values = self.elt().val()
+        # values = list(values)
+        # return values
+        # if isinstance(values, list):
+        #     return values
+        return [values]
         return self.elt().val()
     def change(self, window, id, event):
         window.run_event_loop(self._key)
@@ -644,6 +664,8 @@ class Radio(Control):
         return f'<label class="nowrap"><input type="radio" name="{self._group_id}" data-id="{self._id}"> {self._text}</label>'
     def value(self):
         return jQuery(f':checked[data-id={self._id}]').length > 0
+    def change(self, *args, **kwargs):
+        nop('Radio::change', *args, **kwargs)
 
 class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
@@ -664,22 +686,26 @@ class HSep(Control):
         return f'<hr style="width: 100%; height: 0" />'
 
 class Image(Control):
-    def __init__(self, data, **kwargs):
+    def __init__(self, data=None, **kwargs):
         super().__init__(**kwargs)
         self._url = None
         self._data = None
         if isinstance(data, str):
             self._url = data
         else:
-            self._data = str(data, encoding='utf8')
+            try:
+                self._data = str(data, encoding='utf8')
+            except:
+                pass
     def to_html(self):
         if self._url:
             return self.to_tag('img', f'src="{self._url}"')
         return self.to_tag('img', f'src="data:image/jpeg;base64,{self._data}"')
 
     def update_animation(self, data=None, gif=None, *args, **kwargs):
-        self._data = str(data or gif, encoding='utf8')
-        self.elt().attr('src', f'data:image/jpeg;base64,{self._data}')
+        if data or gif:
+            data = convert_image_data(data or gif)
+            self.elt().attr('src', data)
     update = update_animation
 
     def click(self, window, id, event):
@@ -705,6 +731,8 @@ ButtonMenu = TBD
 Table = TBD
 Tree = TBD
 VSep = TBD
+VSeperator = VSep
+VSeparator = VSep
 Frame = TBD
 Pane = TBD
 VPush = TBD
@@ -914,7 +942,7 @@ class Column(Control):
         selected = 'selected' if self._selected else ''
         html += layout_to_html(self._layout)
         return self.to_tag('div', f'class="column {selected}"', '', html)
-    def values(self):
+    def subvalues(self):
         values = []
         # for row in self._layout:
         #     for control in row:
@@ -1054,11 +1082,12 @@ class Window():
         self.listen()
 
     def __getitem__(self, key):
-        control = self._control_from_key.get(key)
+        key = str(key)
+        control = self._control_from_key.get(str(key))
         return control
 
     def __setitem__(self, key, value):
-        self._control_from_key.get(key).update(value)
+        self._control_from_key.get(str(key)).update(value)
 
     def extend_layout(self, control, layout):
         html = layout_to_html(layout)
@@ -1113,11 +1142,11 @@ class Window():
                     self.add_control(control._grip)
         self.add_control(Body())
 
-    def values(self):
+    def subvalues(self):
         index = 0
         values = {}
         for control in self._controls:
-            results = control.values()
+            results = control.subvalues()
             if results:
                 for key, value in results:
                     if value is not None:
@@ -1139,11 +1168,11 @@ class Window():
 
     def EVENT_LOOP(self, callback):
         self._callback_to_event_loop = callback
-        if True: self.run_event_loop('__initialize__')
+        if initial: self.run_event_loop('__initialize__')
 
     def run_event_loop(self, psg_event = None):
         self._psg_event = psg_event
-        self._values = self.values()
+        self._values = self.subvalues()
         if self._callback_to_event_loop:
             self._callback_to_event_loop()
         Control.render_controls(self)
