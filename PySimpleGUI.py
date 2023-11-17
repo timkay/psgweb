@@ -141,10 +141,13 @@ BUTTON_DISABLED_MEANS_IGNORE = '__diabled_ignore__'
 
 def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
-    print(f'{f} (pass) {args} {kwargs}')
+    if debug > 5: print(f'{f} (pass) {args} {kwargs}')
 
 def read_all_windows(timeout=None):
-    return window, window.read(timeout)
+    # for now, support only one window
+    window = Window.get_window()
+    print(window, *window.read(timeout))
+    return window, *window.read(timeout)
 
 
 def user_settings_get_entry(key, default=None):
@@ -186,10 +189,13 @@ def popup_cancel(*args, **kwargs):
     nop('sg.popup_cancel', *args, **kwargs)
 
 def theme_background_color(color=None, *args, **kwargs):
-    nop('sg.theme_background_color', color, *args, **kwargs)
+    return global_theme_colors['BACKGROUND']
 
-def theme_text_color(color=None):
+def theme_text_color(color=None, *args, **kwargs):
     nop('sg.theme_text_color', *args, **kwargs)
+
+def theme_input_background_color(*args, **kwargs):
+    nop('sg.theme_input_background_color', *args, **kwargs)
 
 def set_options(*args, **kwargs):
     nop('sg.set_options', *args, **kwargs)
@@ -237,22 +243,24 @@ class Control():
     def __init__(self, **kwargs):
         self.__controls.append(self)
         self._id = len(self.__controls)
+        self._window = None
         self._elt = None
         self._text = ''
         self._selected = False
-        self._key = kwargs.get('key', kwargs.get('k', None))
-        if self._key is not None:
-            self._key = str(self._key)
+        self._key = kwargs.pop('key', kwargs.pop('k', None))
         try:
             if not isinstance(self._key, str):
                 # One demo is using (name, image) as a key
                 # Happens when the app is storing data in the key, which is bad
                 # practice.
-                self._key = self._key[0]
+                if len(str(self._key)) > 20:
+                    self._key = self._key[0]
         except:
             pass
+        if self._key is not None:
+            self._key = str(self._key)
         self._kwargs = kwargs
-        self.metadata = kwargs.get('metadata')
+        self.metadata = kwargs.pop('metadata', None)
         if debug >= 2: print('metadata', self.metadata, kwargs)
         self._units = 'em'
         self.visible = True
@@ -283,11 +291,14 @@ class Control():
             return
         getattr(cls.__controls[id - 1], event.type)(window, id, event)
 
+    @classmethod
+    def get_control(cls, id):
+        return cls.__controls[id]
+
     def render(self):
         pass
-
     def elt(self):
-        if not self._elt:
+        if self._elt is None:
             self._elt = jQuery(f'[data-id={self._id}]')
         return self._elt
 
@@ -304,7 +315,23 @@ class Control():
             self.disabled = disabled
             self.elt().attr('disabled', disabled)
         if len(args) or len(kwargs):
-            print('Control::update (pass)', args, kwargs)
+            nop('Control::update', *args, **kwargs)
+
+        justification = kwargs.pop('justification', None)
+        if justification is not None:
+            j = 'left'
+            if justification.startswith('c'): j = 'center'
+            if justification.startswith('r'): j = 'right'
+            # self.elt().removeClass('left center right')
+            # self.elt().addClass(j)
+
+        background_color = kwargs.pop('background_color', None)
+        if background_color is not None:
+            self.elt().style.background = background_color
+
+    def apply(self):
+        print(self._id, self._key, self._kwargs)
+        self.update(self._kwargs)
 
     def to_tag(self, name, attr = '', style = '', text = None):
         attrs = {}
@@ -316,25 +343,25 @@ class Control():
 
         styles = []
         # styles = ['flex-grow: 1']
-        if self._kwargs.get('expand_x'):
+        if self._kwargs.pop('expand_x', None):
             styles.append('flex-grow: 1')
 
-        visible = self._kwargs.get('visible')
+        visible = self._kwargs.pop('visible', None)
         if visible is not None:
             styles.append(f'display: none')
-        background_color = self._kwargs.get('background_color')
-        if background_color:
+        background_color = self._kwargs.pop('background_color', None)
+        if background_color is not None:
             background_color = hex_color_from_name.get(background_color, background_color)
             styles.append(f'background: {background_color}')
-        text_color = self._kwargs.get('text_color')
-        if text_color:
+        text_color = self._kwargs.pop('text_color', None)
+        if text_color is not None:
             text_color = hex_color_from_name.get(text_color, text_color)
             styles.append(f'color: {text_color}')
 
         # See https://stackoverflow.com/a/21015393/24558
         font_size = 8
-        font = self._kwargs.get('font')
-        if font:
+        font = self._kwargs.pop('font', None)
+        if font is not None:
             if isinstance(font, str):
                 font = font.split(' ')
             family, font_size = font
@@ -343,7 +370,7 @@ class Control():
             if family != '_':
                 styles.append(f'font-family: {family}')
 
-        size = self._kwargs.get('size', self._kwargs.get('s'))
+        size = self._kwargs.pop('size', self._kwargs.pop('s', None))
         if size:
             try:
                 w, h = size
@@ -385,6 +412,9 @@ class Control():
     def click(self, window, id, event):
         return
         print('ignored click event')
+    def focusin(self, window, id, event):
+        # js.console.log('focusin', event)
+        pass
     def change(self, window, id, event):
         if self._kwargs.get('enable_events'):
             print('change', self._key)
@@ -400,6 +430,12 @@ class Control():
     def mousewheel(self, window, id, event):
         if window._return_keyboard_events:
             print('ignored mousewheel event')
+    def mousemove(self, window, id, event):
+        action = window._bindings.get('<motion>')
+        if action is not None:
+            window.user_bind_event.x = event.offsetX
+            window.user_bind_event.y = event.offsetY
+            window.run_event_loop(action)
     def timeout(self, window, id, event):
         pass
 
@@ -426,10 +462,6 @@ class Body(Control):
             window.run_event_loop('wheel')
     def timeout(self, window, id, event):
         window.run_event_loop('__timeout__')
-    # def value(self):
-    #     return 42
-
-
 
 class Text(Control):
     def __init__(self, text = '', **kwargs):
@@ -444,11 +476,11 @@ class Text(Control):
         c = []
         c.append('text')
         c.append('nowrap')
-        justification = self._kwargs.get('justification', 'left')
-        if justification.startswith('c'):
-            c.append('center')
-        if justification.startswith('r'):
-            c.append('right')
+        # justification = self._kwargs.get('justification', 'left')
+        # if justification.startswith('c'):
+        #     c.append('center')
+        # if justification.startswith('r'):
+        #     c.append('right')
 
         c = ' '.join(c)
 
@@ -476,11 +508,17 @@ class InputText(Control):
             self.elt().val(text)
         super().update(*args, **kwargs)
     def to_html(self):
-        return self.to_tag('input', 'type="text" placeholder="input"')
+        return self.to_tag('input', 'type="text" placeholder=""')
     def value(self):
         return self.elt().val()
+    def get(self):
+        return self.elt().val()
+    def focusin(self, *args, **kwargs):
+        nop('InputText::focusin', *args, **kwargs)
+        pass
 
 I = InputText
+In = InputText
 Input = InputText
 
 class Number(Control):
@@ -541,6 +579,9 @@ class Button(Control):
             self.elt().text(text)
         if image_data:
             self.elt().find('img').attr('src', convert_image_data(image_data))
+    def focusin(self, window, id, event):
+        id = jQuery(event.relatedTarget).data('id')
+        control = self.get_control(id)
     def click(self, window, id, event):
         window.run_event_loop(self._key)
 
@@ -568,19 +609,19 @@ class Listbox(Control):
             self.elt().html(''.join(options))
         super().update(*args, **kwargs)
     def to_html(self):
-        w, h = self._kwargs.get('size', self._kwargs.get('s', (None, None)))
-        selected = self._kwargs.get('default_value')
-        if selected:
+        selected = self._kwargs.pop('default_value', None)
+        if selected is not None:
             selected = selected.replace(' ', '')
         options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._values]
-        style = ''
-        if w:
-            style = f'width: {10 * w}px'
+        # w, h = self._kwargs.get('size', self._kwargs.get('s', (None, None)))
+        # style = ''
+        # if w:
+        #     style = f'width: {10 * w}px'
         multiple = ''
         if self._select_mode == SELECT_MODE_EXTENDED:
             # multiple = 'multiple'
             pass
-        return self.to_tag('select', f'{multiple}', style, ''.join(options))
+        return self.to_tag('select', f'{multiple}', '', ''.join(options))
     def value(self):
         values = self.elt().val()
         # values = list(values)
@@ -594,7 +635,7 @@ class Listbox(Control):
 
 class Combo(Listbox):
     def __init__(self, values, selected=None, **kwargs):
-        size = kwargs.get('size', kwargs.get('s'))
+        size = kwargs.pop('size', kwargs.pop('s', None))
         if size:
             # del kwargs['s']
             w, h = size
@@ -702,47 +743,96 @@ class Image(Control):
             return self.to_tag('img', f'src="{self._url}"')
         return self.to_tag('img', f'src="data:image/jpeg;base64,{self._data}"')
 
-    def update_animation(self, data=None, gif=None, *args, **kwargs):
+    def update(self, data=None, gif=None, *args, **kwargs):
         if data or gif:
             data = convert_image_data(data or gif)
             self.elt().attr('src', data)
-    update = update_animation
+    def update_animation(self, *args, **kwargs):
+        pass
 
     def click(self, window, id, event):
         if self._key is not None:
             x, y = event.offsetX, event.offsetY
             window.run_event_loop(self._key)
+    def mousemove(self, window, id, event):
+        print('image', event.offsetX, event.offsetY)
+    
 Im = Image
 
-class TreeData(Control):
-    # TBD
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-    def Insert(*args, **kwargs):
-        pass
-
-class TBD(Control):
-    # TBD
+class Spin(Control):
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
 
-Spin = TBD
-ButtonMenu = TBD
-Table = TBD
-Tree = TBD
-VSep = TBD
+class ButtonMenu(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class Table(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class TreeData(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        nop('TreeData', *args, **kwargs)
+    def Insert(*args, **kwargs):
+        nop('TreeData::Insert', *args, **kwargs)
+
+class Tree(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class VSep(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
 VSeperator = VSep
 VSeparator = VSep
-Frame = TBD
-Pane = TBD
-VPush = TBD
-Sizer = TBD
-StatusBar = TBD
-Sizegrip = TBD
-FolderBrowse = TBD
-FileBrowse = TBD
-In = TBD
-MenubarCustom = TBD
+
+class Pane(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class VPush(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class Sizer(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class StatusBar(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class Sizegrip(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class FolderBrowse(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class FileBrowse(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
+
+class MenubarCustom(Control):
+    def __init__(self, *args, **kwargs):
+        super().__init__(**kwargs)
+        nop(self.__class__.__name__, *args, **kwargs)
 
 class GraphShape:
     def __init__(self, ctx, renderer, *args, **kwargs):
@@ -1044,10 +1134,21 @@ class Menu(Control):
     def __init__(self, list, **kwargs):
         super().__init__(**kwargs)
 
+class UserBindEvent:
+    def __init__(self):
+        self.x = None
+        self.y = None
+
 class Window():
     __recent_closed_callback_to_event_loop = None
+    __windows = []
+
+    @classmethod
+    def get_window(cls):
+        return cls.__windows[0]
 
     def __init__(self, name, layout=[], **kwargs):
+        self.__windows.append(self)
         self._name = name
         self._layout = layout
         self._timer = None
@@ -1057,8 +1158,11 @@ class Window():
         self._callback_to_event_loop = self.__class__.__recent_closed_callback_to_event_loop
         self._controls = []
         self._control_from_key = {}
+        self._bindings = {}
         self._html = self.to_html()
         self._elt = jQuery('#root').html(self._html)
+
+        self.user_bind_event = UserBindEvent()
 
         # FireFox doesn't support :has, so...
         # align columns to top but everything else to middle
@@ -1089,6 +1193,17 @@ class Window():
     def __setitem__(self, key, value):
         self._control_from_key.get(str(key)).update(value)
 
+    def bind(self, key, action):
+        self._bindings[key.lower()] = action
+    def mouse_location(self, *args, **kwargs):
+        nop('Window::mouse_location', *args, **kwargs)
+        return 10, 10
+
+    def find_element_with_focus(self):
+        # control = self._control_from_key[key]
+        # print('focus', control)
+        # return control
+        return None
     def extend_layout(self, control, layout):
         html = layout_to_html(layout)
         if self == control:
@@ -1111,7 +1226,7 @@ class Window():
 
     def listen(self):
         self._callback_event_to_py_proxy = pyodide.ffi.create_proxy(lambda event=None: self.callback_event_to_py(event))
-        jQuery('body').on('click change input keyup mousewheel load', self._callback_event_to_py_proxy)
+        jQuery('body').on('click change input keyup mousewheel mousemove load focusin', self._callback_event_to_py_proxy)
 
     def close(self):
         if self._timer:
@@ -1121,7 +1236,7 @@ class Window():
             return
         self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
         if self._callback_event_to_py_proxy:
-            jQuery('body').off('click change input keyup mousewheel', self._callback_event_to_py_proxy)
+            jQuery('body').off('click change input keyup mousewheel mousemove load focusin', self._callback_event_to_py_proxy)
             if callable(self._callback_event_to_py_proxy):
                 self._callback_event_to_py_proxy.destroy()
         self._callback_event_to_py_proxy = None
@@ -1131,10 +1246,12 @@ class Window():
         if control._key is not None:
             self._controls.append(control)
             self._control_from_key[control._key] = control
+            control._window = self
 
     def add_controls(self, layout):
         for row in layout:
             for control in row:
+                # control.apply()
                 if hasattr(control, '_layout'):
                     self.add_controls(control._layout)
                 self.add_control(control)
@@ -1145,6 +1262,9 @@ class Window():
     def subvalues(self):
         index = 0
         values = {}
+        # motion = self._bindings.get('<motion>')
+        # if motion is not None:
+        #     values['Motion'] = (self.user_bind_event.x, self.user_bind_event.y)
         for control in self._controls:
             results = control.subvalues()
             if results:
@@ -1184,7 +1304,7 @@ class Window():
             self._timer = None
         if timeout is not None:
             self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
-        if debug: print(self._psg_event, self._values)
+        if debug: print('window::read', self._psg_event, self._values)
         return self._psg_event, self._values
 
 # See https://www.plus2net.com/python/tkinter-colors.php
@@ -2400,12 +2520,13 @@ def theme_list():
     return sorted(list(theme_uc.keys()))
 
 def theme(new_theme=None):
+    global global_theme_colors
     global CURRENT_LOOK_AND_FEEL
     if new_theme is None:
         return CURRENT_LOOK_AND_FEEL.replace(' ', '')
     CURRENT_LOOK_AND_FEEL = new_theme
     key = CURRENT_LOOK_AND_FEEL.replace(' ', '')
-    colors = theme_uc.get(key, theme_lc.get(key.lower()))
+    global_theme_colors = colors = theme_uc.get(key, theme_lc.get(key.lower()))
     if colors is None:
         print('No such theme', key, new_theme)
         return

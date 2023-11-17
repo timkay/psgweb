@@ -3,6 +3,8 @@ from re import sub
 from js import location
 
 works = '''
+
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Demo_Programs_Browser.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_elements.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_All_Elements_Simple.py
 https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py
@@ -26,13 +28,14 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/plot_bmh.py
 
 broken = '''
 
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/motion.py
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Sudoku.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Buttons_Nice_Graphics.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/subplot_demo.py
 https://raw.githubusercontent.com/PySimpleGUI/psgdemos_private/main/psgdemos/demo_programs/Demo_Multiline_Elem_Input_Justification.py?token=GHSAT0AAAAAACFHITCMDQJHXMC7U4LBCRMSZJYWH3Q
 https://github.com/chanon-kr/simple_imagui_app
 https://github.com/chanon-kr/simple_imagui_app/blob/main/README.md
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Drag_Rectangle.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Demo_Programs_Browser.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/test.py
 '''
 
@@ -52,12 +55,11 @@ for urls in [works, broken]:
 layout = [
     [sg.Text('Enter the URL of a PySimpleGUI application:')],
     [sg.Text('(The URL should take you to the raw code.)')],
-    [sg.Input(k='-URL-', enable_events=True, size=(50, 1))],
+    [sg.Input(k='-URL-', enable_events=True, size=(50, 1)), sg.Button('Go')],
     [sg.Text('OR', justification='c')],
     [sg.Text('Choose a working application:')],
     [sg.Listbox(works, s=(None,10), k='-W-')],
     [sg.Text('Choose a broken application:'), sg.Listbox(broken, k='-B-')],
-    [sg.Push(), sg.Button('Go'), sg.Button('Exit')],
 ]
 
 window = sg.Window('PySimpleGUI Web Launcher', layout)

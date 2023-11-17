@@ -82,13 +82,30 @@
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
 
-                    const smatch = whileTrueLine.match(/^(\s*)\S/)
-                    if (smatch?.[1].length < nonlocalsIndent) {
-                        nonlocals.clear()
+                    const smatch = whileTrueLine.match(/^(\s*)[^\#\s]/)
+                    // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
+                    if (smatch) {
+                        const indent = smatch?.[1].length
+                        // console.log('purge', indent, [...nonlocals.keys()])
+                        for (const entry of nonlocals) {
+                            const  [i, v] = entry
+                            // console.log('purge', entry, indent, i, v)
+                            if (i > indent) nonlocals.delete(entry)
+                        }
                     }
+                        
+                    // if (smatch?.[1].length < nonlocalsIndent) {
+                    //     nonlocals.clear()
+                    //     console.log('nonlocals cleared', nonlocalsIndent, smatch[1].length, i, whileTrueLine)
+                    //     nonlocalsIndent = smatch[1].length
+                    // }
 
                     // Copy lines until `while True:`
-                    if (whileTrueLine.match(/^\s*while\s*True\s*:\s*(?:\#.*)?$/)) {
+                    const haveWindow = globals.has('window') || [...nonlocals.keys()].some(key => key[1] === 'window')
+                    // if (whileTrueLine.match(/^\s*while\s*True\s*:/)) {
+                    //     console.log('found event loop', haveWindow, [...globals.keys()], [...nonlocals.keys()])
+                    // }
+                    if (haveWindow && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
                         // whileTrueLine contains the `while True:`
                         i++ // skip `while True:`
 
@@ -111,7 +128,7 @@
                                     statements.push('global ' + Array.from(globals).join(', '))
                                 }
                                 if (nonlocals.size) {
-                                    statements.push('nonlocal ' + Array.from(nonlocals).join(', '))
+                                    statements.push('nonlocal ' + Array.from(nonlocals).map(entry => entry[1]).join(', '))
                                 }
                                 eventLoopLine = spaces + statements.join('; ')
                             }
@@ -161,8 +178,9 @@
                     if (match) {
                         if (match[1].length) {
                             if (!globals.has(match[2])) {
-                                nonlocals.add(match[2])
-                                nonlocalsIndent = match[1].length
+                                // nonlocalsIndent = match[1].length
+                                nonlocals.add([match[1].length, match[2]])
+                                // console.log('nonlocal', nonlocalsIndent, match[2], whileTrueLine)
                             }
                             if (match[3] && !globals.has(match[3])) {
                                 nonlocals.add(match[3])
@@ -176,6 +194,7 @@
             }
 
             async function loadDemoPrograms() {
+                // new location - https://github.com/PySimpleGUI/psgdemos_private/tree/main/psgdemos/demo_programs
                 // fetch('https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms?ref=master')
                 return fetch(`${base}/demoprograms.json`)
                 .then(res => res.json())
@@ -305,6 +324,11 @@
                         `)
                     }
 
+                    if (mainpy.includes(' numpy')) {
+                        load('numpy', `
+                        `)
+                    }
+
                     if (mainpy.includes(' PIL')) {
                         load('pillow', `
                             import PySimpleGUI as sg
@@ -315,6 +339,18 @@
 
                     if (mainpy.includes('-demos folder-')) {
                         promises.push(loadDemoPrograms())
+                    }
+
+                    if (mainpy.includes('rial.ttf')) {
+                        const url = 'https://raw.githubusercontent.com/matomo-org/travis-scripts/master/fonts/Arial.ttf'
+                        promises.push(fetch(url)
+                            .then(res => res.arrayBuffer())
+                            .then(buffer => new Uint8Array(buffer))
+                            .then(font => {
+                                console.log(font)
+                                pyodide.FS.writeFile('arial.ttf', font)
+                            })
+                        )
                     }
 
                     if (promises.length) {
