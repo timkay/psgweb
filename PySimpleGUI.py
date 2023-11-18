@@ -141,7 +141,7 @@ BUTTON_DISABLED_MEANS_IGNORE = '__diabled_ignore__'
 
 def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
-    if debug > 5: print(f'{f} (pass) {args} {kwargs}')
+    print(f'{f} (pass) {args} {kwargs}')
 
 def read_all_windows(timeout=None):
     # for now, support only one window
@@ -156,6 +156,12 @@ def user_settings_get_entry(key, default=None):
     if key == '-advanced mode-':
         return False
     return default
+
+def user_settings_filename(filename):
+    pass
+
+def execute_py_get_interpreter():
+    return 'Pyodide'
 
 def cprint(*args, **kwargs):
     print('cprint', args, kwargs)
@@ -184,6 +190,9 @@ def popup_animated(*args, **kwargs):
 
 def popup_get_folder(*args, **kwargs):
     nop('sg.popup_get_folder', *args, **kwargs)
+
+def popup_get_file(*args, **kwargs):
+    nop('sg.popup_get_file', *args, **kwargs)
 
 def popup_cancel(*args, **kwargs):
     nop('sg.popup_cancel', *args, **kwargs)
@@ -248,17 +257,6 @@ class Control():
         self._text = ''
         self._selected = False
         self._key = kwargs.pop('key', kwargs.pop('k', None))
-        try:
-            if not isinstance(self._key, str):
-                # One demo is using (name, image) as a key
-                # Happens when the app is storing data in the key, which is bad
-                # practice.
-                if len(str(self._key)) > 20:
-                    self._key = self._key[0]
-        except:
-            pass
-        if self._key is not None:
-            self._key = str(self._key)
         self._kwargs = kwargs
         self.metadata = kwargs.pop('metadata', None)
         if debug >= 2: print('metadata', self.metadata, kwargs)
@@ -293,7 +291,6 @@ class Control():
 
     @classmethod
     def get_control(cls, id):
-        print(id)
         return cls.__controls[id]
 
     def render(self):
@@ -315,32 +312,32 @@ class Control():
         if disabled is not None:
             self.disabled = disabled
             self.elt().attr('disabled', disabled)
-        if len(args) or len(kwargs):
-            nop('Control::update', *args, **kwargs)
 
         justification = kwargs.pop('justification', None)
         if justification is not None:
             j = 'left'
             if justification.startswith('c'): j = 'center'
             if justification.startswith('r'): j = 'right'
-            # self.elt().removeClass('left center right')
-            # self.elt().addClass(j)
+            self.elt().removeClass('left center right')
+            self.elt().addClass(j)
 
         background_color = kwargs.pop('background_color', None)
         if background_color is not None:
             self.elt().style.background = background_color
 
+        if len(args) or len(kwargs):
+            nop('Control::update', *args, **kwargs)
+
     def apply(self):
-        print(self._id, self._key, self._kwargs)
-        self.update(self._kwargs)
+        self.update(**self._kwargs)
 
     def to_tag(self, name, attr = '', style = '', text = None):
         attrs = {}
         if text is None or f'data-id="{self._id}"' not in str(text):
         # if not text or 'data-id' not in text:
             attrs['data-id'] = self._id
-            if self._key is not None:
-                attrs['data-key'] = self._key
+            # if self._key is not None:
+            #     attrs['data-key'] = self._key
 
         styles = []
         # styles = ['flex-grow: 1']
@@ -446,13 +443,19 @@ class Control():
     def subvalues(self):
         return [(self._key, self.value())]
 
+class Nop(Control):
+    def __init__(self, *args, **kwargs):
+        nop('Nop::__init__', *args, **kwargs)
+    def update(self, *args, **kwargs):
+        nop('Nop::update', *args, **kwargs)
+
 class Body(Control):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         # add data-id=N to the document body,
         # so that events find their way to a control
         self._key = '-BODY-'
-        jQuery('body').data('id', self._id).data('key', self._key)
+        jQuery('body').data('id', self._id) #.data('key', self._key)
     def keyup(self, window, id, event):
         if window._return_keyboard_events:
             # event.preventDefault()
@@ -472,6 +475,7 @@ class Text(Control):
         if text is not None or 'value' in kwargs:
             self._text = kwargs['value'] if text is None else text
             self.elt().text(self._text)
+        super().update(**kwargs)
     def to_html(self):
         
         c = []
@@ -582,7 +586,8 @@ class Button(Control):
             self.elt().find('img').attr('src', convert_image_data(image_data))
     def focusin(self, window, id, event):
         id = jQuery(event.relatedTarget).data('id')
-        control = self.get_control(id)
+        if id is not None:
+            control = self.get_control(id)
     def click(self, window, id, event):
         window.run_event_loop(self._key)
 
@@ -716,7 +721,7 @@ class ProgressBar(Control):
     def update(self, current_count=1):
         # self._text = text
         # print(f'updating progress-bar to {value}')
-        jQuery(f'[data-key="{self._key}"]').attr('value', current_count)
+        jQuery(f'[data-id="{self._id}"]').attr('value', current_count)
     def to_html(self):
         value = self._kwargs.get('default_value', 0)
         return self.to_tag('progress-bar', f'range="{self._max_value}" value="{value}" style="width: 100%"')
@@ -1187,18 +1192,25 @@ class Window():
         self.listen()
 
     def __getitem__(self, key):
-        key = str(key)
-        control = self._control_from_key.get(str(key))
+        control = self._control_from_key.get(key)
+        if control is None:
+            return Nop('Window::__getitem__ is None', key)
         return control
 
     def __setitem__(self, key, value):
-        self._control_from_key.get(str(key)).update(value)
+        self._control_from_key.get(key).update(value)
 
     def bind(self, key, action):
         self._bindings[key.lower()] = action
     def mouse_location(self, *args, **kwargs):
         nop('Window::mouse_location', *args, **kwargs)
         return 10, 10
+
+    def bring_to_front(self, *args, **kwargs):
+        nop('Window::bring_to_front', *args, **kwargs)
+
+    def force_focus(self, *args, **kwargs):
+        nop('Window::bring_to_front', *args, **kwargs)
 
     def find_element_with_focus(self):
         # control = self._control_from_key[key]
@@ -1252,7 +1264,7 @@ class Window():
     def add_controls(self, layout):
         for row in layout:
             for control in row:
-                # control.apply()
+                control.apply()
                 if hasattr(control, '_layout'):
                     self.add_controls(control._layout)
                 self.add_control(control)
