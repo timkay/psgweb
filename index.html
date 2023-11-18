@@ -35,7 +35,7 @@
 
             // Load additional assets that are relative to base
             const base = location.href.split(/\//).splice(0, location.host === 'webedit.com'? 5: 3).join('/')
-            $('head').append(`<link rel="stylesheet" href="${base}/styles.css">`)
+            $('head').append(`<link rel="stylesheet" href="${base}/styles.css?2">`)
             "use strict";
 
             const global_say = globalThis.say
@@ -303,6 +303,10 @@
                         }
                     })
 
+
+                    // See https://pyodide.org/en/stable/usage/api/js-api.html#pyodide.loadPackagesFromImports
+                    // Pyodide can inspect code and download what's needed.
+
                     const packages = []
                     const promises = []
                     const config = [`
@@ -366,7 +370,14 @@
                     .then(() => {
                         pyodide.runPython(config.join('\n'))
                     })
-                    .then(() => pyodide.runPythonAsync(mainpy1).catch(error => say `${error.type}`))
+                    .then(() => pyodide.runPythonAsync(mainpy1))
+                    .catch(error => {
+                        if (error.type === 'SystemExit') {
+                            say `${error.type}`
+                        } else {
+                            throw error
+                        }
+                    })
                 });
             });
             </script>

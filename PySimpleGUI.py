@@ -49,6 +49,10 @@ try:
     
     class FigureCanvasAggWasm(FigureCanvasAgg):
         def render(self, canvas):
+            if canvas is None:
+                print('FigureCanvasAggWasm: canvas is mising')
+                canvas = js.document.createElement('canvas')
+                jQuery('body').append(canvas)
             # Bug: If the canvas starts out small (but not 0) and gets resized
             # bigger, then the original small corner never gets updated.
             inch_width, inch_height = self.figure.get_size_inches()
@@ -72,8 +76,7 @@ try:
 
         def show(self, *args, **kwargs):
             canvas = jQuery('.pyodideMplTarget').first().get(0)
-            if canvas:
-                self.render(canvas)
+            self.render(canvas)
 
     @_Backend.export
     class _BackendWasmCoreAgg(_Backend):
@@ -133,7 +136,7 @@ version = '0.1'
 tclversion_detailed = '0.0'
 
 WINDOW_CLOSED = WIN_CLOSED = '__close__'
-TIMEOUT_EVENT = '__timeout__'
+TIMEOUT_EVENT = '__TIMEOUT__'
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
 MENU_RIGHT_CLICK_EDITME_EXIT = '__editme__'
 SELECT_MODE_EXTENDED = '__EXTENDED__'
@@ -186,6 +189,9 @@ def execute_py_file(url, *args, **kwargs):
 def popup(*args, **kwargs):
     nop('sg.popup', *args, **kwargs)
 
+def popup_quick_message(*args, **kwargs):
+    nop('sg.popup_quick_message', *args, **kwargs)
+
 def popup_error(*args, **kwargs):
     nop('sg.popup', *args, **kwargs)
 
@@ -210,6 +216,9 @@ def theme_text_color(color=None, *args, **kwargs):
 
 def theme_input_background_color(*args, **kwargs):
     nop('sg.theme_input_background_color', *args, **kwargs)
+
+def theme_input_text_color(*args, **kwargs):
+    nop('sg.theme_input_text_color', *args, **kwargs)
 
 def set_options(*args, **kwargs):
     icon = kwargs.pop('icon', None)
@@ -607,6 +616,12 @@ class Exit(Button):
         super().__init__(text, **kwargs)
 
 class Ok(Button):
+    def __init__(self, text='Ok', **kwargs):
+        super().__init__(text, **kwargs)
+
+OK = Ok
+
+class Cancel(Button):
     def __init__(self, text='Ok', **kwargs):
         super().__init__(text, **kwargs)
 
@@ -1173,6 +1188,7 @@ class Window():
         self._name = name
         self._layout = layout
         self._timer = None
+        self._close_after_event_loop = None
         self._psg_event = None
         self._values = None
         self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
@@ -1181,7 +1197,7 @@ class Window():
         self._control_from_key = {}
         self._bindings = {}
         self._html = self.to_html()
-        self._elt = jQuery('#root').html(self._html)
+        self._elt = jQuery('#root').append(self._html)
 
         self.user_bind_event = UserBindEvent()
 
@@ -1214,6 +1230,13 @@ class Window():
 
     def __setitem__(self, key, value):
         self._control_from_key.get(key).update(value)
+
+    @property
+    def size(self):
+        console.log('IN SIZE')
+        return (100, 100)
+    def move(self, *args, **kwargs):
+        nop('Window::move', *args, **kwargs)
 
     def bind(self, key, action):
         self._bindings[key.lower()] = action
@@ -1323,9 +1346,15 @@ class Window():
         self._values = self.subvalues()
         if self._callback_to_event_loop:
             self._callback_to_event_loop()
+        if self._close_after_event_loop:
+            if psg_event != '__initialize__':
+                print('close-after-event-loop', self)
+                self.close()
         Control.render_controls(self)
 
-    def read(self, timeout=None):
+    def read(self, timeout=None, close=False, **kwargs):
+        print('Window::read', self)
+        self._close_after_event_loop = close
         if freeze: timeout = None
         if self._timer:
             clearTimeout(self._timer)
@@ -1334,6 +1363,31 @@ class Window():
             self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
         if debug: print('window::read', self._psg_event, self._values)
         return self._psg_event, self._values
+
+
+
+# Some handy unicode symbols
+SYMBOL_SQUARE = '█'
+SYMBOL_CIRCLE = '⚫'
+SYMBOL_CIRCLE_OUTLINE = '◯'
+SYMBOL_BULLET = '•'
+SYMBOL_UP = '▲'
+SYMBOL_RIGHT = '►'
+SYMBOL_LEFT = '◄'
+SYMBOL_DOWN = '▼'
+SYMBOL_X = '❎'
+SYMBOL_CHECK = '✅'
+SYMBOL_CHECK_SMALL = '✓'
+SYMBOL_X_SMALL = '✗'
+SYMBOL_BALLOT_X = '☒'
+SYMBOL_BALLOT_CHECK = '☑'
+SYMBOL_LEFT_DOUBLE = '«'
+SYMBOL_RIGHT_DOUBLE = '»'
+SYMBOL_LEFT_ARROWHEAD = '⮜'
+SYMBOL_RIGHT_ARROWHEAD = '⮞'
+SYMBOL_UP_ARROWHEAD = '⮝'
+SYMBOL_DOWN_ARROWHEAD = '⮟'
+
 
 # See https://www.plus2net.com/python/tkinter-colors.php
 hex_color_from_name = {
