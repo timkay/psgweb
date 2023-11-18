@@ -306,8 +306,13 @@
                     const packages = []
                     const promises = []
                     const config = [`
+                            class SystemExit(Exception):
+                                pass
                             def exit(code=0):
                                 print(f'Exit {code=}')
+                                raise SystemExit
+                            import sys
+                            sys.exit = exit
                     `]
 
                     function load(pkg, init) {
@@ -353,7 +358,7 @@
                         )
                     }
 
-                    if (promises.length) {
+                    if (packages.length) {
                         say `Loading ${packages.join(', ')}`
                     }
 
@@ -361,7 +366,7 @@
                     .then(() => {
                         pyodide.runPython(config.join('\n'))
                     })
-                    .then(() => pyodide.runPythonAsync(mainpy1))
+                    .then(() => pyodide.runPythonAsync(mainpy1).catch(error => say `${error.type}`))
                 });
             });
             </script>

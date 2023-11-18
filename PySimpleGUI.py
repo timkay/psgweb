@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-#debug = True
+debug = 1
 
 freeze = False
 #freeze = True
@@ -141,7 +141,7 @@ BUTTON_DISABLED_MEANS_IGNORE = '__diabled_ignore__'
 
 def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
-    print(f'{f} (pass) {args} {kwargs}')
+    if debug >= 2: print(f'{f} (pass) {args} {kwargs}')
 
 def read_all_windows(timeout=None):
     # for now, support only one window
@@ -151,6 +151,8 @@ def read_all_windows(timeout=None):
 
 
 def user_settings_get_entry(key, default=None):
+    if key == '-folder names-':
+        return ['DemoPrograms']
     if key == '-demos folder-':
         return 'DemoPrograms'
     if key == '-advanced mode-':
@@ -169,7 +171,7 @@ def cprint(*args, **kwargs):
 def cprint_set_output_destination(key, default):
     return default
 
-def execute_py_file(url):
+def execute_py_file(url, *args, **kwargs):
     if not url.startswith('https://'):
         if url.startswith('DemoPrograms/'):
             path = 'https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master'
@@ -182,6 +184,9 @@ def execute_py_file(url):
     js.location.href = url
 
 def popup(*args, **kwargs):
+    nop('sg.popup', *args, **kwargs)
+
+def popup_error(*args, **kwargs):
     nop('sg.popup', *args, **kwargs)
 
 def popup_animated(*args, **kwargs):
@@ -207,6 +212,10 @@ def theme_input_background_color(*args, **kwargs):
     nop('sg.theme_input_background_color', *args, **kwargs)
 
 def set_options(*args, **kwargs):
+    icon = kwargs.pop('icon', None)
+    if icon is not None:
+        icon = convert_image_data(icon)
+        jQuery('head').append(f'<link rel="icon" href="{icon}" type="image/x-icon"/>')
     nop('sg.set_options', *args, **kwargs)
 
 def theme_button_color():
@@ -259,7 +268,7 @@ class Control():
         self._key = kwargs.pop('key', kwargs.pop('k', None))
         self._kwargs = kwargs
         self.metadata = kwargs.pop('metadata', None)
-        if debug >= 2: print('metadata', self.metadata, kwargs)
+        if debug >= 2: print(self._key, 'metadata', self.metadata, kwargs)
         self._units = 'em'
         self.visible = True
 
@@ -718,12 +727,12 @@ class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
         super().__init__(**kwargs)
         self._max_value = max_value
-    def update(self, current_count=1):
+    def update(self, current_count=1, **kwargs):
         # self._text = text
         # print(f'updating progress-bar to {value}')
         jQuery(f'[data-id="{self._id}"]').attr('value', current_count)
     def to_html(self):
-        value = self._kwargs.get('default_value', 0)
+        value = self._kwargs.pop('default_value', 0)
         return self.to_tag('progress-bar', f'range="{self._max_value}" value="{value}" style="width: 100%"')
 
 class HSep(Control):
@@ -800,10 +809,10 @@ class VSep(Control):
 VSeperator = VSep
 VSeparator = VSep
 
-class Pane(Control):
-    def __init__(self, *args, **kwargs):
-        super().__init__(**kwargs)
-        nop(self.__class__.__name__, *args, **kwargs)
+# class Pane(Control):
+#     def __init__(self, *args, **kwargs):
+#         super().__init__(**kwargs)
+#         nop(self.__class__.__name__, *args, **kwargs)
 
 class VPush(Control):
     def __init__(self, *args, **kwargs):
@@ -848,7 +857,8 @@ class GraphShape:
         self._args = args
         self._kwargs = kwargs
 
-        self._fill = kwargs.get('fill_color', kwargs.get('color', 'white'))
+        # must be transparent or Demo_Graph_Drawing shows filled arc
+        self._fill = kwargs.get('fill_color', kwargs.get('color', 'transparent'))
         self._stroke = kwargs.get('line_color', kwargs.get('arc_color', kwargs.get('color', 'white')))
         self._width = kwargs.get('line_width', kwargs.get('width', 1))
         self._font = kwargs.get('font', 'Courier 10')
@@ -900,6 +910,7 @@ class Graph(Control):
         self._tr = graph_top_right
         self._ctx = None
         self._value = None
+        self._transform = None
 
     def to_html(self):
         return self.to_tag('canvas', f'class="pyodideMplTarget" width="{self._w}" height="{self._h}"')
@@ -1046,6 +1057,10 @@ class Column(Control):
         return values
 
 Col = Column
+
+class Pane(Column):
+    def __init__(self, layout, **kwargs):
+        super().__init__([layout], **kwargs)
 
 class Frame(Column):
     def __init__(self, text, layout, **kwargs):
@@ -1230,9 +1245,9 @@ class Window():
 
     @property
     def size(*args, **kwargs):
-        print('size (pass)')
+        nop('Window::size', *args, **kwargs)
     def set_min_size(*args, **kwargs):
-        print('set_min_size (pass)')
+        nop('Window::set_min_size', *args, **kwargs)
 
     def callback_event_to_py(self, event):
         Control.run_event_loop(self, event)
@@ -1292,9 +1307,9 @@ class Window():
         html += ''
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
-        # watermark = [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 7')]]
+        watermark = [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 7')]]
         # watermark = []
-        html += layout_to_html(self._layout)
+        html += layout_to_html(self._layout + watermark)
         html += '</div>' # .body
         html += '</div>' # .window
         return html
