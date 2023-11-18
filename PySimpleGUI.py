@@ -293,6 +293,7 @@ class Control():
 
     @classmethod
     def get_control(cls, id):
+        print(id)
         return cls.__controls[id]
 
     def render(self):
