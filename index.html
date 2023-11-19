@@ -101,11 +101,10 @@
                     // }
 
                     // Copy lines until `while True:`
-                    const haveWindow = globals.has('window') || [...nonlocals.keys()].some(key => key[1] === 'window')
-                    // if (whileTrueLine.match(/^\s*while\s*True\s*:/)) {
-                    //     console.log('found event loop', haveWindow, [...globals.keys()], [...nonlocals.keys()])
-                    // }
-                    if (haveWindow && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
+                    const haveWindow = globals.has('window') || globals.has('window1') || globals.has('window2')
+                            || [...nonlocals.keys()].some(([_, key]) => key.startsWith('window'))
+                    if ((true || haveWindow) && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
+                        say `${{haveWindow}} ${{nonlocals}}`
                         // whileTrueLine contains the `while True:`
                         i++ // skip `while True:`
 
@@ -162,7 +161,7 @@
                                     }
                                     const atEnd = i === lines.length - 1
                                     if (delta || atEnd) {
-                                        addOutput(adjust(deltax, 'window.EVENT_LOOP(EVENT_LOOP)'))
+                                        addOutput(adjust(deltax, 'sg.Window.EVENT_LOOP(EVENT_LOOP)'))
                                         if (!atEnd) addOutput(baseLine)
                                         break
                                     }
@@ -174,16 +173,15 @@
                     }
             
                     addOutput(whileTrueLine)
-                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=\s*(?:([a-z_][a-z_0-9]*)\s*=)?/)
+                    // const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=\s*(?:([a-z_][a-z_0-9]*)\s*=)?/)
+                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/)
                     if (match) {
                         if (match[1].length) {
                             if (!globals.has(match[2])) {
-                                // nonlocalsIndent = match[1].length
                                 nonlocals.add([match[1].length, match[2]])
-                                // console.log('nonlocal', nonlocalsIndent, match[2], whileTrueLine)
                             }
-                            if (match[3] && !globals.has(match[3])) {
-                                nonlocals.add(match[3])
+                            if (match[3]?.length && !globals.has(match[3])) {
+                                nonlocals.add([match[1].length, match[3]])
                             }
                         } else {
                             globals.add(match[2])

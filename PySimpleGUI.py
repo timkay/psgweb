@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-debug = 1
+#debug = 2
 
 freeze = False
 #freeze = True
@@ -146,10 +146,14 @@ def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
     if debug >= 2: print(f'{f} (pass) {args} {kwargs}')
 
+def op(f, *args, **kwargs):
+    # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
+    print(f'{f} (pass) {args} {kwargs}')
+
 def read_all_windows(timeout=None):
     # for now, support only one window
-    window = Window.get_window()
-    print(window, *window.read(timeout))
+    window = Window.get_first_window()
+    if debug: print(window._id, *window.read(timeout))
     return window, *window.read(timeout)
 
 
@@ -187,26 +191,26 @@ def execute_py_file(url, *args, **kwargs):
     js.location.href = url
 
 def popup(*args, **kwargs):
-    nop('sg.popup', *args, **kwargs)
+    op('sg.popup', *args, **kwargs)
 
 def popup_quick_message(*args, **kwargs):
-    nop('sg.popup_quick_message', *args, **kwargs)
+    op('sg.popup_quick_message', *args, **kwargs)
 
 def popup_error(*args, **kwargs):
-    nop('sg.popup', *args, **kwargs)
+    op('sg.popup', *args, **kwargs)
 
 def popup_animated(*args, **kwargs):
-    nop('sg.animated', *args, **kwargs)
+    op('sg.animated', *args, **kwargs)
     return False
 
 def popup_get_folder(*args, **kwargs):
-    nop('sg.popup_get_folder', *args, **kwargs)
+    op('sg.popup_get_folder', *args, **kwargs)
 
 def popup_get_file(*args, **kwargs):
-    nop('sg.popup_get_file', *args, **kwargs)
+    op('sg.popup_get_file', *args, **kwargs)
 
 def popup_cancel(*args, **kwargs):
-    nop('sg.popup_cancel', *args, **kwargs)
+    op('sg.popup_cancel', *args, **kwargs)
 
 def theme_background_color(color=None, *args, **kwargs):
     return global_theme_colors['BACKGROUND']
@@ -277,7 +281,7 @@ class Control():
         self._key = kwargs.pop('key', kwargs.pop('k', None))
         self._kwargs = kwargs
         self.metadata = kwargs.pop('metadata', None)
-        if debug >= 2: print(self._key, 'metadata', self.metadata, kwargs)
+        if debug >= 2: print('Control::__init__', self._key, 'metadata', self.metadata, kwargs)
         self._units = 'em'
         self.visible = True
 
@@ -287,11 +291,10 @@ class Control():
     @classmethod
     def render_controls(cls, window):
         for control in cls.__controls:
-            control._window = window
             control.render()
 
     @classmethod
-    def run_event_loop(cls, window, event):
+    def send_event_to_control(cls, window, event):
         if event is None:
             window.run_event_loop('__timeout__')
             return
@@ -300,12 +303,17 @@ class Control():
             if target.hasClass('close'):
                 window.run_event_loop(WIN_CLOSED)
         if event.type == 'keyup' or event.type == 'mousewheel':
-            target = jQuery(event.currentTarget)
+            target = jQuery(event.currentTarget) # sends to body elem
+            target = jQuery(event.target)
+            id = target.data('id')
+            print('Control::run_event_loop::keyup', event.key, id, cls.__controls[id - 1])
         id = target.data('id')
         if id is None:
             # print(f'{event.type=} id is None!')
             return
-        getattr(cls.__controls[id - 1], event.type)(window, id, event)
+        control = cls.__controls[id - 1]
+        window = control._window
+        getattr(control, event.type)(window, id, event)
 
     @classmethod
     def get_control(cls, id):
@@ -526,6 +534,7 @@ T = Text
 class InputText(Control):
     def __init__(self, text=None, **kwargs):
         super().__init__(**kwargs)
+        self._enable_events = kwargs.pop('enable_events', None)
     def update(self, text=None, *args, **kwargs):
         if text is not None:
             self.elt().val(text)
@@ -539,6 +548,11 @@ class InputText(Control):
     def focusin(self, *args, **kwargs):
         nop('InputText::focusin', *args, **kwargs)
         pass
+    def keyup(self, *args, **kwargs):
+        if self._enable_events:
+            nop('InputText::keyup', *args, **kwargs)
+            print(self._window._id, self._key)
+            self._window.run_event_loop(self._key)
 
 I = InputText
 In = InputText
@@ -607,6 +621,7 @@ class Button(Control):
         if id is not None:
             control = self.get_control(id)
     def click(self, window, id, event):
+        print('Button::click', window._id)
         window.run_event_loop(self._key)
 
 B = Button
@@ -622,7 +637,7 @@ class Ok(Button):
 OK = Ok
 
 class Cancel(Button):
-    def __init__(self, text='Ok', **kwargs):
+    def __init__(self, text='Cancel', **kwargs):
         super().__init__(text, **kwargs)
 
 class Listbox(Control):
@@ -1180,11 +1195,12 @@ class Window():
     __windows = []
 
     @classmethod
-    def get_window(cls):
+    def get_first_window(cls):
         return cls.__windows[0]
 
     def __init__(self, name, layout=[], **kwargs):
         self.__windows.append(self)
+        self._id = 'W' + str(len(self.__windows))
         self._name = name
         self._layout = layout
         self._timer = None
@@ -1197,7 +1213,8 @@ class Window():
         self._control_from_key = {}
         self._bindings = {}
         self._html = self.to_html()
-        self._elt = jQuery('#root').append(self._html)
+        self._elt = jQuery(self._html)
+        jQuery('#root').append(self._elt)
 
         self.user_bind_event = UserBindEvent()
 
@@ -1237,6 +1254,9 @@ class Window():
         return (100, 100)
     def move(self, *args, **kwargs):
         nop('Window::move', *args, **kwargs)
+    def current_location(self):
+        pass
+    #     return (100, 100)
 
     def bind(self, key, action):
         self._bindings[key.lower()] = action
@@ -1273,7 +1293,7 @@ class Window():
         nop('Window::set_min_size', *args, **kwargs)
 
     def callback_event_to_py(self, event):
-        Control.run_event_loop(self, event)
+        Control.send_event_to_control(self, event)
 
     def listen(self):
         self._callback_event_to_py_proxy = pyodide.ffi.create_proxy(lambda event=None: self.callback_event_to_py(event))
@@ -1291,12 +1311,13 @@ class Window():
             if callable(self._callback_event_to_py_proxy):
                 self._callback_event_to_py_proxy.destroy()
         self._callback_event_to_py_proxy = None
-        jQuery(self._elt).html('')
+        jQuery(self._elt).html('CLOSED')
 
     def add_control(self, control):
         if control._key is not None:
             self._controls.append(control)
             self._control_from_key[control._key] = control
+            print('added to', self._id)
             control._window = self
 
     def add_controls(self, layout):
@@ -1337,9 +1358,11 @@ class Window():
         html += '</div>' # .window
         return html
 
-    def EVENT_LOOP(self, callback):
-        self._callback_to_event_loop = callback
-        if initial: self.run_event_loop('__initialize__')
+    @classmethod
+    def EVENT_LOOP(cls, callback):
+        window = cls.get_first_window()
+        window._callback_to_event_loop = callback
+        if initial: window.run_event_loop('__initialize__')
 
     def run_event_loop(self, psg_event = None):
         self._psg_event = psg_event
@@ -1353,7 +1376,7 @@ class Window():
         Control.render_controls(self)
 
     def read(self, timeout=None, close=False, **kwargs):
-        print('Window::read', self)
+        print('Window::read', self._id)
         self._close_after_event_loop = close
         if freeze: timeout = None
         if self._timer:
