@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-#debug = 2
+debug = 3
 
 freeze = False
 #freeze = True
@@ -285,6 +285,9 @@ class Control():
     def contents_changed(self):
         pass
 
+    def run_event_loop_with_key(self):
+        self._window.run_event_loop(self._key)
+
     @classmethod
     def render_controls(cls, window):
         for control in cls.__controls:
@@ -293,13 +296,12 @@ class Control():
     @classmethod
     def send_event_to_control(cls, event):
         if event.type == 'mousemove': return
-        # if event is None:
-        #     self._window.run_event_loop('__timeout__')
-        #     return
         target = jQuery(event.target)
-        # if event.type == 'click':
-        #     if target.hasClass('close'):
-        #         self._window.run_event_loop(WIN_CLOSED)
+        if event.type == 'click':
+            if target.hasClass('close'):
+                console.log(event)
+                id = target.closest('.window').data('id')
+                Window.get_window(id).run_event_loop(WIN_CLOSED)
         # if event.type == 'keyup' or event.type == 'mousewheel':
         #     target = jQuery(event.currentTarget) # sends to body elem
         #     target = jQuery(event.target)
@@ -311,7 +313,6 @@ class Control():
             return
         control = cls.__controls[id - 1]
         method = getattr(control, event.type)
-        print('HERE', control._window._id, event.type, control.__class__.__name__, method)
         method(event)
 
     @classmethod
@@ -441,9 +442,7 @@ class Control():
     def change(self, event): #event_handler
         if self._kwargs.get('enable_events'):
             print('change', self._key)
-            self._window.run_event_loop(self._key)
-            return
-        # print('ignored change event')
+            self.run_event_loop_with_key()
     def input(self, event): #event_handler
         return
         print('ignored input event')
@@ -492,7 +491,7 @@ class Body(Control):
             # event.preventDefault()
             self._window.run_event_loop('wheel')
     def timeout(self, event): #event_handler
-        self._window.run_event_loop('__timeout__')
+        self._window.run_event_loop(TIMEOUT_EVENT)
 
 class Text(Control):
     def __init__(self, text = '', **kwargs):
@@ -553,7 +552,7 @@ class InputText(Control):
         if self._enable_events:
             nop('InputText::keyup', *args, **kwargs)
             print(self._window._id, self._key)
-            self._window.run_event_loop(self._key)
+            self.run_event_loop_with_key()
 
 I = InputText
 In = InputText
@@ -584,7 +583,7 @@ class Link(Control):
         if (not self._url.startswith(js.location.origin)):
             return # browser will navigate away
         event.preventDefault()
-        self._window.run_event_loop(self._key)
+        self.run_event_loop_with_key()
 
 def convert_image_data(data):
     import base64
@@ -622,8 +621,7 @@ class Button(Control):
         if id is not None:
             control = self.get_control(id)
     def click(self, event): #event_handler
-        print('BUTTON', self._window._id, self._key)
-        self._window.run_event_loop(self._key)
+        self.run_event_loop_with_key()
 
 B = Button
 
@@ -677,7 +675,7 @@ class Listbox(Control):
         return [values]
         return self.elt().val()
     def change(self, event): #event_handler
-        self._window.run_event_loop(self._key)
+        self.run_event_loop_with_key()
 
 class Combo(Listbox):
     def __init__(self, values, selected=None, **kwargs):
@@ -728,7 +726,7 @@ class Slider(Control):
     def value(self):
         return float(self.elt().val())
     def input(self, event): #event_handler
-        self._window.run_event_loop(self._key)
+        self.run_event_loop_with_key()
 
 class Checkbox(Control):
     def __init__(self, text, default = False, **kwargs):
@@ -799,7 +797,7 @@ class Image(Control):
     def click(self, event): #event_handler
         if self._key is not None:
             x, y = event.offsetX, event.offsetY
-            self._window.run_event_loop(self._key)
+            self.run_event_loop_with_key()
     def mousemove(self, event): #event_handler
         print('image', event.offsetX, event.offsetY)
     
@@ -955,7 +953,7 @@ class Graph(Control):
             if m:
                 x, y = event.offsetX, event.offsetY
                 self._value = (x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f)
-                self._window.run_event_loop(self._key)
+                self.run_event_loop_with_key()
 
     @property
     def tk_canvas(self):
@@ -1131,7 +1129,7 @@ class TabTab(Control):
         self.select()
         # Wrong! Should emit TabGroup key
         if self._key is not None:
-            self._window.run_event_loop(self._key)
+            self.run_event_loop_with_key()
 
 class Tab(Column):
     def __init__(self, text, layout, **kwargs):
@@ -1198,12 +1196,16 @@ class Window():
     __windows = []
 
     @classmethod
+    def get_window(cls, i):
+        return cls.__windows[i - 1]
+
+    @classmethod
     def get_first_window(cls):
-        return cls.__windows[0]
+        return cls.get_window(1)
 
     def __init__(self, name, layout=[], **kwargs):
         self.__windows.append(self)
-        self._id = 'W' + str(len(self.__windows))
+        self._id = len(self.__windows)
         self._name = name
         self._layout = layout
         self._timer = None
@@ -1297,13 +1299,9 @@ class Window():
         nop('Window::set_min_size', *args, **kwargs)
 
     @classmethod
-    def __event_callback(cls, event):
-        Control.send_event_to_control(event)
-
-    @classmethod
     def listen(cls):
         if cls.__event_callback_proxy is None:
-            cls.__event_callback_proxy = pyodide.ffi.create_proxy(lambda event: cls.__event_callback(event))
+            cls.__event_callback_proxy = pyodide.ffi.create_proxy(lambda event: Control.send_event_to_control(event))
             jQuery('body').on('click change input keyup mousewheel mousemove load focusin', cls.__event_callback_proxy)
 
     def close(self):
@@ -1318,13 +1316,12 @@ class Window():
         #     if callable(cls.__event_callback_proxy):
         #         cls.__event_callback_proxy.destroy()
         # cls.__event_callback_proxy = None
-        jQuery(self._elt).html('CLOSED')
+        jQuery(self._elt).html('')
 
     def add_control(self, control):
         if control._key is not None:
             self._controls.append(control)
             self._control_from_key[control._key] = control
-            print('added to', self._id)
             control._window = self
 
     def add_controls(self, layout):
@@ -1351,7 +1348,7 @@ class Window():
         return values
 
     def to_html(self, html=''):
-        html += '<div class="window">'
+        html += f'<div data-id="{self._id}" class="window">'
         html += ''
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
@@ -1367,7 +1364,8 @@ class Window():
         cls.__callback_to_event_loop = callback
         # window = cls.get_first_window()
         # window._callback_to_event_loop = callback
-        # if initial: self._window.run_event_loop('__initialize__')
+        for window in cls.__windows:
+            if initial: window.run_event_loop('__initialize__')
 
     @classmethod
     def set_read(cls, psg_window, psg_event, psg_values):
@@ -1398,9 +1396,9 @@ class Window():
             clearTimeout(self._timer)
             self._timer = None
         if timeout is not None:
-            self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
-        if debug: print('window::read', self._psg_event, self._values)
-        psg_window, psg_event, psg_values = get_read()
+            tick = pyodide.ffi.create_once_callable(self.run_event_loop)
+            self._timer = setTimeout(tick, timeout)
+        psg_window, psg_event, psg_values = self.get_read()
         return psg_event, psg_values
 
 
