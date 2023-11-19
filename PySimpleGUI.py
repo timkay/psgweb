@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-debug = 1
+#debug = 1
 
 freeze = False
 #freeze = True
@@ -299,8 +299,7 @@ class Control():
         target = jQuery(event.target)
         if event.type == 'click':
             if target.hasClass('close'):
-                console.log(event)
-                id = target.closest('.window').data('id')
+                id = target.closest('.window').data('wid')
                 Window.get_window(id).run_event_loop(WIN_CLOSED)
         # if event.type == 'keyup' or event.type == 'mousewheel':
         #     target = jQuery(event.currentTarget) # sends to body elem
@@ -1347,7 +1346,7 @@ class Window():
         return values
 
     def to_html(self, html=''):
-        html += f'<div data-id="{self._id}" class="window">'
+        html += f'<div data-wid="{self._id}" class="window">'
         html += ''
         html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
@@ -1376,7 +1375,7 @@ class Window():
     def get_read(cls):
         return cls.__psg_window, cls.__psg_event, cls.__psg_values
 
-    def run_event_loop(self, psg_event = None):
+    def run_event_loop(self, psg_event = TIMEOUT_EVENT):
         self.set_read(self, psg_event, self.subvalues())
         if self.__class__.__callback_to_event_loop:
             self.__class__.__callback_to_event_loop()
@@ -1398,6 +1397,7 @@ class Window():
             tick = pyodide.ffi.create_once_callable(self.run_event_loop)
             self._timer = setTimeout(tick, timeout)
         psg_window, psg_event, psg_values = self.get_read()
+        if debug: print('Window::read', psg_window, psg_event, psg_values)
         return psg_event, psg_values
 
 

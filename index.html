@@ -78,9 +78,14 @@
                 const globals = new Set()
                 const nonlocals = new Set()
                 let nonlocalsIndent = 0
+                let sg = 'sg'
             
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
+
+                    if (whileTrueLine.match(/^import\s+pysimplegui\s+as\s+(\S+)/i)) {
+                        sg = RegExp.$1
+                    }
 
                     const smatch = whileTrueLine.match(/^(\s*)[^\#\s]/)
                     // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
@@ -160,7 +165,7 @@
                                     }
                                     const atEnd = i === lines.length - 1
                                     if (delta || atEnd) {
-                                        addOutput(adjust(deltax, 'sg.Window.EVENT_LOOP(EVENT_LOOP)'))
+                                        addOutput(adjust(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`))
                                         if (!atEnd) addOutput(baseLine)
                                         break
                                     }
