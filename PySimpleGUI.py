@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-debug = 3
+debug = 1
 
 freeze = False
 #freeze = True
@@ -756,10 +756,9 @@ class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
         super().__init__(**kwargs)
         self._max_value = max_value
-    def update(self, current_count=1, **kwargs):
-        # self._text = text
-        # print(f'updating progress-bar to {value}')
-        jQuery(f'[data-id="{self._id}"]').attr('value', current_count)
+    def update(self, current_count=None, **kwargs):
+        if current_count is not None:
+            jQuery(f'[data-id="{self._id}"]').attr('value', current_count)
     def to_html(self):
         value = self._kwargs.pop('default_value', 0)
         return self.to_tag('progress-bar', f'range="{self._max_value}" value="{value}" style="width: 100%"')
