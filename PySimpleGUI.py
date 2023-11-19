@@ -151,10 +151,7 @@ def op(f, *args, **kwargs):
     print(f'{f} (pass) {args} {kwargs}')
 
 def read_all_windows(timeout=None):
-    # for now, support only one window
-    window = Window.get_first_window()
-    if debug: print(window._id, *window.read(timeout))
-    return window, *window.read(timeout)
+    return Window.get_read()
 
 
 def user_settings_get_entry(key, default=None):
@@ -294,26 +291,28 @@ class Control():
             control.render()
 
     @classmethod
-    def send_event_to_control(cls, window, event):
-        if event is None:
-            window.run_event_loop('__timeout__')
-            return
+    def send_event_to_control(cls, event):
+        if event.type == 'mousemove': return
+        # if event is None:
+        #     self._window.run_event_loop('__timeout__')
+        #     return
         target = jQuery(event.target)
-        if event.type == 'click':
-            if target.hasClass('close'):
-                window.run_event_loop(WIN_CLOSED)
-        if event.type == 'keyup' or event.type == 'mousewheel':
-            target = jQuery(event.currentTarget) # sends to body elem
-            target = jQuery(event.target)
-            id = target.data('id')
-            print('Control::run_event_loop::keyup', event.key, id, cls.__controls[id - 1])
+        # if event.type == 'click':
+        #     if target.hasClass('close'):
+        #         self._window.run_event_loop(WIN_CLOSED)
+        # if event.type == 'keyup' or event.type == 'mousewheel':
+        #     target = jQuery(event.currentTarget) # sends to body elem
+        #     target = jQuery(event.target)
+        #     id = target.data('id')
+        #     print('Control::run_event_loop::keyup', event.key, id, cls.__controls[id - 1])
         id = target.data('id')
         if id is None:
             # print(f'{event.type=} id is None!')
             return
         control = cls.__controls[id - 1]
-        window = control._window
-        getattr(control, event.type)(window, id, event)
+        method = getattr(control, event.type)
+        print('HERE', control._window._id, event.type, control.__class__.__name__, method)
+        method(event)
 
     @classmethod
     def get_control(cls, id):
@@ -433,34 +432,36 @@ class Control():
     def value(self):
         pass
 
-    def click(self, window, id, event):
+    def click(self, event): #event_handler
         return
         print('ignored click event')
-    def focusin(self, window, id, event):
+    def focusin(self, event): #event_handler
         # js.console.log('focusin', event)
         pass
-    def change(self, window, id, event):
+    def change(self, event): #event_handler
         if self._kwargs.get('enable_events'):
             print('change', self._key)
-            window.run_event_loop(self._key)
+            self._window.run_event_loop(self._key)
             return
         # print('ignored change event')
-    def input(self, window, id, event):
+    def input(self, event): #event_handler
         return
         print('ignored input event')
-    def keyup(self, window, id, event):
+    def keyup(self, event): #event_handler
         # if window._return_keyboard_events:
             print('ignored keyup event')
-    def mousewheel(self, window, id, event):
+    def mousewheel(self, event): #event_handler
         if window._return_keyboard_events:
             print('ignored mousewheel event')
-    def mousemove(self, window, id, event):
+    def mousemove(self, event): #event_handler
+        return
+        return op('Control::mousemove', (event.offsetX, event.offsetY))
         action = window._bindings.get('<motion>')
         if action is not None:
             window.user_bind_event.x = event.offsetX
             window.user_bind_event.y = event.offsetY
-            window.run_event_loop(action)
-    def timeout(self, window, id, event):
+            self._window.run_event_loop(action)
+    def timeout(self, event): #event_handler
         pass
 
     # By default, a control has only one (key, value), and we know what the key
@@ -482,16 +483,16 @@ class Body(Control):
         # so that events find their way to a control
         self._key = '-BODY-'
         jQuery('body').data('id', self._id) #.data('key', self._key)
-    def keyup(self, window, id, event):
+    def keyup(self, event): #event_handler
         if window._return_keyboard_events:
             # event.preventDefault()
-            window.run_event_loop(event.key)
-    def mousewheel(self, window, id, event):
+            self._window.run_event_loop(event.key)
+    def mousewheel(self, event): #event_handler
         if window._return_keyboard_events:
             # event.preventDefault()
-            window.run_event_loop('wheel')
-    def timeout(self, window, id, event):
-        window.run_event_loop('__timeout__')
+            self._window.run_event_loop('wheel')
+    def timeout(self, event): #event_handler
+        self._window.run_event_loop('__timeout__')
 
 class Text(Control):
     def __init__(self, text = '', **kwargs):
@@ -576,14 +577,14 @@ class Link(Control):
         self.elt().text(text)
     def to_html(self):
         return self.to_tag('a', f'class="nowrap" href="{self._href}"', '', self._text)
-    def click(self, window, id, event):
+    def click(self, event): #event_handler
         import js
         self._url = event.target.toString()
         print('click in Link', js.location.host, self._url)
         if (not self._url.startswith(js.location.origin)):
             return # browser will navigate away
         event.preventDefault()
-        window.run_event_loop(self._key)
+        self._window.run_event_loop(self._key)
 
 def convert_image_data(data):
     import base64
@@ -616,13 +617,13 @@ class Button(Control):
             self.elt().text(text)
         if image_data:
             self.elt().find('img').attr('src', convert_image_data(image_data))
-    def focusin(self, window, id, event):
+    def focusin(self, event): #event_handler
         id = jQuery(event.relatedTarget).data('id')
         if id is not None:
             control = self.get_control(id)
-    def click(self, window, id, event):
-        print('Button::click', window._id)
-        window.run_event_loop(self._key)
+    def click(self, event): #event_handler
+        print('BUTTON', self._window._id, self._key)
+        self._window.run_event_loop(self._key)
 
 B = Button
 
@@ -675,8 +676,8 @@ class Listbox(Control):
         #     return values
         return [values]
         return self.elt().val()
-    def change(self, window, id, event):
-        window.run_event_loop(self._key)
+    def change(self, event): #event_handler
+        self._window.run_event_loop(self._key)
 
 class Combo(Listbox):
     def __init__(self, values, selected=None, **kwargs):
@@ -726,8 +727,8 @@ class Slider(Control):
         return f'<div style="display: flex">{control}<output>{start}</output></div>'
     def value(self):
         return float(self.elt().val())
-    def input(self, window, id, event):
-        window.run_event_loop(self._key)
+    def input(self, event): #event_handler
+        self._window.run_event_loop(self._key)
 
 class Checkbox(Control):
     def __init__(self, text, default = False, **kwargs):
@@ -795,11 +796,11 @@ class Image(Control):
     def update_animation(self, *args, **kwargs):
         pass
 
-    def click(self, window, id, event):
+    def click(self, event): #event_handler
         if self._key is not None:
             x, y = event.offsetX, event.offsetY
-            window.run_event_loop(self._key)
-    def mousemove(self, window, id, event):
+            self._window.run_event_loop(self._key)
+    def mousemove(self, event): #event_handler
         print('image', event.offsetX, event.offsetY)
     
 Im = Image
@@ -948,13 +949,13 @@ class Graph(Control):
     def value(self):
         return self._value
 
-    def click(self, window, id, event):
+    def click(self, event): #event_handler
         if self._key is not None:
             m = self._transform
             if m:
                 x, y = event.offsetX, event.offsetY
                 self._value = (x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f)
-                window.run_event_loop(self._key)
+                self._window.run_event_loop(self._key)
 
     @property
     def tk_canvas(self):
@@ -1126,11 +1127,11 @@ class TabTab(Control):
             if not self.visible and self.elt().is_('.selected'):
                 select_one_tab(elt = self.elt().siblings(':visible').first())
         # super().update(**kwargs)
-    def click(self, window, id, event):
+    def click(self, event): #event_handler
         self.select()
         # Wrong! Should emit TabGroup key
         if self._key is not None:
-            window.run_event_loop(self._key)
+            self._window.run_event_loop(self._key)
 
 class Tab(Column):
     def __init__(self, text, layout, **kwargs):
@@ -1138,7 +1139,7 @@ class Tab(Column):
         self._text = text
         self._grip = TabTab(**kwargs)
         self._grip._body = self
-    def click(self, window, id, event):
+    def click(self, event): #event_handler
         print('click Tab')
 
 class TabGroup(Control):
@@ -1166,7 +1167,7 @@ class TabGroup(Control):
             html += '</div>'
         return html
         return self.to_tag('div', '', '', html)
-    def click(self, window, id, event):
+    def click(self, event): #event_handler
         print('click TabGroup')
 
 class Push(Control):
@@ -1192,6 +1193,8 @@ class UserBindEvent:
 
 class Window():
     __recent_closed_callback_to_event_loop = None
+    __event_callback_proxy = None
+    __event_callback_to_event_loop = None
     __windows = []
 
     @classmethod
@@ -1205,8 +1208,9 @@ class Window():
         self._layout = layout
         self._timer = None
         self._close_after_event_loop = None
-        self._psg_event = None
-        self._values = None
+        self.__psg_window = None
+        self.__psg_event = None
+        self.__psg_values = None
         self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
         self._callback_to_event_loop = self.__class__.__recent_closed_callback_to_event_loop
         self._controls = []
@@ -1292,25 +1296,28 @@ class Window():
     def set_min_size(*args, **kwargs):
         nop('Window::set_min_size', *args, **kwargs)
 
-    def callback_event_to_py(self, event):
-        Control.send_event_to_control(self, event)
+    @classmethod
+    def __event_callback(cls, event):
+        Control.send_event_to_control(event)
 
-    def listen(self):
-        self._callback_event_to_py_proxy = pyodide.ffi.create_proxy(lambda event=None: self.callback_event_to_py(event))
-        jQuery('body').on('click change input keyup mousewheel mousemove load focusin', self._callback_event_to_py_proxy)
+    @classmethod
+    def listen(cls):
+        if cls.__event_callback_proxy is None:
+            cls.__event_callback_proxy = pyodide.ffi.create_proxy(lambda event: cls.__event_callback(event))
+            jQuery('body').on('click change input keyup mousewheel mousemove load focusin', cls.__event_callback_proxy)
 
     def close(self):
         if self._timer:
             clearTimeout(self._timer)
             self._timer = None
-        if not self._callback_to_event_loop:
+        if not self.__class__.__callback_to_event_loop:
             return
         self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
-        if self._callback_event_to_py_proxy:
-            jQuery('body').off('click change input keyup mousewheel mousemove load focusin', self._callback_event_to_py_proxy)
-            if callable(self._callback_event_to_py_proxy):
-                self._callback_event_to_py_proxy.destroy()
-        self._callback_event_to_py_proxy = None
+        # if cls.__event_callback_proxy:
+        #     jQuery('body').on('click change input keyup mousewheel mousemove load focusin', cls.__event_callback_proxy)
+        #     if callable(cls.__event_callback_proxy):
+        #         cls.__event_callback_proxy.destroy()
+        # cls.__event_callback_proxy = None
         jQuery(self._elt).html('CLOSED')
 
     def add_control(self, control):
@@ -1334,9 +1341,6 @@ class Window():
     def subvalues(self):
         index = 0
         values = {}
-        # motion = self._bindings.get('<motion>')
-        # if motion is not None:
-        #     values['Motion'] = (self.user_bind_event.x, self.user_bind_event.y)
         for control in self._controls:
             results = control.subvalues()
             if results:
@@ -1360,23 +1364,34 @@ class Window():
 
     @classmethod
     def EVENT_LOOP(cls, callback):
-        window = cls.get_first_window()
-        window._callback_to_event_loop = callback
-        if initial: window.run_event_loop('__initialize__')
+        cls.__callback_to_event_loop = callback
+        # window = cls.get_first_window()
+        # window._callback_to_event_loop = callback
+        # if initial: self._window.run_event_loop('__initialize__')
+
+    @classmethod
+    def set_read(cls, psg_window, psg_event, psg_values):
+        cls.__psg_window = psg_window
+        cls.__psg_event = psg_event
+        cls.__psg_values = psg_values
+
+    @classmethod
+    def get_read(cls):
+        return cls.__psg_window, cls.__psg_event, cls.__psg_values
 
     def run_event_loop(self, psg_event = None):
-        self._psg_event = psg_event
-        self._values = self.subvalues()
-        if self._callback_to_event_loop:
-            self._callback_to_event_loop()
-        if self._close_after_event_loop:
-            if psg_event != '__initialize__':
-                print('close-after-event-loop', self)
-                self.close()
+        self.set_read(self, psg_event, self.subvalues())
+        if self.__class__.__callback_to_event_loop:
+            self.__class__.__callback_to_event_loop()
+        # if self._callback_to_event_loop:
+        #     self._callback_to_event_loop()
+        # if self._close_after_event_loop:
+        #     if psg_event != '__initialize__':
+        #         print('close-after-event-loop', self)
+        #         self.close()
         Control.render_controls(self)
 
     def read(self, timeout=None, close=False, **kwargs):
-        print('Window::read', self._id)
         self._close_after_event_loop = close
         if freeze: timeout = None
         if self._timer:
@@ -1385,7 +1400,8 @@ class Window():
         if timeout is not None:
             self._timer = setTimeout(self._callback_event_to_py_proxy, timeout)
         if debug: print('window::read', self._psg_event, self._values)
-        return self._psg_event, self._values
+        psg_window, psg_event, psg_values = get_read()
+        return psg_event, psg_values
 
 
 
