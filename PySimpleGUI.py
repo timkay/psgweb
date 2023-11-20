@@ -1302,8 +1302,7 @@ class Window():
     def move(self, *args, **kwargs):
         nop('Window::move', *args, **kwargs)
     def current_location(self):
-        pass
-    #     return (100, 100)
+        return (100, 100)
     def hide(self):
         self.elt().css('display', 'none')
     def un_hide(self):
