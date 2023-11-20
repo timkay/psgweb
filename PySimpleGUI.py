@@ -2,14 +2,14 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-#debug = 1
+debug = 1
 
 freeze = False
 #freeze = True
 
 initial = True
 #initial = False
-3
+
 import js
 from js import jQuery, setTimeout, clearTimeout, console
 import pyodide.ffi
@@ -298,7 +298,8 @@ class Control():
     def send_event_to_control(cls, event):
         def i(k):
             import re
-            return int(re.sub('[^0-9]', '', str(k)))
+            a, = re.findall(r'^[\-\d]+', str(k))
+            return int(a)
         target = jQuery(event.target)
         if event.type == 'mousemove' and cls.__drag_window is not None:
             dx, dy = event.pageX - cls.__mouse_origin[0], event.pageY - cls.__mouse_origin[1]
@@ -314,6 +315,7 @@ class Control():
                     cls.__drag_window = window
                     cls.__mouse_origin = (event.pageX, event.pageY)
                     cls.__window_origin = (i(window.css('left')), i(window.css('top')))
+                    console.log('worg', window.css('left'))
         if event.type == 'click':
             if target.hasClass('close'):
                 id = target.closest('.window').data('wid')
@@ -988,10 +990,11 @@ class Graph(Control):
             return self._ctx
         self._ctx = ctx = self.elt().get(0).getContext('2d')
         (l, b), (r, t) = self._bl, self._tr
-        ctx.translate(0, self._h)
-        ctx.scale(1, -1)
-        ctx.scale(self._w / (r - l), self._h / (t - b))
-        ctx.translate(-l, -b)
+        if r != l and t != b:
+            ctx.translate(0, self._h)
+            ctx.scale(1, -1)
+            ctx.scale(self._w / (r - l), self._h / (t - b))
+            ctx.translate(-l, -b)
         self._transform = ctx.getTransform().invertSelf()
         return ctx
 
