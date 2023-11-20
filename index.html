@@ -111,7 +111,7 @@
                     // Copy lines until `while True:`
                     const haveWindow = globals.has('window') || globals.has('window1') || globals.has('window2')
                             || [...nonlocals.keys()].some(([_, key]) => key.startsWith('window'))
-                    if ((true || haveWindow) && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
+                    if (haveWindow && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
                         // whileTrueLine contains the `while True:`
                         i++ // skip `while True:`
 

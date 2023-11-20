@@ -1,6 +1,6 @@
 import PySimpleGUI as sg
 from re import sub
-from js import location
+from js import location, console
 
 works = '''
 
@@ -86,11 +86,8 @@ while True:
         url = values['-URL-']
 
     if url and url.startswith('https://'):
-        parts = location.href.split('/')
-        k = 5 if location.host == 'webedit.com' else 3
-        prefix = '/'.join(parts[0:k])
-        url = prefix + '/' + url.replace('https://', '').replace('.', '%252E')
-        location.href = url
+        print(values['--EVENT--'])
+        sg.execute_py_file(url, popout=values['--EVENT--'].get('shiftKey'))
 
     if event == sg.WIN_CLOSED or event == 'Exit':
         break

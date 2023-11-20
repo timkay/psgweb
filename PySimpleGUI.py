@@ -175,7 +175,7 @@ def cprint(*args, **kwargs):
 def cprint_set_output_destination(key, default):
     return default
 
-def execute_py_file(url, *args, **kwargs):
+def execute_py_file(url, popout=False, **kwargs):
     if not url.startswith('https://'):
         if url.startswith('DemoPrograms/'):
             path = 'https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master'
@@ -184,8 +184,10 @@ def execute_py_file(url, *args, **kwargs):
     k = 5 if js.location.host == 'webedit.com' else 3
     prefix = '/'.join(parts[0:k])
     url = prefix + '/' + url.replace('https://', '').replace('.', '%252E')
-    print('execute_py_file', url)
-    js.location.href = url
+    if popout:
+        js.window.open(url)
+    else:
+        js.location.href = url
 
 def popup(*args, **kwargs):
     op('sg.popup', *args, **kwargs)
@@ -268,6 +270,7 @@ class Control():
 
     __controls = []
     __drag_window = None
+    __event = {'type': None, 'altKey': False, 'ctrlKey': False, 'Shift': False}
 
     def __init__(self, **kwargs):
         self.__controls.append(self)
@@ -320,6 +323,8 @@ class Control():
                 id = target.closest('.window').data('wid')
                 window = Window.get_window(id)
                 window.run_event_loop(WIN_CLOSED)
+        if event.type.startswith('key'):
+            cls.__event = {'type': event.type, 'altKey': event.altKey, 'ctrlKey': event.ctrlKey, 'shiftKey': event.shiftKey}
         # if event.type == 'keyup' or event.type == 'mousewheel':
         #     target = jQuery(event.currentTarget) # sends to body elem
         #     target = jQuery(event.target)
@@ -367,6 +372,7 @@ class Control():
 
         background_color = kwargs.pop('background_color', None)
         if background_color is not None:
+            console.log('HERE', self.elt())
             self.elt().style.background = background_color
 
         if len(args) or len(kwargs):
@@ -465,8 +471,13 @@ class Control():
     def input(self, event): #event_handler
         return
         print('ignored input event')
+    def keydown(self, event): #event_handler
+        return
+        if window._return_keyboard_events:
+            print('ignored keyup event')
     def keyup(self, event): #event_handler
-        # if window._return_keyboard_events:
+        return
+        if window._return_keyboard_events:
             print('ignored keyup event')
     def mousewheel(self, event): #event_handler
         if window._return_keyboard_events:
@@ -492,7 +503,7 @@ class Control():
     # is. Get the value from the control itself. The Column control overloads
     # values() to recurse.
     def subvalues(self):
-        return [(self._key, self.value())]
+        return [(self._key, self.value()), ('--EVENT--', self.__class__.__event)]
 
 class Nop(Control):
     def __init__(self, *args, **kwargs):
@@ -507,10 +518,10 @@ class Body(Control):
         # so that events find their way to a control
         self._key = '-BODY-'
         jQuery('body').data('id', self._id) #.data('key', self._key)
-    def keyup(self, event): #event_handler
-        if window._return_keyboard_events:
-            # event.preventDefault()
-            self._window.run_event_loop(event.key)
+    # def keyup(self, event): #event_handler
+    #     if window._return_keyboard_events:
+    #         # event.preventDefault()
+    #         self._window.run_event_loop(event.key)
     def mousewheel(self, event): #event_handler
         if window._return_keyboard_events:
             # event.preventDefault()
@@ -1331,7 +1342,7 @@ class Window():
     def listen(cls):
         if cls.__event_callback_proxy is None:
             cls.__event_callback_proxy = pyodide.ffi.create_proxy(lambda event: Control.send_event_to_control(event))
-            jQuery('body').on('click change input keyup mousewheel mousemove mousedown mouseup load focusin mouseleave', cls.__event_callback_proxy)
+            jQuery('body').on('click change input keydown keyup mousewheel mousemove mousedown mouseup load focusin mouseleave', cls.__event_callback_proxy)
 
     def close(self):
         if self._timer:
@@ -1341,7 +1352,7 @@ class Window():
             return
         self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
         # if cls.__event_callback_proxy:
-        #     jQuery('body').on('click change input keyup mousewheel mousemove mousedown mouseup load focusin mouseleave', cls.__event_callback_proxy)
+        #     jQuery('body').on('click change input keydown keyup mousewheel mousemove mousedown mouseup load focusin mouseleave', cls.__event_callback_proxy)
         #     if callable(cls.__event_callback_proxy):
         #         cls.__event_callback_proxy.destroy()
         # cls.__event_callback_proxy = None
