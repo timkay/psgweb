@@ -270,7 +270,7 @@ class Control():
 
     __controls = []
     __drag_window = None
-    __event = {'type': None, 'altKey': False, 'ctrlKey': False, 'Shift': False}
+    __key_event = {'altKey': False, 'ctrlKey': False, 'Shift': False}
 
     def __init__(self, **kwargs):
         self.__controls.append(self)
@@ -324,7 +324,7 @@ class Control():
                 window = Window.get_window(id)
                 window.run_event_loop(WIN_CLOSED)
         if event.type.startswith('key'):
-            cls.__event = {'type': event.type, 'altKey': event.altKey, 'ctrlKey': event.ctrlKey, 'shiftKey': event.shiftKey}
+            cls.__key_event = {'altKey': event.altKey, 'ctrlKey': event.ctrlKey, 'shiftKey': event.shiftKey}
         # if event.type == 'keyup' or event.type == 'mousewheel':
         #     target = jQuery(event.currentTarget) # sends to body elem
         #     target = jQuery(event.target)
@@ -503,7 +503,7 @@ class Control():
     # is. Get the value from the control itself. The Column control overloads
     # values() to recurse.
     def subvalues(self):
-        return [(self._key, self.value()), ('--EVENT--', self.__class__.__event)]
+        return [(self._key, self.value()), ('--EVENT--', self.__class__.__key_event)]
 
 class Nop(Control):
     def __init__(self, *args, **kwargs):
@@ -1290,9 +1290,10 @@ class Window():
         if control is None:
             return Nop('Window::__getitem__ is None', key)
         return control
-
     def __setitem__(self, key, value):
         self._control_from_key.get(key).update(value)
+    def elt(self):
+        return jQuery(f'[data-wid={self._id}]')
 
     @property
     def size(self):
@@ -1303,6 +1304,10 @@ class Window():
     def current_location(self):
         pass
     #     return (100, 100)
+    def hide(self):
+        self.elt().css('display', 'none')
+    def un_hide(self):
+        self.elt().css('display', 'inherit')
 
     def bind(self, key, action):
         self._bindings[key.lower()] = action
