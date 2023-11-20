@@ -5,7 +5,6 @@ html {
 }
 body {
     display: flex;
-    margin: 40px 10px 10px 10px;
     background: #ccc;
     justify-content: center;
 }
@@ -39,6 +38,7 @@ svg * {
     justify-content: center;
     font-size: large;
     font-weight: bold;
+    user-select: none;
 }
 .title::after {
     content: '\200b';

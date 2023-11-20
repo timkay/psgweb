@@ -300,6 +300,13 @@ class Control():
             import re
             return int(re.sub('[^0-9]', '', str(k)))
         target = jQuery(event.target)
+        if event.type == 'mousemove' and cls.__drag_window is not None:
+            dx, dy = event.pageX - cls.__mouse_origin[0], event.pageY - cls.__mouse_origin[1]
+            x, y = cls.__window_origin[0] + dx, cls.__window_origin[1] + dy
+            cls.__drag_window.css('left', x)
+            cls.__drag_window.css('top', y)
+        if event.type == 'mouseup' or event.type == 'mouseleave':
+            cls.__drag_window = None
         if target.hasClass('title'):
             if event.type.startswith('mouse'):
                 window = target.closest('.window')
@@ -307,13 +314,6 @@ class Control():
                     cls.__drag_window = window
                     cls.__mouse_origin = (event.pageX, event.pageY)
                     cls.__window_origin = (i(window.css('left')), i(window.css('top')))
-                if event.type == 'mousemove' and cls.__drag_window is not None:
-                    dx, dy = event.pageX - cls.__mouse_origin[0], event.pageY - cls.__mouse_origin[1]
-                    x, y = cls.__window_origin[0] + dx, cls.__window_origin[1] + dy
-                    cls.__drag_window.css('left', x)
-                    cls.__drag_window.css('top', y)
-                if event.type == 'mouseup':
-                    cls.__drag_window = None
         if event.type == 'click':
             if target.hasClass('close'):
                 id = target.closest('.window').data('wid')
@@ -454,7 +454,8 @@ class Control():
         return
         print('ignored click event')
     def focusin(self, event): #event_handler
-        # js.console.log('focusin', event)
+        pass
+    def mouseleave(self, event): #event_handler
         pass
     def change(self, event): #event_handler
         if self._kwargs.get('enable_events'):
@@ -1328,7 +1329,7 @@ class Window():
     def listen(cls):
         if cls.__event_callback_proxy is None:
             cls.__event_callback_proxy = pyodide.ffi.create_proxy(lambda event: Control.send_event_to_control(event))
-            jQuery('body').on('click change input keyup mousewheel mousemove mousedown mouseup load focusin', cls.__event_callback_proxy)
+            jQuery('body').on('click change input keyup mousewheel mousemove mousedown mouseup load focusin mouseleave', cls.__event_callback_proxy)
 
     def close(self):
         if self._timer:
@@ -1338,7 +1339,7 @@ class Window():
             return
         self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
         # if cls.__event_callback_proxy:
-        #     jQuery('body').on('click change input keyup mousewheel mousemove mousedown mouseup load focusin', cls.__event_callback_proxy)
+        #     jQuery('body').on('click change input keyup mousewheel mousemove mousedown mouseup load focusin mouseleave', cls.__event_callback_proxy)
         #     if callable(cls.__event_callback_proxy):
         #         cls.__event_callback_proxy.destroy()
         # cls.__event_callback_proxy = None
