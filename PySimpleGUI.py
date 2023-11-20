@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-debug = 1
+# debug = 1
 
 freeze = False
 #freeze = True
@@ -315,7 +315,6 @@ class Control():
                     cls.__drag_window = window
                     cls.__mouse_origin = (event.pageX, event.pageY)
                     cls.__window_origin = (i(window.css('left')), i(window.css('top')))
-                    console.log('worg', window.css('left'))
         if event.type == 'click':
             if target.hasClass('close'):
                 id = target.closest('.window').data('wid')

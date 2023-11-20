@@ -86,7 +86,7 @@
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
 
-                    if (whileTrueLine.match(/^import\s+pysimplegui\s+as\s+(\S+)/i)) {
+                    if (whileTrueLine.match(/^import\s+pysimplegui\s+as\s+(\w+)/i)) {
                         sg = RegExp.$1
                     }
 
