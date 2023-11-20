@@ -74,8 +74,20 @@
                 `.trimEnd().split(/\n/).slice(1)
 
                 const output = []
-                function addOutput(s) {
-                    output.push(s)
+                function addOutput(n, s) {
+                    const smatch = s.match(/^(\s*)[^\#\s]/)
+                    // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
+                    if (smatch) {
+                        const indent = smatch?.[1].length
+                        // console.log('purge', indent, [...nonlocals.keys()])
+                        for (const entry of nonlocals) {
+                            const  [i, v] = entry
+                            // console.log('purge', entry, indent, i, v, s)
+                            if (i > indent) nonlocals.delete(entry)
+                        }
+                    }
+                        
+                    output.push(adjust(n, s))
                 }
 
                 const lines = file.split(/\r?\n/)
@@ -91,17 +103,17 @@
                         sg = RegExp.$1
                     }
 
-                    const smatch = whileTrueLine.match(/^(\s*)[^\#\s]/)
-                    // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
-                    if (smatch) {
-                        const indent = smatch?.[1].length
-                        // console.log('purge', indent, [...nonlocals.keys()])
-                        for (const entry of nonlocals) {
-                            const  [i, v] = entry
-                            // console.log('purge', entry, indent, i, v)
-                            if (i > indent) nonlocals.delete(entry)
-                        }
-                    }
+                    // const smatch = whileTrueLine.match(/^(\s*)[^\#\s]/)
+                    // // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
+                    // if (smatch) {
+                    //     const indent = smatch?.[1].length
+                    //     // console.log('purge', indent, [...nonlocals.keys()])
+                    //     for (const entry of nonlocals) {
+                    //         const  [n, v] = entry
+                    //         console.log('purge', i, entry, indent, n, v, whileTrueLine)
+                    //         if (n > indent) nonlocals.delete(entry)
+                    //     }
+                    // }
                         
                     // if (smatch?.[1].length < nonlocalsIndent) {
                     //     nonlocals.clear()
@@ -139,7 +151,7 @@
                                 }
                                 eventLoopLine = spaces + statements.join('; ')
                             }
-                            addOutput(adjust(delta1, eventLoopLine))
+                            addOutput(delta1, eventLoopLine)
                         }
             
                         // find the first line that is outside the loop
@@ -151,11 +163,11 @@
                             // line is in the loop if it is indented further than
                             // the `for True:`
                             if (delta > 0) {
-                                addOutput(adjust(delta2, loopLine))
+                                addOutput(delta2, loopLine)
                             } 
                             if (delta <= 0 || i + 1 === lines.length) {
                                 const deltax = deltaTo(whileTrueLine, 'x')
-                                addOutput(adjust(deltax + 8, 'return'))
+                                addOutput(deltax + 8, 'return')
             
                                 // find remaining lines that are indented same as
                                 // `while True:` (whileTrueLine), which include
@@ -165,12 +177,12 @@
                                     const baseLine = lines[i]
                                     const delta = deltaTo(baseLine, whileTrueLine)
                                     if (delta >= 0) {
-                                        addOutput(adjust(delta2, baseLine))
+                                        addOutput(delta2, baseLine)
                                     }
                                     const atEnd = i === lines.length - 1
                                     if (delta < 0 || atEnd) {
-                                        addOutput(adjust(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`))
-                                        if (!atEnd) addOutput(baseLine)
+                                        addOutput(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`)
+                                        if (!atEnd) addOutput(0, baseLine)
                                         break
                                     }
                                 }
@@ -180,7 +192,7 @@
                         continue
                     }
             
-                    addOutput(whileTrueLine)
+                    addOutput(0, whileTrueLine)
                     // const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=\s*(?:([a-z_][a-z_0-9]*)\s*=)?/)
                     const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/)
                     if (match) {
