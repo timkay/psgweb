@@ -109,7 +109,7 @@
                     // }
 
                     // Copy lines until `while True:`
-                    const haveWindow = globals.has('window') || globals.has('window1') || globals.has('window2')
+                    const haveWindow = globals.has('window') || globals.has('window1') || globals.has('window2') || globals.has('window3')
                             || [...nonlocals.keys()].some(([_, key]) => key.startsWith('window'))
                     if (haveWindow && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
                         // whileTrueLine contains the `while True:`
@@ -163,11 +163,11 @@
                                 for (; i < lines.length; i++) {
                                     const baseLine = lines[i]
                                     const delta = deltaTo(baseLine, whileTrueLine)
-                                    if (delta == 0) {
+                                    if (delta >= 0) {
                                         addOutput(adjust(delta2, baseLine))
                                     }
                                     const atEnd = i === lines.length - 1
-                                    if (delta || atEnd) {
+                                    if (delta < 0 || atEnd) {
                                         addOutput(adjust(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`))
                                         if (!atEnd) addOutput(baseLine)
                                         break
@@ -181,7 +181,7 @@
             
                     addOutput(whileTrueLine)
                     // const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=\s*(?:([a-z_][a-z_0-9]*)\s*=)?/)
-                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/)
+                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/)
                     if (match) {
                         if (match[1].length) {
                             if (!globals.has(match[2])) {
@@ -190,8 +190,13 @@
                             if (match[3]?.length && !globals.has(match[3])) {
                                 nonlocals.add([match[1].length, match[3]])
                             }
+                            if (match[4]?.length && !globals.has(match[4])) {
+                                nonlocals.add([match[1].length, match[4]])
+                            }
                         } else {
                             globals.add(match[2])
+                            if (match[3]) globals.add(match[3])
+                            if (match[4]) globals.add(match[4])
                         }
                     }
                 }

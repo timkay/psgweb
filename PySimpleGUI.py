@@ -373,7 +373,7 @@ class Control():
         background_color = kwargs.pop('background_color', None)
         if background_color is not None:
             console.log('HERE', self.elt())
-            self.elt().style.background = background_color
+            self.elt().css('background', background_color)
 
         if len(args) or len(kwargs):
             nop('Control::update', *args, **kwargs)
