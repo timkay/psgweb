@@ -35,7 +35,7 @@
 
             // Load additional assets that are relative to base
             const base = location.href.split(/\//).splice(0, location.host === 'webedit.com'? 5: 3).join('/')
-            $('head').append(`<link rel="stylesheet" href="${base}/styles.css?2">`)
+            $('head').append(`<link rel="stylesheet" href="${base}/styles.css?${Math.random()}">`)
             "use strict";
 
             const global_say = globalThis.say

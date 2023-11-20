@@ -9,7 +9,7 @@ freeze = False
 
 initial = True
 #initial = False
-
+3
 import js
 from js import jQuery, setTimeout, clearTimeout, console
 import pyodide.ffi
@@ -267,6 +267,7 @@ def layout_to_html(layout, html=''):
 class Control():
 
     __controls = []
+    __drag_window = None
 
     def __init__(self, **kwargs):
         self.__controls.append(self)
@@ -295,12 +296,29 @@ class Control():
 
     @classmethod
     def send_event_to_control(cls, event):
-        if event.type == 'mousemove': return
+        def i(k):
+            import re
+            return int(re.sub('[^0-9]', '', str(k)))
         target = jQuery(event.target)
+        if target.hasClass('title'):
+            if event.type.startswith('mouse'):
+                window = target.closest('.window')
+                if event.type == 'mousedown':
+                    cls.__drag_window = window
+                    cls.__mouse_origin = (event.pageX, event.pageY)
+                    cls.__window_origin = (i(window.css('left')), i(window.css('top')))
+                if event.type == 'mousemove' and cls.__drag_window is not None:
+                    dx, dy = event.pageX - cls.__mouse_origin[0], event.pageY - cls.__mouse_origin[1]
+                    x, y = cls.__window_origin[0] + dx, cls.__window_origin[1] + dy
+                    cls.__drag_window.css('left', x)
+                    cls.__drag_window.css('top', y)
+                if event.type == 'mouseup':
+                    cls.__drag_window = None
         if event.type == 'click':
             if target.hasClass('close'):
                 id = target.closest('.window').data('wid')
-                Window.get_window(id).run_event_loop(WIN_CLOSED)
+                window = Window.get_window(id)
+                window.run_event_loop(WIN_CLOSED)
         # if event.type == 'keyup' or event.type == 'mousewheel':
         #     target = jQuery(event.currentTarget) # sends to body elem
         #     target = jQuery(event.target)
@@ -451,6 +469,9 @@ class Control():
     def mousewheel(self, event): #event_handler
         if window._return_keyboard_events:
             print('ignored mousewheel event')
+    def mousedown(self, event): #event_handler
+        if self._window._return_keyboard_events:
+            print('ignored mousedown event')
     def mousemove(self, event): #event_handler
         return
         return op('Control::mousemove', (event.offsetX, event.offsetY))
@@ -459,6 +480,9 @@ class Control():
             window.user_bind_event.x = event.offsetX
             window.user_bind_event.y = event.offsetY
             self._window.run_event_loop(action)
+    def mouseup(self, event): #event_handler
+        if self._window._return_keyboard_events:
+            print('ignored mouseup event')
     def timeout(self, event): #event_handler
         pass
 
@@ -1190,8 +1214,12 @@ class UserBindEvent:
 class Window():
     __recent_closed_callback_to_event_loop = None
     __event_callback_proxy = None
-    __event_callback_to_event_loop = None
+    __callback_to_event_loop = None
     __windows = []
+
+    __psg_window = None
+    __psg_event = None
+    __psg_values = None
 
     @classmethod
     def get_window(cls, i):
@@ -1300,17 +1328,17 @@ class Window():
     def listen(cls):
         if cls.__event_callback_proxy is None:
             cls.__event_callback_proxy = pyodide.ffi.create_proxy(lambda event: Control.send_event_to_control(event))
-            jQuery('body').on('click change input keyup mousewheel mousemove load focusin', cls.__event_callback_proxy)
+            jQuery('body').on('click change input keyup mousewheel mousemove mousedown mouseup load focusin', cls.__event_callback_proxy)
 
     def close(self):
         if self._timer:
             clearTimeout(self._timer)
             self._timer = None
-        if not self.__class__.__callback_to_event_loop:
+        if self.__class__.__callback_to_event_loop is None:
             return
         self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
         # if cls.__event_callback_proxy:
-        #     jQuery('body').on('click change input keyup mousewheel mousemove load focusin', cls.__event_callback_proxy)
+        #     jQuery('body').on('click change input keyup mousewheel mousemove mousedown mouseup load focusin', cls.__event_callback_proxy)
         #     if callable(cls.__event_callback_proxy):
         #         cls.__event_callback_proxy.destroy()
         # cls.__event_callback_proxy = None
@@ -1375,7 +1403,7 @@ class Window():
     def get_read(cls):
         return cls.__psg_window, cls.__psg_event, cls.__psg_values
 
-    def run_event_loop(self, psg_event = TIMEOUT_EVENT):
+    def run_event_loop(self, psg_event=TIMEOUT_EVENT):
         self.set_read(self, psg_event, self.subvalues())
         if self.__class__.__callback_to_event_loop:
             self.__class__.__callback_to_event_loop()
