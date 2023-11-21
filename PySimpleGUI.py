@@ -1052,7 +1052,6 @@ class Graph(Control):
         pass
     def delete_figure(self, shape, *args, **kwargs):
         self._shapes.remove(shape)
-        print(len(self._shapes), 'shapes')
     def bring_figure_to_front(*args, **kwargs):
         pass
 
@@ -1063,7 +1062,11 @@ class Graph(Control):
     def erase(self):
         self._shapes.clear()
     def render(self):
-        self.get_ctx().clearRect(0, 0, self._w, self._h)
+        ctx = self.get_ctx()
+        ctx.save()
+        ctx.resetTransform()
+        ctx.clearRect(0, 0, self._w, self._h)
+        ctx.restore()
         for shape in self._shapes:
             shape.render()
 
