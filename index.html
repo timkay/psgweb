@@ -91,7 +91,7 @@
                 }
 
                 const lines = file.split(/\r?\n/)
-                const globals = new Set()
+                const globals = new Set(['lastxy'])
                 const nonlocals = new Set()
                 let nonlocalsIndent = 0
                 let sg = 'sg'
@@ -343,13 +343,13 @@
                             sys.exit = exit
                     `]
 
-                    function load(pkg, init) {
+                    function load(pkg, init = '') {
                         packages.push(pkg)
                         promises.push(pyodide.loadPackage(pkg))
                         config.push(init)
                     }
 
-                    if (mainpy.includes(' matplotlib') || mainpy.includes(' PIL')) {
+                    if (mainpy.includes(' matplotlib')) {
                         load('matplotlib', `
                             import PySimpleGUI as sg
                             import matplotlib
@@ -358,16 +358,11 @@
                     }
 
                     if (mainpy.includes(' numpy')) {
-                        load('numpy', `
-                        `)
+                        load('numpy')
                     }
 
                     if (mainpy.includes(' PIL')) {
-                        load('pillow', `
-                            import PySimpleGUI as sg
-                            import matplotlib
-                            matplotlib.use = lambda *args: None
-                        `)
+                        load('pillow')
                     }
 
                     if (mainpy.includes('-demos folder-')) {

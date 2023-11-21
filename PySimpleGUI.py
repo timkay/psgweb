@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-debug = 1
+# debug = 1
 
 freeze = False
 freeze = True
@@ -151,7 +151,9 @@ def op(f, *args, **kwargs):
     print(f'{f} (pass) {args} {kwargs}')
 
 def read_all_windows(timeout=None):
-    return Window.get_read()
+    psg_window, psg_event, psg_values = Window.get_read()
+    if debug: print('read_all_windows', psg_window, psg_event, psg_values)
+    return psg_window, psg_event, psg_values
 
 
 def user_settings_get_entry(key, default=None):
@@ -287,6 +289,7 @@ class Control():
         self._key = kwargs.pop('key', kwargs.pop('k', None))
         self._kwargs = kwargs
         self.metadata = kwargs.pop('metadata', None)
+        self._enable_events = kwargs.pop('enable_events', False)
         if debug >= 2: print('Control::__init__', self._key, 'metadata', self.metadata, kwargs)
         self._units = 'em'
         self.visible = True
@@ -294,8 +297,8 @@ class Control():
     def contents_changed(self):
         pass
 
-    def run_event_loop_with_key(self):
-        self._window.run_event_loop(self._key)
+    def run_event_loop_with_key(self, suffix=''):
+        self._window.run_event_loop(self._key + suffix)
 
     @classmethod
     def render_controls(cls, window):
@@ -315,7 +318,7 @@ class Control():
         if target.hasClass('title'):
             if event.type.startswith('mouse'):
                 window = target.closest('.window')
-                if event.type == 'mousedown' and event.button == 1:
+                if event.type == 'mousedown' and event.button == 0:
                     cls.__drag_window = window
                     cls.__mouse_origin = (event.pageX, event.pageY)
                     cls.__window_origin = (leadint(window.css('left')), leadint(window.css('top')))
@@ -470,7 +473,7 @@ class Control():
     def mouseleave(self, event): #event_handler
         pass
     def change(self, event): #event_handler
-        if self._kwargs.get('enable_events'):
+        if self._enable_events:
             print('change', self._key)
             self.run_event_loop_with_key()
     def input(self, event): #event_handler
@@ -575,7 +578,6 @@ T = Text
 class InputText(Control):
     def __init__(self, text=None, **kwargs):
         super().__init__(**kwargs)
-        self._enable_events = kwargs.pop('enable_events', None)
     def update(self, text=None, *args, **kwargs):
         if text is not None:
             self.elt().val(text)
@@ -791,7 +793,7 @@ class Radio(Control):
     def value(self):
         return jQuery(f':checked[data-id={self._id}]').length > 0
     def change(self, *args, **kwargs):
-        nop('Radio::change', *args, **kwargs)
+        self.run_event_loop_with_key()
 
 R = Radio
 
@@ -982,6 +984,8 @@ class Graph(Control):
         self._ctx = None
         self._value = None
         self._transform = None
+        self._dragging = False
+        self._lastxy = (0, 0)
 
     def to_html(self):
         return self.to_tag('canvas', f'class="pyodideMplTarget" width="{self._w}" height="{self._h}"')
@@ -989,13 +993,38 @@ class Graph(Control):
     def value(self):
         return self._value
 
-    def click(self, event): #event_handler
-        if self._key is not None:
-            m = self._transform
-            if m:
-                x, y = event.offsetX, event.offsetY
-                self._value = (x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f)
+    def get_figures_at_location(self, xy):
+        return []
+
+    # def click(self, event): #event_handler
+    #     if self._key is not None:
+    #         m = self._transform
+    #         if m:
+    #             x, y = event.offsetX, event.offsetY
+    #             self._value = (x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f)
+    #             self.run_event_loop_with_key()
+    def mousedown(self, event): #event_handler
+        if self._enable_events:
+            if event.button == 0:
+                self._dragging = True
+                self._lastxy = (event.offsetX, event.offsetY)
                 self.run_event_loop_with_key()
+    def mousemove(self, event): #event_handler
+        if self._enable_events:
+            if self._dragging:
+                self._lastxy = (event.offsetX, event.offsetY)
+                self.run_event_loop_with_key()
+    def mouseup(self, event): #event_handler
+        if self._enable_events:
+            if event.button == 0:
+                self._dragging = False
+                self.run_event_loop_with_key('+UP')
+    def value(self):
+        m = self._transform
+        if m:
+            x, y = self._lastxy
+            return (x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f)
+        return self._lastxy
 
     @property
     def tk_canvas(self):
@@ -1021,8 +1050,9 @@ class Graph(Control):
         shape.MoveFigure(*args, **kwargs)
     def relocate_figure(*args, **kwargs):
         pass
-    def delete_figure(*args, **kwargs):
-        pass
+    def delete_figure(self, shape, *args, **kwargs):
+        self._shapes.remove(shape)
+        print(len(self._shapes), 'shapes')
     def bring_figure_to_front(*args, **kwargs):
         pass
 
@@ -2758,10 +2788,6 @@ def theme(new_theme=None):
 theme(OFFICIAL_PYSIMPLEGUI_THEME)
 
 # See https://stackoverflow.com/a/64386921/24558
-
-
-
-
 
 
 
