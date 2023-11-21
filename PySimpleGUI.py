@@ -2,10 +2,10 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-# debug = 1
+debug = 1
 
 freeze = False
-#freeze = True
+freeze = True
 
 initial = True
 #initial = False
@@ -135,7 +135,7 @@ sys.modules['win32con'] = win32con_module('win32con')
 version = '0.1'
 tclversion_detailed = '0.0'
 
-WINDOW_CLOSED = WIN_CLOSED = '__close__'
+WINDOW_CLOSED = WIN_CLOSED = None
 TIMEOUT_EVENT = '__TIMEOUT__'
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
 MENU_RIGHT_CLICK_EDITME_EXIT = '__editme__'
@@ -265,6 +265,11 @@ def layout_to_html(layout, html=''):
         html += '</div>'
     return html
 
+def leadint(k):
+    import re
+    a, = re.findall(r'^[\-\d]+', str(k))
+    return int(a)
+
 
 class Control():
 
@@ -299,10 +304,6 @@ class Control():
 
     @classmethod
     def send_event_to_control(cls, event):
-        def i(k):
-            import re
-            a, = re.findall(r'^[\-\d]+', str(k))
-            return int(a)
         target = jQuery(event.target)
         if event.type == 'mousemove' and cls.__drag_window is not None:
             dx, dy = event.pageX - cls.__mouse_origin[0], event.pageY - cls.__mouse_origin[1]
@@ -314,10 +315,10 @@ class Control():
         if target.hasClass('title'):
             if event.type.startswith('mouse'):
                 window = target.closest('.window')
-                if event.type == 'mousedown':
+                if event.type == 'mousedown' and event.button == 1:
                     cls.__drag_window = window
                     cls.__mouse_origin = (event.pageX, event.pageY)
-                    cls.__window_origin = (i(window.css('left')), i(window.css('top')))
+                    cls.__window_origin = (leadint(window.css('left')), leadint(window.css('top')))
         if event.type == 'click':
             if target.hasClass('close'):
                 id = target.closest('.window').data('wid')
@@ -342,6 +343,10 @@ class Control():
     def get_control(cls, id):
         return cls.__controls[id]
 
+    def bind(self, *args, **kwargs):
+        nop('Control::bind', args, kwargs)
+    def set_cursor(self, *args, **kwargs):
+        op('Control::set_cursor', *args, **kwargs)
     def render(self):
         pass
     def elt(self):
@@ -787,6 +792,8 @@ class Radio(Control):
         return jQuery(f':checked[data-id={self._id}]').length > 0
     def change(self, *args, **kwargs):
         nop('Radio::change', *args, **kwargs)
+
+R = Radio
 
 class ProgressBar(Control):
     def __init__(self, max_value, **kwargs):
@@ -1264,6 +1271,9 @@ class Window():
 
         self.user_bind_event = UserBindEvent()
 
+        w, h = self.size
+        self.move((jQuery(js.window).width() - w) / 2, (jQuery(js.window).height() - h) / 2)
+
         # FireFox doesn't support :has, so...
         # align columns to top but everything else to middle
         jQuery('#root').find('.row > .column').parent().css('align-items', 'flex-start')
@@ -1296,13 +1306,17 @@ class Window():
         return jQuery(f'[data-wid={self._id}]')
 
     @property
-    def size(self):
-        console.log('IN SIZE')
-        return (100, 100)
-    def move(self, *args, **kwargs):
-        nop('Window::move', *args, **kwargs)
+    def size(self, *args, **kwargs):
+        op('Window::size', *args, **kwargs)
+        op('Window::size', self.elt().width(), self.elt().height())
+        return [self.elt().width(), self.elt().height()]
+    def move(self, x, y, *args, **kwargs):
+        op('Window::move', x, y, *args, **kwargs)
+        self.elt().css('left', x).css('top', y)
     def current_location(self):
-        return (100, 100)
+        xy = (leadint(self.elt().css('left')), leadint(self.elt().css('top')))
+        op('Window::current_location', xy)
+        return xy
     def hide(self):
         self.elt().css('display', 'none')
     def un_hide(self):
@@ -1335,10 +1349,6 @@ class Window():
         pass
     def visibility_changed(self):
         pass
-
-    @property
-    def size(*args, **kwargs):
-        nop('Window::size', *args, **kwargs)
     def set_min_size(*args, **kwargs):
         nop('Window::set_min_size', *args, **kwargs)
 
