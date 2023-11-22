@@ -1169,6 +1169,12 @@ class Graph(Control):
     def move_figure(self, shape, *args, **kwargs):
         shape.move_figure(*args, **kwargs)
     MoveFigure = move_figure
+    def bring_figure_to_front(self, shape):
+        self._shapes.remove(shape)
+        self._shapes.append(shape)
+    def send_figure_to_back(self, shape):
+        self._shapes.remove(shape)
+        self._shapes.insert(0, shape)
     def relocate_figure(*args, **kwargs):
         pass
     def delete_figure(self, shape, *args, **kwargs):
