@@ -91,7 +91,7 @@
                 }
 
                 const lines = file.split(/\r?\n/)
-                const globals = new Set(['lastxy'])
+                const globals = new Set(['lastxy', 'drag_figures'])
                 const nonlocals = new Set()
                 let nonlocalsIndent = 0
                 let sg = 'sg'

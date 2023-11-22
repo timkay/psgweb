@@ -944,12 +944,13 @@ class GraphShape:
         fill = kwargs.get('fill')
         if fill:
             self._fill = fill
-    def MoveFigure(self, x, y):
+    def move_figure(self, x, y):
         if self._location is None:
             self._location = (x, y)
         else:
             xt, yt = self._location
             self._location = (xt + x, yt + y)
+    MoveFigure = move_figure
     def render(self):
         ctx = self._graph.get_ctx()
         ctx.fillStyle = self._fill
@@ -965,6 +966,15 @@ class GraphShape:
         ctx.stroke()
         if self._location is not None:
             ctx.restore()
+    def hit(self, xy):
+        x, y = xy
+        if self._location is not None:
+            lx, ly = self._location
+            x -= lx
+            y -= ly
+        return self.hitter(x, y)
+    def hitter(self, x, y):
+        return False
 
 class GraphArc(GraphShape):
     def __init__(self, graph, top_left, bottom_right, extent, start_angle, *args, **kwargs):
@@ -983,6 +993,10 @@ class GraphCircle(GraphShape):
         self._radius = radius
     def renderer(self, ctx):
         ctx.arc(*self._center_location, self._radius, 0, 360)
+    def hitter(self, x, y):
+        cx, cy = self._center_location
+        dist2 = (x - cx)**2 + (y - cy)**2
+        return dist2 <= self._radius**2
 class GraphImage(GraphShape):
     def __init__(self, graph, data, *args, **kwargs):
         super().__init__(graph, *args, **kwargs)
@@ -1002,26 +1016,47 @@ class GraphImage(GraphShape):
         ctx.scale(1, -1)
         ctx.drawImage(image, 0, 0)
         ctx.restore()
+    def hitter(self, x, y):
+        image = self._image
+        w, h = image.width, image.height
+        return 0 <= x and x <= w and 0 <= y and y <= h
 class GraphLine(GraphShape):
     def __init__(self, graph, point_from, point_to, *args, **kwargs):
         super().__init__(graph, *args, **kwargs)
         self._point_from = point_from
         self._point_to = point_to
     def renderer(self, ctx):
-        (x0, y0), (x1, y1) = (self._point_from, self._point_to)
-        ctx.moveTo(x0, y0)
-        ctx.lineTo(x1, y1)
+        (x1, y1), (x2, y2) = (self._point_from, self._point_to)
+        ctx.moveTo(x1, y1)
+        ctx.lineTo(x2, y2)
         if ctx.strokeStyle == 'rgba(0, 0, 0, 0)':
             ctx.strokeStyle = 'black'
+    def hitter(self, x0, y0):
+        (x1, y1), (x2, y2) = (self._point_from, self._point_to)
+        x10 = x1 - x0
+        y10 = y1 - y0
+        x21 = x2 - x1
+        y21 = y2 - y1
+        x20 = x2 - x0
+        y20 = y2 - y0
+        d212 = x21**2 + y21**2
+        d201 = x10**2 + y10**2
+        d202 = x20**2 + y20**2
+        return (x21 * y10 - x10 * y21)**2 / d212 < 36 and d201 < d212 and d202 < d212
+        
 class GraphRectangle(GraphShape):
     def __init__(self, graph, top_left, bottom_right, *args, **kwargs):
         super().__init__(graph, *args, **kwargs)
-        self._top_left = top_left
-        self._bottom_right = bottom_right
+        self._x1 = min(top_left[0], bottom_right[0])
+        self._x2 = max(top_left[0], bottom_right[0])
+        self._y1 = min(top_left[1], bottom_right[1])
+        self._y2 = max(top_left[1], bottom_right[1])
     def renderer(self, ctx):
-        x, y = self._top_left[0], self._bottom_right[1]
-        w, h = self._bottom_right[0] - x, self._top_left[1] - y
+        x, y = self._x1, self._y1
+        w, h = self._x2 - x, self._y2 - y
         ctx.rect(x, y, w, h)
+    def hitter(self, x, y):
+        return self._x1 <= x and x <= self._x2 and self._y1 <= y and y <= self._y2
 class GraphPolygon(GraphShape):
     def __init__(self, graph, path, *args, **kwargs):
         super().__init__(graph, *args, **kwargs)
@@ -1072,12 +1107,6 @@ class Graph(Control):
     def value(self):
         return self._value
 
-    def get_figures_at_location(self, xy):
-        shapes = []
-        for shape in self._shapes:
-            pass
-        return shapes
-
     # def click(self, event): #event_handler
     #     if self._key is not None:
     #         m = self._transform
@@ -1125,10 +1154,17 @@ class Graph(Control):
             self._transform = ctx.getTransform().invertSelf()
         return self._ctx
 
+    def get_figures_at_location(self, xy):
+        shapes = []
+        for shape in self._shapes:
+            if shape.hit(xy):
+                shapes.append(shape)
+        return shapes
+
     def itemconfig(self, shape, **kwargs):
         shape.itemconfig(**kwargs)
     def move_figure(self, shape, *args, **kwargs):
-        shape.MoveFigure(*args, **kwargs)
+        shape.move_figure(*args, **kwargs)
     MoveFigure = move_figure
     def relocate_figure(*args, **kwargs):
         pass
@@ -1150,7 +1186,7 @@ class Graph(Control):
     def draw_arc(self, top_left, bottom_right, extent, start_angle, *args, **kwargs):
         return GraphArc(self, top_left, bottom_right, extent, start_angle, *args, **kwargs)
     def draw_circle(self, center_location, radius, *args, **kwargs):
-        return GraphCircle(self, center_location, radius, *args, **kwargs)
+        return GraphCircle(self, center_location, abs(radius), *args, **kwargs)
     def draw_point(self, center, size=2, *args, **kwargs):
         return GraphCircle(self, center, size / 2, *args, **kwargs)
     def draw_oval(self, *args, **kwargs):
