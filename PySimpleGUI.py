@@ -5,7 +5,7 @@ debug = False
 # debug = 1
 
 freeze = False
-freeze = True
+# freeze = True
 
 initial = True
 #initial = False
@@ -923,19 +923,19 @@ class MenubarCustom(Control):
         nop(self.__class__.__name__, *args, **kwargs)
 
 class GraphShape:
-    def __init__(self, ctx, renderer, *args, **kwargs):
+    def __init__(self, graph, *args, **kwargs):
 
-        self._ctx = ctx
-        self._renderer = renderer
+        graph._shapes.append(self)
+        self._graph = graph
         self._args = args
         self._kwargs = kwargs
 
         # must be transparent or Demo_Graph_Drawing shows filled arc
-        self._fill = kwargs.get('fill_color', kwargs.get('color', 'transparent'))
-        self._stroke = kwargs.get('line_color', kwargs.get('arc_color', kwargs.get('color', 'white')))
-        self._width = kwargs.get('line_width', kwargs.get('width', 1))
-        self._font = kwargs.get('font', 'Courier 10')
-        self._location = kwargs.get('location', None)
+        self._fill = kwargs.get('fill_color', kwargs.pop('color', 'transparent'))
+        self._stroke = kwargs.get('line_color', kwargs.pop('arc_color', kwargs.pop('color', 'black')))
+        self._width = kwargs.pop('line_width', kwargs.pop('width', 1))
+        self._font = kwargs.pop('font', 'Courier 10')
+        self._location = kwargs.pop('location', None)
         self._location = None
 
         self._cache = None
@@ -951,7 +951,7 @@ class GraphShape:
             xt, yt = self._location
             self._location = (xt + x, yt + y)
     def render(self):
-        ctx = self._ctx
+        ctx = self._graph.get_ctx()
         ctx.fillStyle = self._fill
         ctx.strokeStyle = self._stroke
         ctx.lineWidth = self._width
@@ -960,11 +960,89 @@ class GraphShape:
             ctx.save()
             ctx.translate(*self._location)
         ctx.beginPath()
-        self._renderer(self, *self._args)
+        self.renderer(ctx)
         ctx.fill()
         ctx.stroke()
         if self._location is not None:
             ctx.restore()
+
+class GraphArc(GraphShape):
+    def __init__(self, graph, top_left, bottom_right, extent, start_angle, *args, **kwargs):
+        super().__init__(graph, *args, **kwargs)
+        self._top_left = top_left
+        self._bottom_right = bottom_right
+        self._start_angle, self._extent = start_angle * math.pi / 180, (extent + start_angle) * math.pi / 180
+    def renderer(self, ctx):
+        x, y = (self._top_left[0] + self._bottom_right[0]) / 2, (self._top_left[1] + self._bottom_right[1]) / 2
+        radiusX, radiusY = abs(self._bottom_right[0] - self._top_left[0]) / 2, abs(self._bottom_right[1] - self._top_left[1]) / 2
+        ctx.ellipse(x, y, radiusX, radiusY, 0, self._start_angle, self._extent, False)
+class GraphCircle(GraphShape):
+    def __init__(self, graph, center_location, radius, *args, **kwargs):
+        super().__init__(graph, *args, **kwargs)
+        self._center_location = center_location
+        self._radius = radius
+    def renderer(self, ctx):
+        ctx.arc(*self._center_location, self._radius, 0, 360)
+class GraphImage(GraphShape):
+    def __init__(self, graph, data, *args, **kwargs):
+        super().__init__(graph, *args, **kwargs)
+        data = str(data, encoding='utf8')
+        self._image = js.document.createElement('img')
+        self._image.src = f'data:image/jpeg;base64,{data}'
+        self._image.addEventListener('load', pyodide.ffi.create_once_callable(lambda event: self.render()), {'once': True}) #'
+    def renderer(self, ctx):
+        if self._image is None:
+            print('self._image is None')
+            return
+        image = self._image
+        ctx.save()
+        # if self._location:
+        #     ctx.translate(*self._location)
+        ctx.translate(0, image.height)
+        ctx.scale(1, -1)
+        ctx.drawImage(image, 0, 0)
+        ctx.restore()
+class GraphLine(GraphShape):
+    def __init__(self, graph, point_from, point_to, *args, **kwargs):
+        super().__init__(graph, *args, **kwargs)
+        self._point_from = point_from
+        self._point_to = point_to
+    def renderer(self, ctx):
+        (x0, y0), (x1, y1) = (self._point_from, self._point_to)
+        ctx.moveTo(x0, y0)
+        ctx.lineTo(x1, y1)
+        if ctx.strokeStyle == 'rgba(0, 0, 0, 0)':
+            ctx.strokeStyle = 'black'
+class GraphRectangle(GraphShape):
+    def __init__(self, graph, top_left, bottom_right, *args, **kwargs):
+        super().__init__(graph, *args, **kwargs)
+        self._top_left = top_left
+        self._bottom_right = bottom_right
+    def renderer(self, ctx):
+        x, y = self._top_left[0], self._bottom_right[1]
+        w, h = self._bottom_right[0] - x, self._top_left[1] - y
+        ctx.rect(x, y, w, h)
+class GraphPolygon(GraphShape):
+    def __init__(self, graph, path, *args, **kwargs):
+        super().__init__(graph, *args, **kwargs)
+        self._path = path
+    def renderer(self, ctx):
+        ctx.moveTo(*self._path[0])
+        for v in self._path:
+            ctx.lineTo(*v)
+class GraphText(GraphShape):
+    def __init__(self, graph, text, location, *args, **kwargs):
+        super().__init__(graph, *args, **kwargs)
+        self._text = text
+        self._location = location
+    def renderer(self, ctx):
+        ctx.save()
+        ctx.textAlign = 'center'
+        ctx.translate(0, -6)
+        ctx.scale(1.75, 1.75)
+        ctx.scale(1, -1)
+        ctx.strokeText(self._text, 0, 0);
+        ctx.restore()
 
 class Graph(Control):
 
@@ -985,6 +1063,7 @@ class Graph(Control):
         self._value = None
         self._transform = None
         self._dragging = False
+        self._ctx = None
         self._lastxy = (0, 0)
 
     def to_html(self):
@@ -994,7 +1073,10 @@ class Graph(Control):
         return self._value
 
     def get_figures_at_location(self, xy):
-        return []
+        shapes = []
+        for shape in self._shapes:
+            pass
+        return shapes
 
     # def click(self, event): #event_handler
     #     if self._key is not None:
@@ -1032,17 +1114,16 @@ class Graph(Control):
     TKCanvas = tk_canvas
 
     def get_ctx(self):
-        if self._ctx:
-            return self._ctx
-        self._ctx = ctx = self.elt().get(0).getContext('2d')
-        (l, b), (r, t) = self._bl, self._tr
-        if r != l and t != b:
-            ctx.translate(0, self._h)
-            ctx.scale(1, -1)
-            ctx.scale(self._w / (r - l), self._h / (t - b))
-            ctx.translate(-l, -b)
-        self._transform = ctx.getTransform().invertSelf()
-        return ctx
+        if self._ctx is None:
+            self._ctx = ctx = self.elt().get(0).getContext('2d')
+            (l, b), (r, t) = self._bl, self._tr
+            if r != l and t != b:
+                ctx.translate(0, self._h)
+                ctx.scale(1, -1)
+                ctx.scale(self._w / (r - l), self._h / (t - b))
+                ctx.translate(-l, -b)
+            self._transform = ctx.getTransform().invertSelf()
+        return self._ctx
 
     def itemconfig(self, shape, **kwargs):
         shape.itemconfig(**kwargs)
@@ -1054,11 +1135,6 @@ class Graph(Control):
         self._shapes.remove(shape)
     def bring_figure_to_front(*args, **kwargs):
         pass
-
-    def add_shape(self, renderer, *args, **kwargs):
-        shape = GraphShape(self.get_ctx(), renderer, *args, **kwargs)
-        self._shapes.append(shape)
-        return shape
     def erase(self):
         self._shapes.clear()
     def render(self):
@@ -1071,77 +1147,25 @@ class Graph(Control):
             shape.render()
 
     def draw_arc(self, top_left, bottom_right, extent, start_angle, *args, **kwargs):
-        def renderer(self, top_left, bottom_right, extent, start_angle):
-            start_angle, extent = start_angle * math.pi / 180, (extent + start_angle) * math.pi / 180
-            x, y = (top_left[0] + bottom_right[0]) / 2, (top_left[1] + bottom_right[1]) / 2
-            radiusX, radiusY = abs(bottom_right[0] - top_left[0]) / 2, abs(bottom_right[1] - top_left[1]) / 2
-            self._ctx.ellipse(x, y, radiusX, radiusY, 0, start_angle, extent, False)
-        return self.add_shape(renderer, top_left, bottom_right, extent, start_angle, *args, **kwargs)
+        return GraphArc(self, top_left, bottom_right, extent, start_angle, *args, **kwargs)
     def draw_circle(self, center_location, radius, *args, **kwargs):
-        def renderer(self, center_location, radius):
-            self._ctx.arc(*center_location, radius, 0, 360)
-        return self.add_shape(renderer, center_location, radius, *args, **kwargs)
+        return GraphCircle(self, center_location, radius, *args, **kwargs)
     def draw_point(self, center, size=2, *args, **kwargs):
-        return self.draw_circle(center, size / 2, *args, **kwargs)
+        return GraphCircle(self, center, size / 2, *args, **kwargs)
     def draw_oval(self, *args, **kwargs):
         return self.draw_arc(*args, 360, 0, **kwargs)
     def create_oval(self, x0, y0, x1, y1, *args, **kwargs):
         return self.draw_arc((x0, y1), (x1, y0), 360, 0, *args, **kwargs)
-
     def draw_image(self, data, *args, **kwargs):
-        def renderer(shape, data):
-            if shape._cache is None:
-                data = str(data, encoding='utf8')
-                shape._cache = image = js.document.createElement('img')
-                image.src = f'data:image/jpeg;base64,{data}'
-                image.addEventListener('load', pyodide.ffi.create_once_callable(lambda event: shape.render()), {'once': True}) #'
-                return
-            image = shape._cache
-            ctx = shape._ctx
-            ctx.save()
-            # if self._location:
-            #     ctx.translate(*self._location)
-            ctx.translate(0, image.height)
-            ctx.scale(1, -1)
-            ctx.drawImage(image, 0, 0)
-            ctx.restore()
-        return self.add_shape(renderer, data, *args, **kwargs)
-
+        return GraphImage(self, data, *args, **kwargs)
     def draw_line(self, point_from, point_to, *args, **kwargs):
-        def renderer(self, point_from, point_to):
-            (x0, y0), (x1, y1) = (point_from, point_to)
-            self._ctx.moveTo(x0, y0)
-            self._ctx.lineTo(x1, y1)
-            if self._ctx.strokeStyle == 'rgba(0, 0, 0, 0)':
-                self._ctx.strokeStyle = 'black'
-        return self.add_shape(renderer, point_from, point_to, *args, **kwargs)
-
-    def draw_polygon(self, *args, **kwargs):
-        def renderer(self, path):
-            self._ctx.moveTo(*path[0])
-            for v in path:
-                self._ctx.lineTo(*v)
-        return self.add_shape(renderer, *args, **kwargs)
-
+        return GraphLine(self, point_from, point_to, *args, **kwargs)
+    def draw_polygon(self, path, *args, **kwargs):
+        return GraphPolygon(self, path, *args, **kwargs)
     def draw_rectangle(self, top_left, bottom_right, *args, **kwargs):
-        def renderer(self, top_left, br):
-            x, y = top_left[0], bottom_right[1]
-            w, h = bottom_right[0] - x, top_left[1] - y
-            self._ctx.rect(x, y, w, h)
-        return self.add_shape(renderer, top_left, bottom_right, *args, **kwargs)
-
+        return GraphRectangle(self, top_left, bottom_right, *args, **kwargs)
     def draw_text(self, text, location, *args, **kwargs):
-        def renderer(self, text, location):
-            ctx = self._ctx
-            ctx.save()
-            ctx.textAlign = 'center'
-            ctx.translate(*location)
-            ctx.translate(0, -7)
-            ctx.scale(2, 2)
-            ctx.scale(1, -1)
-            ctx.strokeText(text, 0, 0);
-            ctx.restore()
-        return self.add_shape(renderer, text, location, *args, **kwargs)
+        return GraphText(self, text, location, *args, **kwargs)
 
 Canvas = Graph
 
