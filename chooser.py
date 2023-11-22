@@ -65,7 +65,8 @@ layout = [
     [sg.Text('OR', justification='c')],
     [sg.Text('Choose a working application:')],
     [sg.Listbox(works, s=(None,10), k='-W-')],
-    [sg.Text('Choose a broken application:'), sg.Listbox(broken, k='-B-')],
+    [sg.Text('Choose a broken application:')],
+    [sg.Listbox(broken, k='-B-')],
 ]
 
 window = sg.Window('PySimpleGUI Web Launcher', layout)
