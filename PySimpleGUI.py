@@ -339,6 +339,8 @@ class Control():
             # print(f'{event.type=} id is None!')
             return
         control = cls.__controls[id - 1]
+        if control._window is None:
+            return
         method = getattr(control, event.type)
         method(event)
 
@@ -481,14 +483,14 @@ class Control():
         print('ignored input event')
     def keydown(self, event): #event_handler
         return
-        if window._return_keyboard_events:
+        if self._window._return_keyboard_events:
             print('ignored keyup event')
     def keyup(self, event): #event_handler
         return
-        if window._return_keyboard_events:
+        if self._window._return_keyboard_events:
             print('ignored keyup event')
     def mousewheel(self, event): #event_handler
-        if window._return_keyboard_events:
+        if self._window._return_keyboard_events:
             print('ignored mousewheel event')
     def mousedown(self, event): #event_handler
         if self._window._return_keyboard_events:
@@ -531,7 +533,7 @@ class Body(Control):
     #         # event.preventDefault()
     #         self._window.run_event_loop(event.key)
     def mousewheel(self, event): #event_handler
-        if window._return_keyboard_events:
+        if self._window._return_keyboard_events:
             # event.preventDefault()
             self._window.run_event_loop('wheel')
     def timeout(self, event): #event_handler
@@ -1363,7 +1365,7 @@ class Window():
         self.__psg_window = None
         self.__psg_event = None
         self.__psg_values = None
-        self._return_keyboard_events = kwargs.get('return_keyboard_events', False)
+        self._return_keyboard_events = kwargs.pop('return_keyboard_events', False)
         self._callback_to_event_loop = self.__class__.__recent_closed_callback_to_event_loop
         self._controls = []
         self._control_from_key = {}
