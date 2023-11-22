@@ -308,19 +308,19 @@ class Control():
     @classmethod
     def send_event_to_control(cls, event):
         target = jQuery(event.target)
-        if event.type == 'mousemove' and cls.__drag_window is not None:
-            dx, dy = event.pageX - cls.__mouse_origin[0], event.pageY - cls.__mouse_origin[1]
+        if event.type == 'pointermove' and cls.__drag_window is not None:
+            dx, dy = event.pageX - cls.__pointer_origin[0], event.pageY - cls.__pointer_origin[1]
             x, y = cls.__window_origin[0] + dx, cls.__window_origin[1] + dy
             cls.__drag_window.css('left', x)
             cls.__drag_window.css('top', y)
-        if event.type == 'mouseup' or event.type == 'mouseleave':
+        if event.type == 'pointerup' or event.type == 'pointerleave':
             cls.__drag_window = None
         if target.hasClass('title'):
-            if event.type.startswith('mouse'):
+            if event.type.startswith('pointer'):
                 window = target.closest('.window')
-                if event.type == 'mousedown' and event.button == 0:
+                if event.type == 'pointerdown' and event.button == 0:
                     cls.__drag_window = window
-                    cls.__mouse_origin = (event.pageX, event.pageY)
+                    cls.__pointer_origin = (event.pageX, event.pageY)
                     cls.__window_origin = (leadint(window.css('left')), leadint(window.css('top')))
         if event.type == 'click':
             if target.hasClass('close'):
@@ -329,7 +329,7 @@ class Control():
                 window.run_event_loop(WIN_CLOSED)
         if event.type.startswith('key'):
             cls.__key_event = {'altKey': event.altKey, 'ctrlKey': event.ctrlKey, 'shiftKey': event.shiftKey}
-        # if event.type == 'keyup' or event.type == 'mousewheel':
+        # if event.type == 'keyup' or event.type == 'pointerwheel':
         #     target = jQuery(event.currentTarget) # sends to body elem
         #     target = jQuery(event.target)
         #     id = target.data('id')
@@ -472,7 +472,7 @@ class Control():
         print('ignored click event')
     def focusin(self, event): #event_handler
         pass
-    def mouseleave(self, event): #event_handler
+    def pointerleave(self, event): #event_handler
         pass
     def change(self, event): #event_handler
         if self._enable_events:
@@ -489,23 +489,23 @@ class Control():
         return
         if self._window._return_keyboard_events:
             print('ignored keyup event')
-    def mousewheel(self, event): #event_handler
+    def pointerwheel(self, event): #event_handler
         if self._window._return_keyboard_events:
-            print('ignored mousewheel event')
-    def mousedown(self, event): #event_handler
+            print('ignored pointerwheel event')
+    def pointerdown(self, event): #event_handler
         if self._window._return_keyboard_events:
-            print('ignored mousedown event')
-    def mousemove(self, event): #event_handler
+            print('ignored pointerdown event')
+    def pointermove(self, event): #event_handler
         return
-        return op('Control::mousemove', (event.offsetX, event.offsetY))
+        return op('Control::pointermove', (event.offsetX, event.offsetY))
         action = window._bindings.get('<motion>')
         if action is not None:
             window.user_bind_event.x = event.offsetX
             window.user_bind_event.y = event.offsetY
             self._window.run_event_loop(action)
-    def mouseup(self, event): #event_handler
+    def pointerup(self, event): #event_handler
         if self._window._return_keyboard_events:
-            print('ignored mouseup event')
+            print('ignored pointerup event')
     def timeout(self, event): #event_handler
         pass
 
@@ -532,7 +532,7 @@ class Body(Control):
     #     if window._return_keyboard_events:
     #         # event.preventDefault()
     #         self._window.run_event_loop(event.key)
-    def mousewheel(self, event): #event_handler
+    def pointerwheel(self, event): #event_handler
         if self._window._return_keyboard_events:
             # event.preventDefault()
             self._window.run_event_loop('wheel')
@@ -844,7 +844,7 @@ class Image(Control):
         if self._key is not None:
             x, y = event.offsetX, event.offsetY
             self.run_event_loop_with_key()
-    def mousemove(self, event): #event_handler
+    def pointermove(self, event): #event_handler
         print('image', event.offsetX, event.offsetY)
     
 Im = Image
@@ -1116,18 +1116,18 @@ class Graph(Control):
     #             x, y = event.offsetX, event.offsetY
     #             self._value = (x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f)
     #             self.run_event_loop_with_key()
-    def mousedown(self, event): #event_handler
+    def pointerdown(self, event): #event_handler
         if self._enable_events:
             if event.button == 0:
                 self._dragging = True
                 self._lastxy = (event.offsetX, event.offsetY)
                 self.run_event_loop_with_key()
-    def mousemove(self, event): #event_handler
+    def pointermove(self, event): #event_handler
         if self._enable_events:
             if self._dragging:
                 self._lastxy = (event.offsetX, event.offsetY)
                 self.run_event_loop_with_key()
-    def mouseup(self, event): #event_handler
+    def pointerup(self, event): #event_handler
         if self._enable_events:
             if event.button == 0:
                 self._dragging = False
@@ -1461,7 +1461,7 @@ class Window():
     def listen(cls):
         if cls.__event_callback_proxy is None:
             cls.__event_callback_proxy = pyodide.ffi.create_proxy(lambda event: Control.send_event_to_control(event))
-            jQuery('body').on('click change input keydown keyup mousewheel mousemove mousedown mouseup load focusin mouseleave', cls.__event_callback_proxy)
+            jQuery('body').on('click change input keydown keyup pointerwheel pointermove pointerdown pointerup pointerleave load focusin', cls.__event_callback_proxy)
 
     def close(self):
         if self._timer:
@@ -1471,7 +1471,7 @@ class Window():
             return
         self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
         # if cls.__event_callback_proxy:
-        #     jQuery('body').on('click change input keydown keyup mousewheel mousemove mousedown mouseup load focusin mouseleave', cls.__event_callback_proxy)
+        #     jQuery('body').on('click change input keydown keyup pointerwheel pointermove pointerdown pointerup pointerleave load focusin', cls.__event_callback_proxy)
         #     if callable(cls.__event_callback_proxy):
         #         cls.__event_callback_proxy.destroy()
         # cls.__event_callback_proxy = None
