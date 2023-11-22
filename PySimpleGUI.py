@@ -339,8 +339,8 @@ class Control():
             # print(f'{event.type=} id is None!')
             return
         control = cls.__controls[id - 1]
-        if control._window is None:
-            return
+        # if control._window is None:
+        #     return
         method = getattr(control, event.type)
         method(event)
 
