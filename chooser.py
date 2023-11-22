@@ -28,6 +28,7 @@ https://raw.githubusercontent.com/chanon-kr/simple_imagui_app/main/gui.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Canvas.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/plot_bmh.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Design_Pattern_Multiple_Windows.py
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Button_Toggle_Simple_Graphic.py
 '''
 
 broken = '''

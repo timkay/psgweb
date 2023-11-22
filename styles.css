@@ -19,18 +19,12 @@ svg * {
 }
 .window {
     position: fixed;
-    /*top: 50%;*/
-    /*left: 50%;*/
-    /*transform: translate(-50%, -50%);*/
-    /*left: 0;*/
-    /*right: 0;*/
     border-radius: 5px 5px 0 0;
     display: flex;
     flex-direction: column;
     overflow: auto;
     background: var(--background_color);
     color: var(--text_color);
-    cursor: move;
 }
 .title {
     position: relative;
@@ -39,6 +33,7 @@ svg * {
     font-size: large;
     font-weight: bold;
     user-select: none;
+    cursor: move;
 }
 .title::after {
     content: '\200b';

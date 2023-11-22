@@ -1127,8 +1127,9 @@ class Graph(Control):
 
     def itemconfig(self, shape, **kwargs):
         shape.itemconfig(**kwargs)
-    def MoveFigure(self, shape, *args, **kwargs):
+    def move_figure(self, shape, *args, **kwargs):
         shape.MoveFigure(*args, **kwargs)
+    MoveFigure = move_figure
     def relocate_figure(*args, **kwargs):
         pass
     def delete_figure(self, shape, *args, **kwargs):
