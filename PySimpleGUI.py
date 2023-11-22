@@ -1163,6 +1163,9 @@ class Graph(Control):
 
     def itemconfig(self, shape, **kwargs):
         shape.itemconfig(**kwargs)
+    def move(self, x, y, *args, **kwargs):
+        for shape in self._shapes:
+            shape.move_figure(x, y)
     def move_figure(self, shape, *args, **kwargs):
         shape.move_figure(*args, **kwargs)
     MoveFigure = move_figure
