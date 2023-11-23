@@ -639,6 +639,8 @@ class Link(Control):
 
 def convert_image_data(data):
     import base64
+    if data is None:
+        data = BLANK_BASE64
     try:
         data = str(data, 'utf8')
     except:
@@ -838,7 +840,8 @@ class Image(Control):
     def to_html(self):
         if self._url:
             return self.to_tag('img', f'src="{self._url}"')
-        return self.to_tag('img', f'src="data:image/jpeg;base64,{self._data}"')
+        src = convert_image_data(self._data)
+        return self.to_tag('img', f'src="{src}"')
 
     def update(self, data=None, gif=None, *args, **kwargs):
         if data or gif:
@@ -852,7 +855,8 @@ class Image(Control):
             x, y = event.offsetX, event.offsetY
             self.run_event_loop_with_key()
     def pointermove(self, event): #event_handler
-        print('image', event.offsetX, event.offsetY)
+        # print('image', event.offsetX, event.offsetY)
+        pass
     
 Im = Image
 
@@ -1010,9 +1014,9 @@ class GraphCircle(GraphShape):
 class GraphImage(GraphShape):
     def __init__(self, graph, data, *args, **kwargs):
         super().__init__(graph, *args, **kwargs)
-        data = str(data, encoding='utf8')
+        # data = str(data, encoding='utf8')
         self._image = js.document.createElement('img')
-        self._image.src = f'data:image/jpeg;base64,{data}'
+        self._image.src = convert_image_data(data) #f'data:image/jpeg;base64,{data}'
         self._image.addEventListener('load', pyodide.ffi.create_once_callable(lambda event: self.render()), {'once': True}) #'
     def renderer(self, ctx):
         if self._image is None:
