@@ -5,7 +5,7 @@ debug = False
 # debug = 1
 
 freeze = False
-# freeze = True
+freeze = True
 
 initial = True
 #initial = False
@@ -307,42 +307,48 @@ class Control():
 
     @classmethod
     def send_event_to_control(cls, event):
-        target = jQuery(event.target)
-        if event.type == 'pointermove' and cls.__drag_window is not None:
-            dx, dy = event.pageX - cls.__pointer_origin[0], event.pageY - cls.__pointer_origin[1]
-            x, y = cls.__window_origin[0] + dx, cls.__window_origin[1] + dy
-            cls.__drag_window.css('left', x)
-            cls.__drag_window.css('top', y)
-        if event.type == 'pointerup' or event.type == 'pointerleave':
-            cls.__drag_window = None
-        if target.hasClass('title'):
-            if event.type.startswith('pointer'):
-                window = target.closest('.window')
+        try:
+            target = jQuery(event.target)
+            if cls.__drag_window is not None:
+                if event.type == 'pointermove':
+                    dx, dy = event.pageX - cls.__pointer_origin[0], event.pageY - cls.__pointer_origin[1]
+                    x, y = cls.__window_origin[0] + dx, cls.__window_origin[1] + dy
+                    cls.__drag_window.css('left', x)
+                    cls.__drag_window.css('top', y)
+                if event.type == 'pointerup' or event.type == 'pointerleave':
+                    cls.__drag_window = None
+            if target.hasClass('title'):
                 if event.type == 'pointerdown' and event.button == 0:
+                    window = target.closest('.window')
                     cls.__drag_window = window
                     cls.__pointer_origin = (event.pageX, event.pageY)
                     cls.__window_origin = (leadint(window.css('left')), leadint(window.css('top')))
-        if event.type == 'click':
             if target.hasClass('close'):
-                id = target.closest('.window').data('wid')
-                window = Window.get_window(id)
-                window.run_event_loop(WIN_CLOSED)
-        if event.type.startswith('key'):
-            cls.__key_event = {'altKey': event.altKey, 'ctrlKey': event.ctrlKey, 'shiftKey': event.shiftKey}
-        # if event.type == 'keyup' or event.type == 'pointerwheel':
-        #     target = jQuery(event.currentTarget) # sends to body elem
-        #     target = jQuery(event.target)
-        #     id = target.data('id')
-        #     print('Control::run_event_loop::keyup', event.key, id, cls.__controls[id - 1])
-        id = target.data('id')
-        if id is None:
-            # print(f'{event.type=} id is None!')
-            return
-        control = cls.__controls[id - 1]
-        # if control._window is None:
-        #     return
-        method = getattr(control, event.type)
-        method(event)
+                if event.type == 'click':
+                    id = target.closest('.window').data('wid')
+                    window = Window.get_window(id)
+                    window.run_event_loop(WIN_CLOSED)
+            if event.type.startswith('key'):
+                cls.__key_event = {'altKey': event.altKey, 'ctrlKey': event.ctrlKey, 'shiftKey': event.shiftKey}
+            # if event.type == 'keyup' or event.type == 'pointerwheel':
+            #     target = jQuery(event.currentTarget) # sends to body elem
+            #     target = jQuery(event.target)
+            #     id = target.data('id')
+            #     print('Control::run_event_loop::keyup', event.key, id, cls.__controls[id - 1])
+            id = target.data('id')
+            if id is None:
+                # print(f'{event.type=} id is None!')
+                return
+            control = cls.__controls[id - 1]
+            # if control._window is None:
+            #     return
+            method = getattr(control, event.type)
+            method(event)
+        except Exception as e:
+            import traceback
+            print('-' * 72)
+            traceback.print_exc()
+            print('-' * 72)
 
     @classmethod
     def get_control(cls, id):
@@ -382,7 +388,6 @@ class Control():
 
         background_color = kwargs.pop('background_color', None)
         if background_color is not None:
-            console.log('HERE', self.elt())
             self.elt().css('background', background_color)
 
         if len(args) or len(kwargs):
@@ -496,13 +501,15 @@ class Control():
         if self._window._return_keyboard_events:
             print('ignored pointerdown event')
     def pointermove(self, event): #event_handler
-        return
-        return op('Control::pointermove', (event.offsetX, event.offsetY))
-        action = window._bindings.get('<motion>')
-        if action is not None:
-            window.user_bind_event.x = event.offsetX
-            window.user_bind_event.y = event.offsetY
-            self._window.run_event_loop(action)
+        # return
+        # return op('Control::pointermove', (event.offsetX, event.offsetY))
+        window = self._window
+        if window is not None:
+            action = window._bindings.get('<motion>')
+            if action is not None:
+                window.user_bind_event.x = event.offsetX
+                window.user_bind_event.y = event.offsetY
+                self._window.run_event_loop(action)
     def pointerup(self, event): #event_handler
         if self._window._return_keyboard_events:
             print('ignored pointerup event')
@@ -933,8 +940,9 @@ class GraphShape:
         self._kwargs = kwargs
 
         # must be transparent or Demo_Graph_Drawing shows filled arc
-        self._fill = kwargs.get('fill_color', kwargs.pop('color', 'transparent'))
-        self._stroke = kwargs.get('line_color', kwargs.pop('arc_color', kwargs.pop('color', 'black')))
+        color = kwargs.pop('color', None)
+        self._fill = kwargs.pop('fill_color', color or 'transparent')
+        self._stroke = kwargs.pop('line_color', kwargs.pop('arc_color', color or 'black'))
         self._width = kwargs.pop('line_width', kwargs.pop('width', 1))
         self._font = kwargs.pop('font', 'Courier 10')
         self._location = kwargs.pop('location', None)
