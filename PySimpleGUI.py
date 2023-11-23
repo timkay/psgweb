@@ -1211,7 +1211,8 @@ class Graph(Control):
     def draw_circle(self, center_location, radius, *args, **kwargs):
         return GraphCircle(self, center_location, abs(radius), *args, **kwargs)
     def draw_point(self, center, size=2, *args, **kwargs):
-        return GraphCircle(self, center, size / 2, *args, **kwargs)
+        color = kwargs.pop('color', 'black')
+        return GraphCircle(self, center, size / 2, *args, color=color, **kwargs)
     def draw_oval(self, *args, **kwargs):
         return self.draw_arc(*args, 360, 0, **kwargs)
     def create_oval(self, x0, y0, x1, y1, *args, **kwargs):
