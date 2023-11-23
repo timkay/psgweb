@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-# debug = 1
+debug = 1
 
 freeze = False
 freeze = True
@@ -762,7 +762,7 @@ class Output(Multiline):
 OptionMenu = Combo
 
 class Slider(Control):
-    def __init__(self, range=(0,100), **kwargs):
+    def __init__(self, range=(0,100), value=0, **kwargs):
         super().__init__(**kwargs)
         self._min, self._max = range
         self._units = 'px'
