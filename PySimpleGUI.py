@@ -834,12 +834,13 @@ class Image(Control):
             self._url = data
         else:
             try:
-                self._data = str(data, encoding='utf8')
+                self._data = data
             except:
                 pass
     def to_html(self):
         if self._url:
             return self.to_tag('img', f'src="{self._url}"')
+        print(type(self._data), self._data)
         src = convert_image_data(self._data)
         return self.to_tag('img', f'src="{src}"')
 
