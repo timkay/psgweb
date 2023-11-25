@@ -179,6 +179,9 @@ def user_settings_get_entry(key, default=None):
         return False
     return default
 
+def user_settings_set_entry(key, value):
+    pass
+
 def user_settings_filename(filename):
     pass
 

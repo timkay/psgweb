@@ -28,11 +28,11 @@ https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/De
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/plot_bmh.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Design_Pattern_Multiple_Windows.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Button_Toggle_Simple_Graphic.py
+https://raw.githubusercontent.com/PySimpleGUI/psgresizer/main/psgresizer/psgresizer.py
 '''
 
 broken = '''
 
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/resizer.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/life.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Theme_Change_Your_Windows_Theme.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_browser.py
