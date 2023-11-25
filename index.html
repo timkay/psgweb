@@ -77,7 +77,7 @@
             }
 
             let line_count = 0
-            const max_count = 40
+            const max_count = 100
             const output = s => {
                 if (line_count < max_count) {
                     say `${s}`
@@ -223,13 +223,16 @@
                                 for (; i < lines.length; i++) {
                                     const baseLine = lines[i]
                                     const delta = deltaTo(baseLine, whileTrueLine)
+                                    const atEnd = i === lines.length - 1
                                     if (delta >= 0) {
                                         addOutput(delta2, baseLine)
+                                        if (atEnd) {
+                                            addOutput(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`)
+                                        }
                                     }
-                                    const atEnd = i === lines.length - 1
-                                    if (delta < 0 || atEnd) {
+                                    if (delta < 0) {
                                         addOutput(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`)
-                                        if (!atEnd) addOutput(0, baseLine)
+                                        addOutput(0, baseLine)
                                         break
                                     }
                                 }
@@ -418,6 +421,10 @@
 
                     if (mainpy.includes(' PIL')) {
                         load('pillow')
+                    }
+
+                    if (mainpy.includes(' cv2')) {
+                        load('opencv-python')
                     }
 
                     if (mainpy.includes(' pyfiglet')) {

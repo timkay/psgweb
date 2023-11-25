@@ -5,7 +5,7 @@ debug = False
 # debug = 1
 
 freeze = False
-# freeze = True
+# freeze = 1000
 
 initial = True
 #initial = False
@@ -1663,7 +1663,6 @@ class Window():
     def get_screen_size():
         return (jQuery(js.window).width(), jQuery(js.window).height())
     def move(self, x, y, *args, **kwargs):
-        op('Window::move', x, y, *args, **kwargs)
         self.elt().css('left', x).css('top', y)
     def current_location(self):
         xy = (leadint(self.elt().css('left')), leadint(self.elt().css('top')))
@@ -1798,7 +1797,7 @@ class Window():
 
     def read(self, timeout=None, close=False, **kwargs):
         self._close_after_event_loop = close
-        if freeze: timeout = None
+        if freeze is not False: timeout = freeze
         if self._timer:
             clearTimeout(self._timer)
             self._timer = None
