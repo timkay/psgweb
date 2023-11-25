@@ -51,6 +51,22 @@
                 elt.scrollTop(elt.prop('scrollHeight'))
             }
 
+            const filemap = {}
+
+            globalThis.psg = {
+                fileBrowse: target => {
+                    window.showOpenFilePicker()
+                    .then(([handle]) => {
+                        const name = handle.name
+                        filemap[name] = handle
+                        handle.getFile()
+                        .then(file => file.arrayBuffer())
+                        .then(contents => globalThis.pyodide.FS.writeFile(name, new Uint8Array(contents)))
+                        .then(() => target.val(name).trigger('change'))
+                    })
+                }
+            }
+
             $('#trash').click(event => console.log)
             $('#trash').click(event => $('#console_say_output').text(''))
 
@@ -96,7 +112,7 @@
                 }
 
                 const lines = file.split(/\r?\n/)
-                const globals = new Set(['lastxy', 'drag_figures'])
+                const globals = new Set(['values', 'lastxy', 'drag_figures'])
                 const nonlocals = new Set()
                 let nonlocalsIndent = 0
                 let sg = 'sg'
@@ -255,8 +271,23 @@
                     // packages: ['micropip', 'matplotlib'],
                 }))
                 .then(pyodide => {
-                    pyodide.setStdout({batched: s => say `${s}`})
-                    pyodide.setStderr({batched: s => say `${s}`})
+                    let line_count = 0
+                    const output = s => {
+                        if (line_count < 25) {
+                            say `${s}`
+                        } else {
+                            console.log(s)
+                        }
+                        line_count += 1
+                        if (line_count > 10000) throw new Error('Ouch')
+                    }
+                    if (true) {
+                        pyodide.setStdout({batched: output})
+                        pyodide.setStderr({batched: output})
+                    } else {
+                        pyodide.setStdout({batched: console.log})
+                        pyodide.setStderr({batched: console.log})
+                    }
                     return pyodide
                 })
             
@@ -350,8 +381,10 @@
                     `]
 
                     function load(pkg, init = '') {
-                        packages.push(pkg)
-                        promises.push(pyodide.loadPackage(pkg))
+                        if (pkg) {
+                            packages.push(pkg)
+                            promises.push(pyodide.loadPackage(pkg))
+                        }
                         config.push(init)
                     }
 
@@ -371,11 +404,16 @@
                         load('pillow')
                     }
 
+                    // if (mainpy.includes(' pyfiglet')) {
+                    //     load(None, `
+                    //     `)
+                    // }
+
                     if (mainpy.includes('-demos folder-')) {
                         promises.push(loadDemoPrograms())
                     }
 
-                    if (mainpy.includes('rial.ttf')) {
+                    if (mainpy.toLowerCase().includes('arial.ttf')) {
                         const url = 'https://raw.githubusercontent.com/matomo-org/travis-scripts/master/fonts/Arial.ttf'
                         promises.push(fetch(url)
                             .then(res => res.arrayBuffer())

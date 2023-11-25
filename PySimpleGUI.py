@@ -135,12 +135,26 @@ sys.modules['win32con'] = win32con_module('win32con')
 version = '0.1'
 tclversion_detailed = '0.0'
 
-WINDOW_CLOSED = WIN_CLOSED = None
-TIMEOUT_EVENT = '__TIMEOUT__'
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
 MENU_RIGHT_CLICK_EDITME_EXIT = '__editme__'
 SELECT_MODE_EXTENDED = '__EXTENDED__'
 BUTTON_DISABLED_MEANS_IGNORE = '__diabled_ignore__'
+
+ThisRow = 555666777  # magic number
+
+# "Special" Key Values.. reserved
+# Key representing a Read timeout
+EVENT_TIMEOUT = TIMEOUT_EVENT = TIMEOUT_KEY = '__TIMEOUT__'
+EVENT_TIMER = TIMER_KEY = '__TIMER EVENT__'
+WIN_CLOSED = WINDOW_CLOSED = None
+WINDOW_CLOSE_ATTEMPTED_EVENT = WIN_X_EVENT = WIN_CLOSE_ATTEMPTED_EVENT = '-WINDOW CLOSE ATTEMPTED-'
+WINDOW_CONFIG_EVENT = '__WINDOW CONFIG__'
+TITLEBAR_MINIMIZE_KEY = '__TITLEBAR MINIMIZE__'
+TITLEBAR_MAXIMIZE_KEY = '__TITLEBAR MAXIMIZE__'
+TITLEBAR_CLOSE_KEY = '__TITLEBAR CLOSE__'
+TITLEBAR_IMAGE_KEY = '__TITLEBAR IMAGE__'
+TITLEBAR_TEXT_KEY = '__TITLEBAR TEXT__'
+TITLEBAR_DO_NOT_USE_AN_ICON = '__TITLEBAR_NO_ICON__'
 
 def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
@@ -177,6 +191,9 @@ def cprint(*args, **kwargs):
 def cprint_set_output_destination(key, default):
     return default
 
+def clipboard_set(contents):
+    js.navigator.clipboard.writeText(contents)
+
 def execute_py_file(url, popout=False, **kwargs):
     if not url.startswith('https://'):
         if url.startswith('DemoPrograms/'):
@@ -191,6 +208,9 @@ def execute_py_file(url, popout=False, **kwargs):
     else:
         js.location.href = url
 
+def running_windows():
+    return False
+
 def popup(*args, **kwargs):
     op('sg.popup', *args, **kwargs)
 
@@ -198,6 +218,9 @@ def popup_quick_message(*args, **kwargs):
     op('sg.popup_quick_message', *args, **kwargs)
 
 def popup_error(*args, **kwargs):
+    op('sg.popup', *args, **kwargs)
+
+def popup_error_with_traceback(*args, **kwargs):
     op('sg.popup', *args, **kwargs)
 
 def popup_animated(*args, **kwargs):
@@ -231,6 +254,9 @@ def set_options(*args, **kwargs):
         icon = convert_image_data(icon)
         jQuery('head').append(f'<link rel="icon" href="{icon}" type="image/x-icon"/>')
     nop('sg.set_options', *args, **kwargs)
+
+def set_global_icon(icon):
+    set_options(icon=icon)
 
 def theme_button_color():
     key = theme()
@@ -495,9 +521,11 @@ class Control():
         if self._window._return_keyboard_events:
             print('ignored keyup event')
     def pointerwheel(self, event): #event_handler
+        return
         if self._window._return_keyboard_events:
             print('ignored pointerwheel event')
     def pointerdown(self, event): #event_handler
+        return
         if self._window._return_keyboard_events:
             print('ignored pointerdown event')
     def pointermove(self, event): #event_handler
@@ -511,6 +539,7 @@ class Control():
                 window.user_bind_event.y = event.offsetY
                 self._window.run_event_loop(action)
     def pointerup(self, event): #event_handler
+        return
         if self._window._return_keyboard_events:
             print('ignored pointerup event')
     def timeout(self, event): #event_handler
@@ -600,6 +629,8 @@ class InputText(Control):
     def focusin(self, *args, **kwargs):
         nop('InputText::focusin', *args, **kwargs)
         pass
+    def change(self, *args, **kwargs):
+        self.run_event_loop_with_key()
     def keyup(self, *args, **kwargs):
         if self._enable_events:
             nop('InputText::keyup', *args, **kwargs)
@@ -924,12 +955,24 @@ class Sizegrip(Control):
 class FolderBrowse(Control):
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
-        nop(self.__class__.__name__, *args, **kwargs)
+    def click(self, event):
+        handle = js.window.showOpenFilePicker()
+        print('handle', handle)
+    def to_html(self):
+        return self.to_tag('button', '', '', 'Browse Folder')
 
 class FileBrowse(Control):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, button_text='Browse', target=(ThisRow,-1), *args, **kwargs):
         super().__init__(**kwargs)
-        nop(self.__class__.__name__, *args, **kwargs)
+        self._button_text = button_text
+        self._target = target
+    def click(self, event):
+        row, col = self._target
+        if row != ThisRow or col != -1:
+            print('FileBrowse supports (ThisRow, -1) only')
+        js.psg.fileBrowse(self.elt().prev())
+    def to_html(self):
+        return self.to_tag('button', '', '', self._button_text)
 
 class MenubarCustom(Control):
     def __init__(self, *args, **kwargs):
@@ -1358,8 +1401,8 @@ class Window():
     __windows = []
 
     __psg_window = None
-    __psg_event = None
-    __psg_values = None
+    __psg_event = '__begin__'
+    # __psg_event = None
 
     @classmethod
     def get_window(cls, i):
@@ -1541,17 +1584,15 @@ class Window():
             if initial: window.run_event_loop('__initialize__')
 
     @classmethod
-    def set_read(cls, psg_window, psg_event, psg_values):
-        cls.__psg_window = psg_window
-        cls.__psg_event = psg_event
-        cls.__psg_values = psg_values
+    def set_read(cls, psg_window, psg_event):
+        cls.__psg_window, cls.__psg_event = psg_window, psg_event
 
     @classmethod
     def get_read(cls):
-        return cls.__psg_window, cls.__psg_event, cls.__psg_values
+        return cls.__psg_window, cls.__psg_event
 
     def run_event_loop(self, psg_event=TIMEOUT_EVENT):
-        self.set_read(self, psg_event, self.subvalues())
+        self.set_read(self, psg_event)
         if self.__class__.__callback_to_event_loop:
             self.__class__.__callback_to_event_loop()
         # if self._callback_to_event_loop:
@@ -1571,11 +1612,27 @@ class Window():
         if timeout is not None:
             tick = pyodide.ffi.create_once_callable(self.run_event_loop)
             self._timer = setTimeout(tick, timeout)
-        psg_window, psg_event, psg_values = self.get_read()
+        psg_window, psg_event = self.get_read()
+        psg_values = self.subvalues()
         if debug: print('Window::read', psg_window, psg_event, psg_values)
         return psg_event, psg_values
 
 
+# Key indicating should not create any return values for element
+WRITE_ONLY_KEY = '__WRITE ONLY__'
+
+MENU_DISABLED_CHARACTER = '!'
+MENU_SHORTCUT_CHARACTER = '&'
+MENU_KEY_SEPARATOR = '::'
+MENU_SEPARATOR_LINE = '---'
+MENU_RIGHT_CLICK_EDITME_EXIT = ['', ['Edit Me', 'Exit']]
+MENU_RIGHT_CLICK_EDITME_VER_EXIT = ['', ['Edit Me', 'Version', 'Exit']]
+MENU_RIGHT_CLICK_EDITME_VER_LOC_EXIT = ['', ['Edit Me', 'Version', 'File Location', 'Exit']]
+MENU_RIGHT_CLICK_EDITME_VER_SETTINGS_EXIT = ['', ['Edit Me', 'Settings', 'Version', 'Exit']]
+MENU_RIGHT_CLICK_EXIT = ['', ['Exit']]
+MENU_RIGHT_CLICK_DISABLED = ['', []]
+_MENU_RIGHT_CLICK_TABGROUP_DEFAULT = ['TABGROUP DEFAULT', []]
+ENABLE_TK_WINDOWS = False
 
 # Some handy unicode symbols
 SYMBOL_SQUARE = '█'
