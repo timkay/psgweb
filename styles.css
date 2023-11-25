@@ -50,9 +50,9 @@ svg * {
     border: thin solid gray;
     /*padding: 0 8px 8px 0;*/
 }
-thead, tbody {
-    display: block;
-}
+/*thead, tbody {*/
+/*    display: block;*/
+/*}*/
 tbody {
     overflow-x: hidden;
     overflow-y: auto;

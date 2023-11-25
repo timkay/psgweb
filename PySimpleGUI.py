@@ -781,6 +781,7 @@ class Listbox(Control):
         return [values]
         return self.elt().val()
     def change(self, event): #event_handler
+        print('lb window', self._window)
         self.run_event_loop_with_key()
 
 class Combo(Listbox):
@@ -901,7 +902,6 @@ class Image(Control):
     def to_html(self):
         if self._url:
             return self.to_tag('img', f'src="{self._url}"')
-        print(type(self._data), self._data)
         src = convert_image_data(self._data)
         return self.to_tag('img', f'src="{src}"')
 
@@ -933,22 +933,26 @@ class ButtonMenu(Control):
         nop(self.__class__.__name__, *args, **kwargs)
 
 class Table(Control):
-    def __init__(self, headings, values, col_widths, num_rows=10, *args, **kwargs):
+    def __init__(self, values, headings=None, *args, **kwargs):
         super().__init__(**kwargs)
-        self._headings = headings
         self._values = values
-        self._col_widths = col_widths
-        self._num_rows = num_rows
+        self._headings = headings
+        self._col_widths = kwargs.pop('col_widths', None)
+        self._num_rows = kwargs.pop('num_rows', None)
         self._rc = None
     def to_html(self):
         table = ''
-        table += '<thead>'
-        table += '<tr>'
-        for col in self._headings:
-            table += f'<th>{col}</th>'
-        table += '</tr>'
-        table += '</thead>'
-        table += f'<tbody style="height: {20 * self._num_rows}px; overflow: auto">'
+        if self._headings is not None:
+            table += '<thead>'
+            table += '<tr>'
+            for col in self._headings:
+                table += f'<th>{col}</th>'
+            table += '</tr>'
+            table += '</thead>'
+        # if self._num_rows is not None:
+        #     table += f'<tbody style="height: {20 * self._num_rows}px; overflow: auto">'
+        # else:
+        table += '<tbody>'
         for row in self._values:
             table += '<tr>'
             if isinstance(row, str):
@@ -958,14 +962,15 @@ class Table(Control):
                     table += f'<td>{col}</td>'
             table += '</tr>'
         table += '</tbody>'
-        # return f'<div style="height: {10 * self._num_rows}px; overflow: auto"><table>' + self.to_tag('tbody', '', '', table) + '</table></div>'
-        return self.to_tag('table', '', '', table)
+        style = ''
+        if self._num_rows is not None:
+            style = f'display: block; height: {20 * self._num_rows}px; overflow-x: hidden; overflow-y: auto'
+        return self.to_tag('div', '', style, self.to_tag('table', '', '', table))
     def click(self, event):
         print('Table::click')
         if self._enable_events:
             target = jQuery(event.target)
             self._rc = (target.parent().prevAll().length, target.prevAll().length)
-            print('rc', self._rc)
             self.run_event_loop_with_key()
     def value(self):
         return self._rc
