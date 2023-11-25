@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-# debug = 1
+debug = 1
 
 freeze = False
 # freeze = True
@@ -423,6 +423,7 @@ class Control():
         self._text = ''
         self._selected = False
         self._key = kwargs.pop('key', kwargs.pop('k', None))
+        self._enable_key_event = kwargs.pop('enable_key_event', False)
         self._kwargs = kwargs
         self.metadata = kwargs.pop('metadata', None)
         self._enable_events = kwargs.pop('enable_events', False)
@@ -434,7 +435,10 @@ class Control():
         pass
 
     def run_event_loop_with_key(self, suffix=''):
-        self._window.run_event_loop(self._key + suffix)
+        if isinstance(self._key, str):
+            self._window.run_event_loop(self._key + suffix)
+        else:
+            self._window.run_event_loop(self._key)
 
     @classmethod
     def render_controls(cls, window):
@@ -665,7 +669,9 @@ class Control():
     # is. Get the value from the control itself. The Column control overloads
     # values() to recurse.
     def subvalues(self):
-        return [(self._key, self.value()), ('--EVENT--', self.__class__.__key_event)]
+        if self._enable_key_event:
+            return [(self._key, self.value()), ('--EVENT--', self.__class__.__key_event)]
+        return []
 
 class Nop(Control):
     def __init__(self, *args, **kwargs):
@@ -1642,6 +1648,9 @@ class Window():
         op('Window::size', *args, **kwargs)
         op('Window::size', self.elt().width(), self.elt().height())
         return [self.elt().width(), self.elt().height()]
+    @staticmethod
+    def get_screen_size():
+        return (jQuery(js.window).width(), jQuery(js.window).height())
     def move(self, x, y, *args, **kwargs):
         op('Window::move', x, y, *args, **kwargs)
         self.elt().css('left', x).css('top', y)

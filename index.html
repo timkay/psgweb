@@ -67,8 +67,25 @@
                 }
             }
 
-            $('#trash').click(event => console.log)
-            $('#trash').click(event => $('#console_say_output').text(''))
+            let line_count = 0
+            const max_count = 40
+            const output = s => {
+                if (line_count < max_count) {
+                    say `${s}`
+                } else {
+                    if (line_count === max_count) {
+                        say `Too much output. Switching to console...`
+                    }
+                    console.log(s)
+                }
+                line_count += 1
+                if (line_count > 10000) throw new Error('Ouch')
+            }
+
+            $('#trash').click(event => {
+                line_count = 0
+                $('#console_say_output').text('Console was cleared')
+            })
 
             function deltaTo(a, b) {
                 const as = a.search(/\S/)
@@ -271,16 +288,6 @@
                     // packages: ['micropip', 'matplotlib'],
                 }))
                 .then(pyodide => {
-                    let line_count = 0
-                    const output = s => {
-                        if (line_count < 25) {
-                            say `${s}`
-                        } else {
-                            console.log(s)
-                        }
-                        line_count += 1
-                        if (line_count > 10000) throw new Error('Ouch')
-                    }
                     if (true) {
                         pyodide.setStdout({batched: output})
                         pyodide.setStderr({batched: output})
@@ -441,6 +448,10 @@
                             throw error
                         }
                     })
+                })
+                .catch(err => {
+                    say `${err}`
+                    console.log(err)
                 });
             });
             </script>

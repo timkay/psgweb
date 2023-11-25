@@ -34,6 +34,7 @@ https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/De
 
 broken = '''
 
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Emoji_Toolbar_PIL.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/life.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Theme_Change_Your_Windows_Theme.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_browser.py
@@ -67,9 +68,9 @@ layout = [
     [sg.Input(k='-URL-', enable_events=True, size=(50, 1)), sg.Button('Go')],
     [sg.Text('OR', justification='c')],
     [sg.Text('Choose a working application:')],
-    [sg.Listbox(works, s=(None,10), k='-W-')],
+    [sg.Listbox(works, s=(None,10), k='-W-', enable_key_event=True)],
     [sg.Text('Choose a broken application:')],
-    [sg.Listbox(broken, k='-B-')],
+    [sg.Listbox(broken, k='-B-', enable_key_event=True)],
 ]
 
 window = sg.Window('PySimpleGUI Web Launcher', layout)
