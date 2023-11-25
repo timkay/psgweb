@@ -50,6 +50,13 @@ svg * {
     border: thin solid gray;
     /*padding: 0 8px 8px 0;*/
 }
+thead, tbody {
+    display: block;
+}
+tbody {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
 /* See https://stackoverflow.com/a/41503905/24558 */
 .text {
 }

@@ -928,9 +928,44 @@ class ButtonMenu(Control):
         nop(self.__class__.__name__, *args, **kwargs)
 
 class Table(Control):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, headings, values, col_widths, num_rows=10, *args, **kwargs):
         super().__init__(**kwargs)
-        nop(self.__class__.__name__, *args, **kwargs)
+        self._headings = headings
+        self._values = values
+        self._col_widths = col_widths
+        self._num_rows = num_rows
+        self._rc = None
+    def to_html(self):
+        table = ''
+        table += '<thead>'
+        table += '<tr>'
+        for col in self._headings:
+            table += f'<th>{col}</th>'
+        table += '</tr>'
+        table += '</thead>'
+        table += f'<tbody style="height: {20 * self._num_rows}px; overflow: auto">'
+        for row in self._values:
+            table += '<tr>'
+            if isinstance(row, str):
+                table += f'<td>{row}</td>'
+            else:
+                for col in row:
+                    table += f'<td>{col}</td>'
+            table += '</tr>'
+        table += '</tbody>'
+        # return f'<div style="height: {10 * self._num_rows}px; overflow: auto"><table>' + self.to_tag('tbody', '', '', table) + '</table></div>'
+        return self.to_tag('table', '', '', table)
+    def click(self, event):
+        print('Table::click')
+        if self._enable_events:
+            target = jQuery(event.target)
+            self._rc = (target.prevAll().length, target.parent().prevAll().length)
+            print('rc', self._rc)
+            self.run_event_loop_with_key()
+    def value(self):
+        return self._rc
+
+#sg.Table(headings=['Font Name'], values=fonts, key='-FONT-LIST-', col_widths=[40], num_rows=30, enable_events=True)
 
 class TreeData(Control):
     def __init__(self, *args, **kwargs):
@@ -1456,6 +1491,10 @@ class Window():
         self._html = self.to_html()
         self._elt = jQuery(self._html)
         jQuery('#root').append(self._elt)
+
+        icon = kwargs.pop('icon', None)
+        if icon is not None:
+            set_global_icon(icon)
 
         self.user_bind_event = UserBindEvent()
 
