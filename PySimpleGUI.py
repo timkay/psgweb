@@ -140,6 +140,101 @@ MENU_RIGHT_CLICK_EDITME_EXIT = '__editme__'
 SELECT_MODE_EXTENDED = '__EXTENDED__'
 BUTTON_DISABLED_MEANS_IGNORE = '__diabled_ignore__'
 
+
+# --------------------------------------------------------------------------------
+# Progress Bar Relief Choices
+RELIEF_RAISED = 'raised'
+RELIEF_SUNKEN = 'sunken'
+RELIEF_FLAT = 'flat'
+RELIEF_RIDGE = 'ridge'
+RELIEF_GROOVE = 'groove'
+RELIEF_SOLID = 'solid'
+RELIEF_LIST = (RELIEF_RAISED, RELIEF_FLAT, RELIEF_SUNKEN, RELIEF_RIDGE, RELIEF_SOLID, RELIEF_GROOVE)
+
+# These are the spepific themes that tkinter offers
+THEME_DEFAULT = 'default'  # this is a TTK theme, not a PSG theme!!!
+THEME_WINNATIVE = 'winnative'
+THEME_CLAM = 'clam'
+THEME_ALT = 'alt'
+THEME_CLASSIC = 'classic'
+THEME_VISTA = 'vista'
+THEME_XPNATIVE = 'xpnative'
+
+# The theme to use by default for all windows
+DEFAULT_TTK_THEME = THEME_DEFAULT
+ttk_theme_in_use = None
+# TTK_THEME_LIST = ('default', 'winnative', 'clam', 'alt', 'classic', 'vista', 'xpnative')
+
+
+USE_TTK_BUTTONS = None
+
+DEFAULT_PROGRESS_BAR_COLOR = ("#01826B", '#D0D0D0')  # a nice green progress bar
+DEFAULT_PROGRESS_BAR_COMPUTE = ('#000000', '#000000')  # Means that the progress bar colors should be computed from other colors
+DEFAULT_PROGRESS_BAR_COLOR_OFFICIAL = ("#01826B", '#D0D0D0')  # a nice green progress bar
+DEFAULT_PROGRESS_BAR_SIZE = (20, 20)  # Size of Progress Bar (characters for length, pixels for width)
+DEFAULT_PROGRESS_BAR_BORDER_WIDTH = 1
+DEFAULT_PROGRESS_BAR_RELIEF = RELIEF_GROOVE
+# PROGRESS_BAR_STYLES = ('default', 'winnative', 'clam', 'alt', 'classic', 'vista', 'xpnative')
+DEFAULT_PROGRESS_BAR_STYLE = DEFAULT_TTK_THEME
+DEFAULT_METER_ORIENTATION = 'Horizontal'
+DEFAULT_SLIDER_ORIENTATION = 'vertical'
+DEFAULT_SLIDER_BORDER_WIDTH = 1
+# DEFAULT_SLIDER_RELIEF = tk.FLAT
+# DEFAULT_FRAME_RELIEF = tk.GROOVE
+
+# DEFAULT_LISTBOX_SELECT_MODE = tk.SINGLE
+# SELECT_MODE_MULTIPLE = tk.MULTIPLE
+LISTBOX_SELECT_MODE_MULTIPLE = 'multiple'
+# SELECT_MODE_BROWSE = tk.BROWSE
+LISTBOX_SELECT_MODE_BROWSE = 'browse'
+# SELECT_MODE_EXTENDED = tk.EXTENDED
+LISTBOX_SELECT_MODE_EXTENDED = 'extended'
+# SELECT_MODE_SINGLE = tk.SINGLE
+LISTBOX_SELECT_MODE_SINGLE = 'single'
+
+# TABLE_SELECT_MODE_NONE = tk.NONE
+# TABLE_SELECT_MODE_BROWSE = tk.BROWSE
+# TABLE_SELECT_MODE_EXTENDED = tk.EXTENDED
+# DEFAULT_TABLE_SELECT_MODE = TABLE_SELECT_MODE_EXTENDED
+TABLE_CLICKED_INDICATOR = '+CLICKED+'           # Part of the tuple returned as an event when a Table element has click events enabled
+DEFAULT_MODAL_WINDOWS_ENABLED = True
+DEFAULT_MODAL_WINDOWS_FORCED = False
+
+TAB_LOCATION_TOP = 'top'
+TAB_LOCATION_TOP_LEFT = 'topleft'
+TAB_LOCATION_TOP_RIGHT = 'topright'
+TAB_LOCATION_LEFT = 'left'
+TAB_LOCATION_LEFT_TOP = 'lefttop'
+TAB_LOCATION_LEFT_BOTTOM = 'leftbottom'
+TAB_LOCATION_RIGHT = 'right'
+TAB_LOCATION_RIGHT_TOP = 'righttop'
+TAB_LOCATION_RIGHT_BOTTOM = 'rightbottom'
+TAB_LOCATION_BOTTOM = 'bottom'
+TAB_LOCATION_BOTTOM_LEFT = 'bottomleft'
+TAB_LOCATION_BOTTOM_RIGHT = 'bottomright'
+
+
+# TITLE_LOCATION_TOP = tk.N
+# TITLE_LOCATION_BOTTOM = tk.S
+# TITLE_LOCATION_LEFT = tk.W
+# TITLE_LOCATION_RIGHT = tk.E
+# TITLE_LOCATION_TOP_LEFT = tk.NW
+# TITLE_LOCATION_TOP_RIGHT = tk.NE
+# TITLE_LOCATION_BOTTOM_LEFT = tk.SW
+# TITLE_LOCATION_BOTTOM_RIGHT = tk.SE
+
+# TEXT_LOCATION_TOP = tk.N
+# TEXT_LOCATION_BOTTOM = tk.S
+# TEXT_LOCATION_LEFT = tk.W
+# TEXT_LOCATION_RIGHT = tk.E
+# TEXT_LOCATION_TOP_LEFT = tk.NW
+# TEXT_LOCATION_TOP_RIGHT = tk.NE
+# TEXT_LOCATION_BOTTOM_LEFT = tk.SW
+# TEXT_LOCATION_BOTTOM_RIGHT = tk.SE
+# TEXT_LOCATION_CENTER = tk.CENTER
+
+# GRAB_ANYWHERE_IGNORE_THESE_WIDGETS = (ttk.Sizegrip, tk.Scale, ttk.Scrollbar, tk.Scrollbar, tk.Entry, tk.Text, tk.PanedWindow, tk.Listbox, tk.OptionMenu, ttk.Treeview)
+
 ThisRow = 555666777  # magic number
 
 # "Special" Key Values.. reserved
