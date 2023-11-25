@@ -215,7 +215,7 @@
             
                     addOutput(0, whileTrueLine)
                     // const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=\s*(?:([a-z_][a-z_0-9]*)\s*=)?/)
-                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/)
+                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/i)
                     if (match) {
                         if (match[1].length) {
                             if (!globals.has(match[2])) {
@@ -404,10 +404,9 @@
                         load('pillow')
                     }
 
-                    // if (mainpy.includes(' pyfiglet')) {
-                    //     load(None, `
-                    //     `)
-                    // }
+                    if (mainpy.includes(' pyfiglet')) {
+                        load('https://files.pythonhosted.org/packages/1a/03/bef6fff907e212d67a0003f8ea4819307bba91b2856074a0763dd483ccc4/pyfiglet-1.0.2-py3-none-any.whl')
+                    }
 
                     if (mainpy.includes('-demos folder-')) {
                         promises.push(loadDemoPrograms())

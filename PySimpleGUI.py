@@ -5,7 +5,7 @@ debug = False
 debug = 1
 
 freeze = False
-freeze = True
+# freeze = True
 
 initial = True
 #initial = False
@@ -245,6 +245,9 @@ def theme_background_color(color=None, *args, **kwargs):
 def theme_text_color(color=None, *args, **kwargs):
     nop('sg.theme_text_color', *args, **kwargs)
 
+def theme_text_element_background_color(*args, **kwargs):
+    nop('sg.theme_text_element_background_color', *args, **kwargs)
+
 def theme_input_background_color(*args, **kwargs):
     nop('sg.theme_input_background_color', *args, **kwargs)
 
@@ -287,8 +290,17 @@ def popup_non_blocking(*args, title=None):
 </div>
     ''')
 
+# sg.tkinter.font.Font(font=MULTILINE_FONT).measure('A')
+class Font():
+    def Font(self, font):
+        return self
+    def measure(self, *args):
+        return 10
+class TKinter():
+    def __init__(self):
+        self.font = Font()
+tkinter = TKinter()
 
-        
 def layout_to_html(layout, html=''):
     for row in layout:
         html += '<div class="row">'
@@ -383,6 +395,8 @@ class Control():
     def get_control(cls, id):
         return cls.__controls[id]
 
+    def expand(self, *args, **kwargs):
+        nop('Control::expand', args, kwargs)
     def bind(self, *args, **kwargs):
         nop('Control::bind', args, kwargs)
     def set_cursor(self, *args, **kwargs):
@@ -510,7 +524,6 @@ class Control():
         pass
     def change(self, event): #event_handler
         if self._enable_events:
-            print('change', self._key)
             self.run_event_loop_with_key()
     def input(self, event): #event_handler
         return
@@ -520,6 +533,8 @@ class Control():
         if self._window._return_keyboard_events:
             print('ignored keyup event')
     def keyup(self, event): #event_handler
+        if self._enable_events:
+            self.run_event_loop_with_key()
         return
         if self._window._return_keyboard_events:
             print('ignored keyup event')
@@ -780,6 +795,15 @@ class Multiline(Control):
     def __init__(self, text='', *args, **kwargs):
         super().__init__(text='', *args, **kwargs)
         self._text = text
+        print('ml text', text, args, kwargs)
+    def get_size(self):
+        return self.elt().width(), self.elt().height()
+    def update(self, text=None, *args, **kwargs):
+        if text is not None:
+            self._text = text
+            self.elt().val(text)
+            print('ml update', text, args, kwargs)
+        super().update(*args, **kwargs)
     def to_html(self):
         return self.to_tag('textarea', 'placeholder="multiline\ninput"', '', self._text)
     def value(self):
@@ -929,6 +953,7 @@ class VSep(Control):
 
 VSeperator = VSep
 VSeparator = VSep
+VerticalSeparator = VSep
 
 # class Pane(Control):
 #     def __init__(self, *args, **kwargs):
@@ -1492,6 +1517,9 @@ class Window():
     def mouse_location(self, *args, **kwargs):
         nop('Window::mouse_location', *args, **kwargs)
         return 10, 10
+
+    def refresh(self):
+        pass
 
     def bring_to_front(self, *args, **kwargs):
         nop('Window::bring_to_front', *args, **kwargs)
