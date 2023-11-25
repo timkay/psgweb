@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-debug = 1
+# debug = 1
 
 freeze = False
 # freeze = True
@@ -165,9 +165,9 @@ def op(f, *args, **kwargs):
     print(f'{f} (pass) {args} {kwargs}')
 
 def read_all_windows(timeout=None):
-    psg_window, psg_event, psg_values = Window.get_read()
-    if debug: print('read_all_windows', psg_window, psg_event, psg_values)
-    return psg_window, psg_event, psg_values
+    psg_window, psg_event = Window.get_read()
+    if debug: print('read_all_windows', psg_window, psg_event)
+    return psg_window, psg_event, psg_window.subvalues()
 
 
 def user_settings_get_entry(key, default=None):
@@ -793,16 +793,14 @@ class Combo(Listbox):
 
 class Multiline(Control):
     def __init__(self, text='', *args, **kwargs):
-        super().__init__(text='', *args, **kwargs)
+        super().__init__(text=text, *args, **kwargs)
         self._text = text
-        print('ml text', text, args, kwargs)
     def get_size(self):
         return self.elt().width(), self.elt().height()
     def update(self, text=None, *args, **kwargs):
         if text is not None:
             self._text = text
             self.elt().val(text)
-            print('ml update', text, args, kwargs)
         super().update(*args, **kwargs)
     def to_html(self):
         return self.to_tag('textarea', 'placeholder="multiline\ninput"', '', self._text)
