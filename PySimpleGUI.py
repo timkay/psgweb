@@ -376,7 +376,10 @@ class Control():
             #     target = jQuery(event.target)
             #     id = target.data('id')
             #     print('Control::run_event_loop::keyup', event.key, id, cls.__controls[id - 1])
-            id = target.data('id')
+            if target.prop('tagName') == 'TD':
+                id = target.closest('table').data('id')
+            else:
+                id = target.data('id')
             if id is None:
                 # print(f'{event.type=} id is None!')
                 return
@@ -795,6 +798,8 @@ class Multiline(Control):
     def __init__(self, text='', *args, **kwargs):
         super().__init__(text=text, *args, **kwargs)
         self._text = text
+    def get(self):
+        return self.elt().val()
     def get_size(self):
         return self.elt().width(), self.elt().height()
     def update(self, text=None, *args, **kwargs):
@@ -959,7 +964,7 @@ class Table(Control):
         print('Table::click')
         if self._enable_events:
             target = jQuery(event.target)
-            self._rc = (target.prevAll().length, target.parent().prevAll().length)
+            self._rc = (target.parent().prevAll().length, target.prevAll().length)
             print('rc', self._rc)
             self.run_event_loop_with_key()
     def value(self):
