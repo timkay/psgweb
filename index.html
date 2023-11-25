@@ -64,7 +64,16 @@
                         .then(contents => globalThis.pyodide.FS.writeFile(name, new Uint8Array(contents)))
                         .then(() => target.val(name).trigger('change'))
                     })
-                }
+                },
+                setClipboardData: (fmt, contents) => {
+                    fmt = fmt.toLowerCase()
+                    if (fmt !== 'bmp') {
+                        const type = `image/${fmt}`
+                        const blob = new Blob([contents], {type})
+                        const data = [new ClipboardItem({[type]: blob})]
+                        navigator.clipboard.write(data)
+                    }
+                },
             }
 
             let line_count = 0

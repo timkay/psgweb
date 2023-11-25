@@ -2,7 +2,7 @@
 # Copyright 2023 Tim Kay
 
 debug = False
-debug = 1
+# debug = 1
 
 freeze = False
 # freeze = True
@@ -18,6 +18,14 @@ from re import sub
 import math
 import sys
 import types
+
+def nop(f, *args, **kwargs):
+    # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
+    if debug >= 2: print(f'{f} (pass) {args} {kwargs}')
+
+def op(f, *args, **kwargs):
+    # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
+    print(f'{f} (pass) {args} {kwargs}')
 
 try:
 
@@ -69,10 +77,10 @@ try:
                 ctx = canvas.getContext("2d")
                 ctx.putImageData(image_data, 0, 0)
             finally:
-                if pixels_proxy:
-                    pixels_proxy.destroy()
                 if pixels_buf:
                     pixels_buf.release()
+                if pixels_proxy:
+                    pixels_proxy.destroy()
 
         def show(self, *args, **kwargs):
             canvas = jQuery('.pyodideMplTarget').first().get(0)
@@ -116,20 +124,26 @@ except Exception as e:
     pass
 
 class win32clipboard_module(types.ModuleType):
-    class win32clipboard:
-        def OpenClipboard(self):
-            pass
-        def RegisterClipboardFormat(self, *args, **kwargs):
-            pass
-        def SetClipboard(self, *args, **kwargs):
-            pass
-        def CloseClipboard(self):
-            pass
+    def OpenClipboard(self, *args, **kwargs):
+        nop('win32clipboard::OpenClipboard', *args, **kwargs)
+    def EmptyClipboard(self, *args, **kwargs):
+        nop('win32clipboard::EmptyClipboard', *args, **kwargs)
+    def RegisterClipboardFormat(self, fmt, *args, **kwargs):
+        return fmt
+    def SetClipboard(self, *args, **kwargs):
+        op('win32clipboard::SetClipboard', *args, **kwargs)
+    def SetClipboardData(self, fmt, data, *args, **kwargs):
+        data_proxy = pyodide.ffi.create_proxy(data)
+        data_buf = data_proxy.getBuffer("u8clamped")
+        js.psg.setClipboardData(fmt, data_buf.data)
+        data_buf.release()
+        data_proxy.destroy()
+    def CloseClipboard(self, *args, **kwargs):
+        nop('win32clipboard::CloseClipboard', *args, **kwargs)
 sys.modules['win32clipboard'] = win32clipboard_module('win32clipboard')
 
 class win32con_module(types.ModuleType):
-    class win32con:
-        CF_DIB = None
+    CF_DIB = 'bmp'
 sys.modules['win32con'] = win32con_module('win32con')
 
 version = '0.1'
@@ -250,14 +264,6 @@ TITLEBAR_CLOSE_KEY = '__TITLEBAR CLOSE__'
 TITLEBAR_IMAGE_KEY = '__TITLEBAR IMAGE__'
 TITLEBAR_TEXT_KEY = '__TITLEBAR TEXT__'
 TITLEBAR_DO_NOT_USE_AN_ICON = '__TITLEBAR_NO_ICON__'
-
-def nop(f, *args, **kwargs):
-    # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
-    if debug >= 2: print(f'{f} (pass) {args} {kwargs}')
-
-def op(f, *args, **kwargs):
-    # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
-    print(f'{f} (pass) {args} {kwargs}')
 
 def read_all_windows(timeout=None):
     psg_window, psg_event = Window.get_read()
@@ -671,7 +677,7 @@ class Control():
     def subvalues(self):
         if self._enable_key_event:
             return [(self._key, self.value()), ('--EVENT--', self.__class__.__key_event)]
-        return []
+        return [(self._key, self.value())]
 
 class Nop(Control):
     def __init__(self, *args, **kwargs):
@@ -962,8 +968,12 @@ class Radio(Control):
         super().__init__(**kwargs)
         self._text = text
         self._group_id = group_id
+        self._default = kwargs.pop('default', False)
     def to_html(self):
-        return f'<label class="nowrap"><input type="radio" name="{self._group_id}" data-id="{self._id}"> {self._text}</label>'
+        checked = ''
+        if self._default:
+            checked = 'checked'
+        return f'<label class="nowrap"><input type="radio" name="{self._group_id}" {checked} data-id="{self._id}"> {self._text}</label>'
     def value(self):
         return jQuery(f':checked[data-id={self._id}]').length > 0
     def change(self, *args, **kwargs):
@@ -1065,7 +1075,10 @@ class Table(Control):
         table += '</tbody>'
         style = ''
         if self._num_rows is not None:
-            style = f'display: block; height: {20 * self._num_rows}px; overflow-x: hidden; overflow-y: auto'
+            nrows = self._num_rows
+            if self._headings is not None:
+                nrows += 1
+            style = f'display: block; height: {24 * nrows}px; overflow-x: hidden; overflow-y: auto'
         return self.to_tag('div', '', style, self.to_tag('table', '', '', table))
     def click(self, event):
         print('Table::click')
@@ -1645,8 +1658,6 @@ class Window():
 
     @property
     def size(self, *args, **kwargs):
-        op('Window::size', *args, **kwargs)
-        op('Window::size', self.elt().width(), self.elt().height())
         return [self.elt().width(), self.elt().height()]
     @staticmethod
     def get_screen_size():
