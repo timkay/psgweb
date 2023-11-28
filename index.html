@@ -58,12 +58,13 @@
 
             class Video {
                 constructor() {
-                    this._preview = true
+                    this._preview = false
                     this._frame = null
                 }
                 async start() {
                     this._canvas = document.createElement('canvas')
                     if (this._preview) {
+                        $(this._canvas).css({position: 'fixed', top: 40, left: 10})
                         $('body').append(this._canvas)
                     }
                     this._ctx = this._canvas.getContext('2d')
@@ -83,9 +84,12 @@
                         return
                     }
                     if (this._preview) {
-                        this._canvas.width = this._frame.width
-                        this._canvas.height = this._frame.height
-                        this._ctx.drawImage(this._frame, 0, 0)
+                        const scale = 1
+                        const w = this._frame.width
+                        const h = this._frame.height
+                        this._canvas.width = w / scale
+                        this._canvas.height = h / scale
+                        this._ctx.drawImage(this._frame, 0, 0, w, h, 0, 0, w / scale, h / scale)
                     }
                 }
                 grab() {
@@ -96,7 +100,7 @@
                         this._ctx.drawImage(this._frame, 0, 0)
                     }
                     const imageData = this._ctx.getImageData(0, 0, this._canvas.width, this._canvas.height)
-                    return imageData.data
+                    return [this._canvas.width, this._canvas.height, imageData.data]
                     return null
                 }
             }
@@ -492,9 +496,12 @@
                                     return True
                                 @staticmethod
                                 def read():
-                                    # frame = np.asarray(js.psg.grabVideoFrame())
-                                    frame = np.asarray([np.random.randint(0, 256) for i in range(1,100)])
-                                    frame = np.random.rand(500, 500) * 256
+                                    # See https://pyodide.org/en/stable/usage/type-conversions.html#using-javascript-typed-arrays-from-python
+                                    v = js.psg.grabVideoFrame()
+                                    w, h, frame = v[0], v[1], v[2]
+                                    frame = np.asarray(frame.to_py()).reshape((h, w, 4))
+                                    frame = np.delete(frame, 3, 2)
+                                    frame = frame[..., ::-1]
                                     return True, frame
                             import cv2
                             cv2.VideoCapture = VideoCapture

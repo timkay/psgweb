@@ -31,11 +31,12 @@ https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/De
 https://raw.githubusercontent.com/PySimpleGUI/psgresizer/main/psgresizer/psgresizer.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_pyfiglet.pyw
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Emoji_Toolbar_PIL.py
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_OpenCV_Webcam.py
 '''
 
 broken = '''
 
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/webcam.py
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/asciicam.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/life.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Theme_Change_Your_Windows_Theme.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_browser.py
@@ -95,7 +96,6 @@ while True:
         url = values['-URL-']
 
     if url and url.startswith('https://'):
-        print(values['--EVENT--'])
         sg.execute_py_file(url, popout=values['--EVENT--'].get('shiftKey'))
 
     if event == sg.WIN_CLOSED or event == 'Exit':
