@@ -719,7 +719,7 @@ class Text(Control):
     def update(self, text=None, **kwargs):
         if text is not None or 'value' in kwargs:
             self._text = kwargs['value'] if text is None else text
-            self.elt().text(self._text.replace(' ', '\xa0'))
+            self.elt().text(str(self._text).replace(' ', '\xa0'))
         super().update(**kwargs)
     def to_html(self):
         
