@@ -402,11 +402,20 @@ class TKinter():
         self.font = Font()
 tkinter = TKinter()
 
+def row_to_html(row, html='', cls=''):
+    html += f'<div class="row {cls}">'
+    for control in row:
+        html += control.to_html()
+    html += '</div>'
+    return html
+
 def layout_to_html(layout, html=''):
     for row in layout:
-        html += '<div class="row">'
-        html += ''.join(map(lambda control: control.to_html(), row))
-        html += '</div>'
+        if isinstance(row[0], list):
+            for r in row:
+                html += row_to_html(r, cls='foo')
+        else:
+            html += row_to_html(row)
     return html
 
 def leadint(k):
@@ -710,7 +719,7 @@ class Text(Control):
     def update(self, text=None, **kwargs):
         if text is not None or 'value' in kwargs:
             self._text = kwargs['value'] if text is None else text
-            self.elt().text(self._text)
+            self.elt().text(self._text.replace(' ', '\xa0'))
         super().update(**kwargs)
     def to_html(self):
         
@@ -1734,12 +1743,21 @@ class Window():
     def add_controls(self, layout):
         for row in layout:
             for control in row:
-                control.apply()
-                if hasattr(control, '_layout'):
-                    self.add_controls(control._layout)
-                self.add_control(control)
-                if hasattr(control, '_grip'):
-                    self.add_control(control._grip)
+                if isinstance(control, list):
+                    for c in control:
+                        c.apply()
+                        if hasattr(c, '_layout'):
+                            self.add_controls(c._layout)
+                        self.add_control(c)
+                        if hasattr(c, '_grip'):
+                            self.add_control(c._grip)
+                else:
+                    control.apply()
+                    if hasattr(control, '_layout'):
+                        self.add_controls(control._layout)
+                    self.add_control(control)
+                    if hasattr(control, '_grip'):
+                        self.add_control(control._grip)
         self.add_control(Body())
 
     def subvalues(self):

@@ -17,6 +17,9 @@ svg {
 svg * {
     pointer-events: none;
 }
+.foo > div {
+    margin: 0 !important;
+}
 .window {
     position: fixed;
     border-radius: 5px 5px 0 0;

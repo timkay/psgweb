@@ -65,7 +65,7 @@
                     this._canvas = document.createElement('canvas')
                     if (this._preview) {
                         $(this._canvas).css({position: 'fixed', top: 40, left: 10})
-                        $('body').append(this._canvas)
+                        $('body').prepend(this._canvas)
                     }
                     this._ctx = this._canvas.getContext('2d')
                     this._stream = await navigator.mediaDevices.getUserMedia({video: true})
@@ -132,7 +132,9 @@
                     video = await new Video().start()
                 },
                 grabVideoFrame: () => {
-                    return video.grab()
+                    if (video) {
+                        return video.grab()
+                    }
                 },
             }
 
@@ -497,11 +499,8 @@
                                 @staticmethod
                                 def read():
                                     # See https://pyodide.org/en/stable/usage/type-conversions.html#using-javascript-typed-arrays-from-python
-                                    v = js.psg.grabVideoFrame()
-                                    w, h, frame = v[0], v[1], v[2]
-                                    frame = np.asarray(frame.to_py()).reshape((h, w, 4))
-                                    frame = np.delete(frame, 3, 2)
-                                    frame = frame[..., ::-1]
+                                    w, h, frame = js.psg.grabVideoFrame()
+                                    frame = np.delete(np.asarray(frame.to_py()).reshape((h, w, 4)), 3, 2)[..., ::-1]
                                     return True, frame
                             import cv2
                             cv2.VideoCapture = VideoCapture
