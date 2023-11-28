@@ -952,8 +952,9 @@ class Slider(Control):
         # return self.to_tag('div', '', 'display: flex',
         #     f'<input type="range" min="{self._min}" max="{self._max}">'
         # )
-        start = self._kwargs.get('default_value', int((self._min + self._max) / 2))
-        control = self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}" value="{start}" oninput="this.nextElementSibling.value = this.value"')
+        start = self._kwargs.pop('default_value', int((self._min + self._max) / 2))
+        step = self._kwargs.pop('resolution', 1)
+        control = self.to_tag('input', f'type="range" min="{self._min}" max="{self._max}" value="{start}" step="{step}" oninput="this.nextElementSibling.value = this.value"')
         return f'<div style="display: flex">{control}<output>{start}</output></div>'
     def value(self):
         return float(self.elt().val())
