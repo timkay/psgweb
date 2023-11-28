@@ -1081,7 +1081,6 @@ class Table(Control):
             style = f'display: block; height: {24 * nrows}px; overflow-x: hidden; overflow-y: auto'
         return self.to_tag('div', '', style, self.to_tag('table', '', '', table))
     def click(self, event):
-        print('Table::click')
         if self._enable_events:
             target = jQuery(event.target)
             self._rc = (target.parent().prevAll().length, target.prevAll().length)

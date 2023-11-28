@@ -9,6 +9,10 @@ Demo program that displays a webcam using OpenCV
 
 
 def main():
+    cap = cv2.VideoCapture(1)
+    if cap.isOpened() is False:
+        print("Cannot open webcam with `cv2.VideoCapture(1)`")
+        return
 
     sg.theme('Black')
 
@@ -24,12 +28,10 @@ def main():
                        layout, location=(800, 400))
 
     # ---===--- Event LOOP Read and display frames, operate the GUI --- #
-    cap = cv2.VideoCapture(0)
-    print('cap', cap, cap.isOpened())
     recording = False
 
     while True:
-        event, values = window.read(timeout=500)
+        event, values = window.read(timeout=50)
         if event == 'Exit' or event == sg.WIN_CLOSED:
             return
 
@@ -51,6 +53,6 @@ def main():
                 window['image'].update(data=imgbytes)
 
 
-print(cv2.getBuildInformation())
+# print(cv2.getBuildInformation())
 
 main()

@@ -53,6 +53,56 @@
 
             const filemap = {}
 
+            // See https://stackoverflow.com/a/56095482
+            //     (works for Chrome now but not Firefox)
+
+            class Video {
+                constructor() {
+                    this._preview = true
+                    this._frame = null
+                }
+                async start() {
+                    this._canvas = document.createElement('canvas')
+                    if (this._preview) {
+                        $('body').append(this._canvas)
+                    }
+                    this._ctx = this._canvas.getContext('2d')
+                    this._stream = await navigator.mediaDevices.getUserMedia({video: true})
+                    this._track = this._stream.getVideoTracks()[0]
+                    this._capture = new ImageCapture(this._track)
+                    this._frame = null
+                    // Don't go too fast, or we get lots of grabFrame errors
+                    setInterval(this.capture.bind(this), 125)
+                    return this
+                }
+                async capture() {
+                    try {
+                        this._frame = await this._capture.grabFrame()
+                    } catch (err) {
+                        console.log('frame capture err', err)
+                        return
+                    }
+                    if (this._preview) {
+                        this._canvas.width = this._frame.width
+                        this._canvas.height = this._frame.height
+                        this._ctx.drawImage(this._frame, 0, 0)
+                    }
+                }
+                grab() {
+                    if (!this._frame) return null
+                    if (!this._preview) {
+                        this._canvas.width = this._frame.width
+                        this._canvas.height = this._frame.height
+                        this._ctx.drawImage(this._frame, 0, 0)
+                    }
+                    const imageData = this._ctx.getImageData(0, 0, this._canvas.width, this._canvas.height)
+                    return imageData.data
+                    return null
+                }
+            }
+
+            let video
+
             globalThis.psg = {
                 fileBrowse: target => {
                     window.showOpenFilePicker()
@@ -73,6 +123,12 @@
                         const data = [new ClipboardItem({[type]: blob})]
                         navigator.clipboard.write(data)
                     }
+                },
+                openVideoStream: async () => {
+                    video = await new Video().start()
+                },
+                grabVideoFrame: () => {
+                    return video.grab()
                 },
             }
 
@@ -292,7 +348,7 @@
             function startPy() {
             
                 // full, debug, or pyc
-                return import("https://cdn.jsdelivr.net/pyodide/v0.24.1/pyc/pyodide.mjs")
+                return import("https://cdn.jsdelivr.net/pyodide/v0.25.0a1/pyc/pyodide.mjs")
                 .then(({loadPyodide}) => loadPyodide({
                     // indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc',
                     // args: ['-v'],
@@ -345,7 +401,7 @@
             $(document).ready(() => {
 
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
-                .then(([pyodide, psgpy, mainpy]) => {
+                .then(async ([pyodide, psgpy, mainpy]) => {
             
                     globalThis.pyodide = pyodide
                     if (false) {
@@ -424,7 +480,25 @@
                     }
 
                     if (mainpy.includes(' cv2')) {
-                        load('opencv-python')
+                        // const stream = await navigator.mediaDevices.getUserMedia({video: true})
+                        // say `requested video -- ${stream.active} -- ${typeof stream}`
+                        load('opencv-python', `
+                            import js
+                            import numpy as np
+                            class VideoCapture():
+                                def __init__(self, n):
+                                    js.psg.openVideoStream()
+                                def isOpened(self):
+                                    return True
+                                @staticmethod
+                                def read():
+                                    # frame = np.asarray(js.psg.grabVideoFrame())
+                                    frame = np.asarray([np.random.randint(0, 256) for i in range(1,100)])
+                                    frame = np.random.rand(500, 500) * 256
+                                    return True, frame
+                            import cv2
+                            cv2.VideoCapture = VideoCapture
+                        `)
                     }
 
                     if (mainpy.includes(' pyfiglet')) {
@@ -451,7 +525,7 @@
                         say `Loading ${packages.join(', ')}`
                     }
 
-                    Promise.all(promises)
+                    return Promise.all(promises)
                     .then(() => {
                         pyodide.runPython(config.join('\n'))
                     })
