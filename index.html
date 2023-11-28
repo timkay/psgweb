@@ -80,7 +80,7 @@
                     try {
                         this._frame = await this._capture.grabFrame()
                     } catch (err) {
-                        console.log('frame capture err', err)
+                        console.log('frame capture err', this._capture.track.readyState, err)
                         return
                     }
                     if (this._preview) {
