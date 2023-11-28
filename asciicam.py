@@ -57,7 +57,7 @@ def EVENT_LOOP():
             break
         # Read image from capture device (camera)
         ret, frame = cap.read()
-    
+        if not ret: return
         img = Image.fromarray(frame)  # create PIL image from frame
         GCF = float(values['-SPIN-GCF-'])
         WCF = 1.75

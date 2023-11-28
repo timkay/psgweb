@@ -93,7 +93,7 @@
                     }
                 }
                 grab() {
-                    if (!this._frame) return null
+                    if (!this._frame) return [0, 0, null]
                     if (!this._preview) {
                         this._canvas.width = this._frame.width
                         this._canvas.height = this._frame.height
@@ -101,7 +101,6 @@
                     }
                     const imageData = this._ctx.getImageData(0, 0, this._canvas.width, this._canvas.height)
                     return [this._canvas.width, this._canvas.height, imageData.data]
-                    return null
                 }
             }
 
@@ -132,9 +131,8 @@
                     video = await new Video().start()
                 },
                 grabVideoFrame: () => {
-                    if (video) {
-                        return video.grab()
-                    }
+                    if (!video) return [0, 0, null]
+                    return video.grab()
                 },
             }
 
@@ -496,12 +494,12 @@
                                     js.psg.openVideoStream()
                                 def isOpened(self):
                                     return True
-                                @staticmethod
-                                def read():
+                                def read(self):
                                     # See https://pyodide.org/en/stable/usage/type-conversions.html#using-javascript-typed-arrays-from-python
                                     w, h, frame = js.psg.grabVideoFrame()
-                                    frame = np.delete(np.asarray(frame.to_py()).reshape((h, w, 4)), 3, 2)[..., ::-1]
-                                    return True, frame
+                                    if frame is None:
+                                        return False, (np.random.rand(w or 40, h or 60, 3) * 256).astype(np.uint8)
+                                    return True, np.delete(np.asarray(frame.to_py()).reshape((h, w, 4)), 3, 2)[..., ::-1]
                             import cv2
                             cv2.VideoCapture = VideoCapture
                         `)
