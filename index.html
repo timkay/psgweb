@@ -479,6 +479,10 @@
                         load('numpy')
                     }
 
+                    if (mainpy.includes(' pandas')) {
+                        load('pandas')
+                    }
+
                     if (mainpy.includes(' PIL')) {
                         load('pillow')
                     }
@@ -526,7 +530,7 @@
                     }
 
                     if (packages.length) {
-                        say `Loading ${packages.join(', ')}`
+                        say `pip install ${packages.join(' ')}`
                     }
 
                     return Promise.all(promises)

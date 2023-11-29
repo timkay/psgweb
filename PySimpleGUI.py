@@ -522,7 +522,9 @@ class Control():
         pass
     def elt(self):
         if self._elt is None:
-            self._elt = jQuery(f'[data-id={self._id}]')
+            elt = jQuery(f'[data-id={self._id}]')
+            if elt.length:
+                self._elt = elt
         return self._elt
 
     def update(self, *args, **kwargs):
@@ -1054,18 +1056,20 @@ class ButtonMenu(Control):
         nop(self.__class__.__name__, *args, **kwargs)
 
 class Table(Control):
-    def __init__(self, values, headings=None, *args, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
-        self._values = values
-        self._headings = headings
-        self._col_widths = kwargs.pop('col_widths', None)
-        self._num_rows = kwargs.pop('num_rows', None)
+        self._values = []
+        self._headings = None
+        self._display_row_numbers = False
+        self.update(*args, **kwargs)
         self._rc = None
     def to_html(self):
         table = ''
         if self._headings is not None:
             table += '<thead>'
             table += '<tr>'
+            if self._display_row_numbers:
+                table += f'<th># &nbsp;</th>'
             for col in self._headings:
                 table += f'<th>{col}</th>'
             table += '</tr>'
@@ -1074,8 +1078,10 @@ class Table(Control):
         #     table += f'<tbody style="height: {20 * self._num_rows}px; overflow: auto">'
         # else:
         table += '<tbody>'
-        for row in self._values:
+        for i, row in enumerate(self._values):
             table += '<tr>'
+            if self._display_row_numbers:
+                table += f'<td align="right">{i + 1} &nbsp;</td>'
             if isinstance(row, str):
                 table += f'<td>{row}</td>'
             else:
@@ -1089,7 +1095,26 @@ class Table(Control):
             if self._headings is not None:
                 nrows += 1
             style = f'display: block; height: {24 * nrows}px; overflow-x: hidden; overflow-y: auto'
-        return self.to_tag('div', '', style, self.to_tag('table', '', '', table))
+        return self.to_tag('div', 'id="papa"', style, self.to_tag('table', '', '', table))
+    def update(self, values=None, headings=None, *args, **kwargs):
+        if values is not None:
+            print('new values')
+            self._values = values
+        if headings is not None:
+            self._headings = headings
+        col_widths = kwargs.pop('col_widths', None)
+        if col_widths is not None:
+            self._col_widths = col_widths
+        num_rows = kwargs.pop('num_rows', None)
+        if num_rows is not None:
+            self._num_rows = num_rows
+        display_row_numbers = kwargs.pop('display_row_numbers', None)
+        if display_row_numbers is not None:
+            self._display_row_numbers = True
+        elt = self.elt()
+        if elt is not None:
+            self._elt = None
+            elt.closest('div').replaceWith(self.to_html())
     def click(self, event):
         if self._enable_events:
             target = jQuery(event.target)
