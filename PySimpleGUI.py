@@ -548,6 +548,14 @@ class Control():
             self.elt().removeClass('left center right')
             self.elt().addClass(j)
 
+        font = kwargs.pop('font', None)
+        if font is not None:
+            family, font_size = font
+            if family is not None and family != '_':
+                self.elt().css('font-family', family)
+            if font_size is not None:
+                self.elt().css('font-size', f'{font_size}pt')
+
         background_color = kwargs.pop('background_color', None)
         if background_color is not None:
             self.elt().css('background', background_color)

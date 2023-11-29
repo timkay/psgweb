@@ -26,6 +26,7 @@ import PySimpleGUI as sg
 
 # The magic bits that make the ASCII stuff work shamelessly taken from https://gist.github.com/cdiener/10491632
 chars = np.asarray(list(' .,:;irsXA253hMHGS#9B&@'))
+chars = np.asarray(list(r''' .,'_~"+/l|L{nJFK&RM8B$'''))
 SC, GCF, WCF = .1, 1, 7/4
 
 sg.theme('Black')   # make it look cool with white chars on black background
@@ -37,7 +38,7 @@ NUM_LINES = 48
 
 layout  = [[[sg.Text(i,  font=('Courier', font_size), pad=(0, 0), key=('-OUT-', i))] for i in range(NUM_LINES)],
            [sg.Text('GCF', s=9, justification='r'), sg.Slider((0.1, 20), resolution=.05, default_value=1, orientation='h', key='-SPIN-GCF-', size=(15, 15))],
-           [sg.Text('Font Size', s=9, justification='r'), sg.Slider((4, 20), resolution=1, default_value=font_size, orientation='h', key='-FONT SIZE-', size=(15, 15)),
+           [sg.Text('Font Size', s=9, justification='r'), sg.Slider((1, 20), resolution=1, default_value=font_size, orientation='h', key='-FONT SIZE-', size=(15, 15)),
             sg.Push(), sg.Button('Exit')]]
 
 # create the window and show it without the plot
@@ -63,7 +64,9 @@ def EVENT_LOOP():
         WCF = 1.75
         # More magic that coverts the image to ascii
         S = (round(img.size[0] * SC * WCF), round(img.size[1] * SC))
-        img = np.sum(np.asarray(img.resize(S)), axis=2)
+        img = img.resize(S)
+        # img = np.sum(np.asarray(img), axis=2)
+        img = np.asarray(img)[:, :, 1].copy()
         img -= img.min()
         img = (1.0 - img / img.max()) ** GCF * (chars.size - 1)
     
