@@ -18,7 +18,7 @@ def table_example():
 
     while True:
         event, values = window.read()
-        print(event, values)
+        # print(event, values)
         if event == sg.WIN_CLOSED:
             break
         if event == '-FILE-' or event == '-NAMES-':

@@ -1098,7 +1098,6 @@ class Table(Control):
         return self.to_tag('div', 'id="papa"', style, self.to_tag('table', '', '', table))
     def update(self, values=None, headings=None, *args, **kwargs):
         if values is not None:
-            print('new values')
             self._values = values
         if headings is not None:
             self._headings = headings
