@@ -22,9 +22,10 @@ def table_example():
         if event == sg.WIN_CLOSED:
             break
         if event == '-FILE-' or event == '-NAMES-':
-            # Header=None means you directly pass the columns names to the dataframe
-            df = pd.read_csv(values['-FILE-'], sep=',', engine='python', header=None)
-            data = df.values.tolist()               # read everything into a list of rows
+            if values['-FILE-']:
+                # Header=None means you directly pass the columns names to the dataframe
+                df = pd.read_csv(values['-FILE-'], engine='python', header=None)
+                data = df.values.tolist()               # read everything into a list of rows
             if values['-NAMES-']:                   # Check if you named your columns in the csv
                 window['-TABLE-'].update(data[1:], headings=data[0], num_rows=min(25, len(data)))
             else:
