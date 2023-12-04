@@ -411,7 +411,7 @@ def row_to_html(row, html='', cls=''):
 
 def layout_to_html(layout, html=''):
     for row in layout:
-        if isinstance(row[0], list):
+        if len(row) > 0 and isinstance(row[0], list):
             for r in row:
                 html += row_to_html(r, cls='foo')
         else:

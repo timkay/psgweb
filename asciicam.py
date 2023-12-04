@@ -58,7 +58,8 @@ def EVENT_LOOP():
             break
         # Read image from capture device (camera)
         ret, frame = cap.read()
-        if not ret: return
+        if not ret:
+            return
         img = Image.fromarray(frame)  # create PIL image from frame
         GCF = float(values['-SPIN-GCF-'])
         WCF = 1.75
@@ -66,9 +67,13 @@ def EVENT_LOOP():
         S = (round(img.size[0] * SC * WCF), round(img.size[1] * SC))
         img = img.resize(S)
         # img = np.sum(np.asarray(img), axis=2)
-        img = np.asarray(img)[:, :, 1].copy()
-        img -= img.min()
-        img = (1.0 - img / img.max()) ** GCF * (chars.size - 1)
+        img = np.asarray(img)
+        r = img[:, :, 2] * 0.3
+        g = img[:, :, 1] * 0.6
+        b = img[:, :, 0] * 0.1
+        img = r + g + b
+        img = (img - img.min()) / img.max()
+        img = img ** GCF * (chars.size - 1)
     
         # "Draw" the image in the window, one line of text at a time!
         font_size = int(values['-FONT SIZE-'])
