@@ -922,9 +922,9 @@ class Combo(Listbox):
         return self.elt().val()
 
 class Multiline(Control):
-    def __init__(self, text='', *args, **kwargs):
-        super().__init__(text=text, *args, **kwargs)
-        self._text = text
+    def __init__(self, default_text='', *args, **kwargs):
+        super().__init__(default_text=default_text, *args, **kwargs)
+        self._text = default_text
     def get(self):
         return self.elt().val()
     def get_size(self):
