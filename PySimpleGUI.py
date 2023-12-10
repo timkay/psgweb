@@ -550,6 +550,8 @@ class Control():
 
         font = kwargs.pop('font', None)
         if font is not None:
+            if isinstance(font, str):
+                font = font.split(' ')
             family, font_size = font
             if family is not None and family != '_':
                 self.elt().css('font-family', family)
@@ -1478,25 +1480,36 @@ class Graph(Control):
 
     def draw_arc(self, top_left, bottom_right, extent, start_angle, *args, **kwargs):
         return GraphArc(self, top_left, bottom_right, extent, start_angle, *args, **kwargs)
+    DrawArc = draw_arc
     def draw_circle(self, center_location, radius, *args, **kwargs):
         return GraphCircle(self, center_location, abs(radius), *args, **kwargs)
+    DrawCircle = draw_circle
     def draw_point(self, center, size=2, *args, **kwargs):
         color = kwargs.pop('color', 'black')
         return GraphCircle(self, center, size / 2, *args, color=color, **kwargs)
+    DrawPoint = draw_point
     def draw_oval(self, *args, **kwargs):
         return self.draw_arc(*args, 360, 0, **kwargs)
+    DrawOval = draw_oval
     def create_oval(self, x0, y0, x1, y1, *args, **kwargs):
+        print('*** create_oval ***')
         return self.draw_arc((x0, y1), (x1, y0), 360, 0, *args, **kwargs)
+    CreateOval = create_oval
     def draw_image(self, data, *args, **kwargs):
         return GraphImage(self, data, *args, **kwargs)
+    DrawImag = draw_image
     def draw_line(self, point_from, point_to, *args, **kwargs):
         return GraphLine(self, point_from, point_to, *args, **kwargs)
+    DrawLine = draw_line
     def draw_polygon(self, path, *args, **kwargs):
         return GraphPolygon(self, path, *args, **kwargs)
+    DrawPolygon = draw_polygon
     def draw_rectangle(self, top_left, bottom_right, *args, **kwargs):
         return GraphRectangle(self, top_left, bottom_right, *args, **kwargs)
+    DrawRectangle = draw_rectangle
     def draw_text(self, text, location, *args, **kwargs):
         return GraphText(self, text, location, *args, **kwargs)
+    DrawText = draw_text
 
 Canvas = Graph
 
@@ -1638,10 +1651,10 @@ class Window():
     def get_first_window(cls):
         return cls.get_window(1)
 
-    def __init__(self, name, layout=[], **kwargs):
+    def __init__(self, title='PySimpleGUI Window', layout=[], **kwargs):
         self.__windows.append(self)
         self._id = len(self.__windows)
-        self._name = name
+        self._title = title
         self._layout = layout
         self._timer = None
         self._close_after_event_loop = None
@@ -1808,7 +1821,7 @@ class Window():
     def to_html(self, html=''):
         html += f'<div data-wid="{self._id}" class="window">'
         html += ''
-        html += f'<div class="title">{self._name}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
+        html += f'<div class="title">{self._title}<svg class="close" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg></div>'
         html += '<div class="body">'
         watermark = [[Text(f' PySimpleGUI Web v{version} (Pyodide {js.pyodide.version} @ Python {python_version()})', text_color='black', font='_ 7')]]
         # watermark = []

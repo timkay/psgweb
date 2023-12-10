@@ -202,6 +202,8 @@
                 const nonlocals = new Set()
                 let nonlocalsIndent = 0
                 let sg = 'sg'
+                
+                let open_paren_count = 0
             
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
@@ -303,25 +305,36 @@
                     }
             
                     addOutput(0, whileTrueLine)
-                    // const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)\s*=\s*(?:([a-z_][a-z_0-9]*)\s*=)?/)
-                    const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/i)
-                    if (match) {
-                        if (match[1].length) {
-                            if (!globals.has(match[2])) {
-                                nonlocals.add([match[1].length, match[2]])
+
+                    // open_paren_count deals with
+                    // window = sg.Window('My window with tabs', layout,
+                    //                   default_element_size=(12, 1))
+
+
+                    if (open_paren_count === 0) {
+                        const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/i)
+                        if (match) {
+                            if (match[1].length) {
+                                if (!globals.has(match[2])) {
+                                    nonlocals.add([match[1].length, match[2]])
+                                }
+                                if (match[3]?.length && !globals.has(match[3])) {
+                                    nonlocals.add([match[1].length, match[3]])
+                                }
+                                if (match[4]?.length && !globals.has(match[4])) {
+                                    nonlocals.add([match[1].length, match[4]])
+                                }
+                            } else {
+                                globals.add(match[2])
+                                if (match[3]) globals.add(match[3])
+                                if (match[4]) globals.add(match[4])
                             }
-                            if (match[3]?.length && !globals.has(match[3])) {
-                                nonlocals.add([match[1].length, match[3]])
-                            }
-                            if (match[4]?.length && !globals.has(match[4])) {
-                                nonlocals.add([match[1].length, match[4]])
-                            }
-                        } else {
-                            globals.add(match[2])
-                            if (match[3]) globals.add(match[3])
-                            if (match[4]) globals.add(match[4])
                         }
                     }
+
+                    const op = (whileTrueLine.match(/\(/g) || []).length
+                    const cl = (whileTrueLine.match(/\)/g) || []).length
+                    open_paren_count += op - cl
                 }
                 return output.join('\n')
             }
@@ -379,7 +392,11 @@
                 const u = lines.map(line => line.replace(new RegExp(`^\\s{${n}}`), '')).join('\n')
                 return u
             }
-            
+
+
+            // Returns a list [[filename, contents], ...] with the first entry
+            // being the file that was requested, and the remaining are the siblings.
+
             function loadFile(url) {
                 if (!url.startsWith('http')) {
                     // We need to find root because of routing
@@ -387,12 +404,72 @@
                     const base = parts.slice(0, parts[2] === 'webedit.com'? 5:3).join('/')
                     url = `${base}/${url}`
                 }
+
+                // adding support for sibling files if the URL looks like
+                //                  https://github.com/          realpython/materials/blob/master/hangman-pysimplegui/source_code_final/hangman.py
+                //   API directory: https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui
+                //   API directory: https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui/source_code_final
+                //                  https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui/source_code_final/hangman.py?ref=master
+    
+                const parts = url.split(/\//)
+
+                if (parts[0] === 'https:' && parts[1] === '' && parts[2] === 'github.com') {
+                    const url = [parts[0], parts[1], 'api.github.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7)].join('/')
+                    console.log(url)
+                    return fetch(url)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (!Array.isArray(data)) {
+                            const files = []
+                            files.push([data.name, atob(data.content)])
+                            const url2 = [parts[0], parts[1], 'api.github.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7, parts.length - 1)].join('/')
+                            return fetch(url2)
+                            .then(res => res.json())
+                            .then(items => {
+                                const promises = []
+                                for (const item of items) {
+                                    if (item.name === data.name) continue // skip file we already have
+                                    if (item.download_url === null) continue // skip subdirectories
+                                    // skip other files we don't want
+                                    promises.push(fetch(item.url).then(res => res.json()))
+                                }
+                                return Promise.all(promises)
+                                .then(datas => {
+                                    for (data of datas) {
+                                        files.push([data.name, atob(data.content)])
+                                    }
+                                    return files
+                                })
+                            })
+                        } else {
+                            const files = []
+                            const promises = []
+                            for (item in items) {
+                                if (item.name === data.name) continue // skip file we already have
+                                if (item.download_url === null) continue // skip subdirectories
+                                // skip other files we don't want
+                                promises.push(fetch(item.url).then(res => res.json()))
+                            }
+                            return Promise.all(promises)
+                            .then(datas => {
+                                for (data in datas) {
+                                    files.push([data.name, atob(data.content)])
+                                }
+                                console.log(files)
+                                return files
+                            })
+                        }
+                    })
+                }
+
+                const name = parts[parts.length - 1]
                 return fetch(url)
-                .then(res => res.text());
+                .then(res => res.text())
+                .then(content => [[name, content]])
             }
             
             let url = 'chooser.py'
-            
+
             const parts = location.pathname.split(/\//)
             parts.splice(0, 1, 'https:/')
             if (location.host === 'webedit.com') parts.splice(1, 2)
@@ -401,11 +478,11 @@
             }
             $('#view-source').attr('href', url)
             $('.url-name').text(parts[parts.length - 1].replace(/%252E|%%2E/g, '.'))
-            
+
             $(document).ready(() => {
 
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
-                .then(async ([pyodide, psgpy, mainpy]) => {
+                .then(async ([pyodide, psgpy, mainpys]) => {
             
                     globalThis.pyodide = pyodide
                     if (false) {
@@ -421,7 +498,14 @@
                     //     say `Opened ${path} with flags ${flags}`
                     // };
 
-                    pyodide.FS.writeFile("PySimpleGUI.py", psgpy, {encoding: "utf8"})
+                    pyodide.FS.writeFile(...psgpy[0], {encoding: "utf8"})
+
+                    const mainpy = mainpys[0][1]
+
+                    for (let i = 1; i < mainpys.length; i++) {
+                        say `loaded ${mainpys[i][0]}`
+                        pyodide.FS.writeFile(...mainpys[i], {encoding: "utf8"})
+                    }
 
                     const mainpy1 = massage(mainpy
                         .replace(/\t/g, '    ')
