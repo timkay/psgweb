@@ -203,138 +203,156 @@
                 let nonlocalsIndent = 0
                 let sg = 'sg'
                 
-                let open_paren_count = 0
+                let openParenCount = 0
+                let longString = null
             
                 for (let i = 0; i < lines.length; i++) {
                     const whileTrueLine = lines[i]
 
-                    if (whileTrueLine.match(/^import\s+pysimplegui\s+as\s+(\w+)/i)) {
-                        sg = RegExp.$1
+                    // Detect and skip long comment strings because they can mess
+                    // up openParenCount (as in pyfiglet.pyw)
+
+                    const triple = (whileTrueLine.match(/^\s*(\'\'\'|\"\"\")\s*$/) || [null, null])[1]
+
+                    if (triple) {
+                        if (longString) {
+                            if (longString === triple) {
+                                longString = null
+                            }
+                        } else {
+                            longString = triple
+                        }
                     }
 
-                    // const smatch = whileTrueLine.match(/^(\s*)[^\#\s]/)
-                    // // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
-                    // if (smatch) {
-                    //     const indent = smatch?.[1].length
-                    //     // console.log('purge', indent, [...nonlocals.keys()])
-                    //     for (const entry of nonlocals) {
-                    //         const  [n, v] = entry
-                    //         console.log('purge', i, entry, indent, n, v, whileTrueLine)
-                    //         if (n > indent) nonlocals.delete(entry)
-                    //     }
-                    // }
-                        
-                    // if (smatch?.[1].length < nonlocalsIndent) {
-                    //     nonlocals.clear()
-                    //     console.log('nonlocals cleared', nonlocalsIndent, smatch[1].length, i, whileTrueLine)
-                    //     nonlocalsIndent = smatch[1].length
-                    // }
-
-                    // Copy lines until `while True:`
-                    const haveWindow = globals.has('window') || globals.has('window1') || globals.has('window2') || globals.has('window3')
-                            || [...nonlocals.keys()].some(([_, key]) => key.startsWith('window'))
-                    if (haveWindow && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
-                        // whileTrueLine contains the `while True:`
-                        i++ // skip `while True:`
-
-
-                        for (let k = 0; k < 3; k++) {
-                            if (!lines[i].match(/^\s*$/)) break
-                            i++
+                    if (!longString) {
+                        if (whileTrueLine.match(/^import\s+pysimplegui\s+as\s+(\w+)/i)) {
+                            sg = RegExp.$1
                         }
-            
-                        // add the replacement loop, adjusting eventLoopLines to line
-                        // up with `while True:`
-                        const delta1 = deltaTo(whileTrueLine, eventLoopLines[0])
-                        for (let j = 0; j < eventLoopLines.length; j++) {
-                            let eventLoopLine = eventLoopLines[j]
-                            const match = eventLoopLine.match(/^(\s*)(global\s)/)
-                            if (match) {
-                                const spaces = match[1]
-                                const statements = []
-                                if (globals.size) {
-                                    statements.push('global ' + Array.from(globals).join(', '))
-                                }
-                                if (nonlocals.size) {
-                                    statements.push('nonlocal ' + Array.from(nonlocals).map(entry => entry[1]).join(', '))
-                                }
-                                eventLoopLine = spaces + statements.join('; ')
+    
+                        // const smatch = whileTrueLine.match(/^(\s*)[^\#\s]/)
+                        // // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
+                        // if (smatch) {
+                        //     const indent = smatch?.[1].length
+                        //     // console.log('purge', indent, [...nonlocals.keys()])
+                        //     for (const entry of nonlocals) {
+                        //         const  [n, v] = entry
+                        //         console.log('purge', i, entry, indent, n, v, whileTrueLine)
+                        //         if (n > indent) nonlocals.delete(entry)
+                        //     }
+                        // }
+                            
+                        // if (smatch?.[1].length < nonlocalsIndent) {
+                        //     nonlocals.clear()
+                        //     console.log('nonlocals cleared', nonlocalsIndent, smatch[1].length, i, whileTrueLine)
+                        //     nonlocalsIndent = smatch[1].length
+                        // }
+    
+                        // Copy lines until `while True:`
+                        const haveWindow = globals.has('window') || globals.has('window1') || globals.has('window2') || globals.has('window3')
+                                || [...nonlocals.keys()].some(([_, key]) => key.startsWith('window'))
+                        if (haveWindow && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
+                            // whileTrueLine contains the `while True:`
+                            i++ // skip `while True:`
+    
+    
+                            for (let k = 0; k < 3; k++) {
+                                if (!lines[i].match(/^\s*$/)) break
+                                i++
                             }
-                            addOutput(delta1, eventLoopLine)
-                        }
-            
-                        // find the first line that is outside the loop
-                        const delta2 = deltaTo(eventLoopLines[eventLoopLines.length - 1], eventLoopLines[1])
-                        // say `${{delta2}}`
-                        for (; i < lines.length; i++) {
-                            const loopLine = lines[i]
-                            const delta = deltaTo(loopLine, whileTrueLine)
-                            // line is in the loop if it is indented further than
-                            // the `for True:`
-                            if (delta > 0) {
-                                addOutput(delta2, loopLine)
-                            } 
-                            if (delta <= 0 || i + 1 === lines.length) {
-                                const deltax = deltaTo(whileTrueLine, 'x')
-                                addOutput(deltax + 8, 'return')
-            
-                                // find remaining lines that are indented same as
-                                // `while True:` (whileTrueLine), which include
-                                // `window.close()`
-            
-                                for (; i < lines.length; i++) {
-                                    const baseLine = lines[i]
-                                    const delta = deltaTo(baseLine, whileTrueLine)
-                                    const atEnd = i === lines.length - 1
-                                    if (delta >= 0) {
-                                        addOutput(delta2, baseLine)
-                                        if (atEnd) {
+                
+                            // add the replacement loop, adjusting eventLoopLines to line
+                            // up with `while True:`
+                            const delta1 = deltaTo(whileTrueLine, eventLoopLines[0])
+                            for (let j = 0; j < eventLoopLines.length; j++) {
+                                let eventLoopLine = eventLoopLines[j]
+                                const match = eventLoopLine.match(/^(\s*)(global\s)/)
+                                if (match) {
+                                    const spaces = match[1]
+                                    const statements = []
+                                    if (globals.size) {
+                                        statements.push('global ' + Array.from(globals).join(', '))
+                                    }
+                                    if (nonlocals.size) {
+                                        statements.push('nonlocal ' + Array.from(nonlocals).map(entry => entry[1]).join(', '))
+                                    }
+                                    eventLoopLine = spaces + statements.join('; ')
+                                }
+                                addOutput(delta1, eventLoopLine)
+                            }
+                
+                            // find the first line that is outside the loop
+                            const delta2 = deltaTo(eventLoopLines[eventLoopLines.length - 1], eventLoopLines[1])
+                            // say `${{delta2}}`
+                            for (; i < lines.length; i++) {
+                                const loopLine = lines[i]
+                                const delta = deltaTo(loopLine, whileTrueLine)
+                                // line is in the loop if it is indented further than
+                                // the `for True:`
+                                if (delta > 0) {
+                                    addOutput(delta2, loopLine)
+                                } 
+                                if (delta <= 0 || i + 1 === lines.length) {
+                                    const deltax = deltaTo(whileTrueLine, 'x')
+                                    addOutput(deltax + 8, 'return')
+                
+                                    // find remaining lines that are indented same as
+                                    // `while True:` (whileTrueLine), which include
+                                    // `window.close()`
+                
+                                    for (; i < lines.length; i++) {
+                                        const baseLine = lines[i]
+                                        const delta = deltaTo(baseLine, whileTrueLine)
+                                        const atEnd = i === lines.length - 1
+                                        if (delta >= 0) {
+                                            addOutput(delta2, baseLine)
+                                            if (atEnd) {
+                                                addOutput(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`)
+                                            }
+                                        }
+                                        if (delta < 0) {
                                             addOutput(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`)
+                                            addOutput(0, baseLine)
+                                            break
                                         }
                                     }
-                                    if (delta < 0) {
-                                        addOutput(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`)
-                                        addOutput(0, baseLine)
-                                        break
+                                    break
+                                }
+                            }
+                            continue
+                        }
+
+                        // openParenCount deals with
+                        // window = sg.Window('My window with tabs', layout,
+                        //                   default_element_size=(12, 1))
+    
+    
+                        if (openParenCount === 0) {
+                            const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/i)
+                            if (match) {
+                                if (match[1].length) {
+                                    if (!globals.has(match[2])) {
+                                        nonlocals.add([match[1].length, match[2]])
                                     }
+                                    if (match[3]?.length && !globals.has(match[3])) {
+                                        nonlocals.add([match[1].length, match[3]])
+                                    }
+                                    if (match[4]?.length && !globals.has(match[4])) {
+                                        nonlocals.add([match[1].length, match[4]])
+                                    }
+                                } else {
+                                    globals.add(match[2])
+                                    if (match[3]) globals.add(match[3])
+                                    if (match[4]) globals.add(match[4])
                                 }
-                                break
                             }
                         }
-                        continue
+    
+                        const op = (whileTrueLine.match(/\(/g) || []).length
+                        const cl = (whileTrueLine.match(/\)/g) || []).length
+                        openParenCount += op - cl
                     }
-            
+
                     addOutput(0, whileTrueLine)
-
-                    // open_paren_count deals with
-                    // window = sg.Window('My window with tabs', layout,
-                    //                   default_element_size=(12, 1))
-
-
-                    if (open_paren_count === 0) {
-                        const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/i)
-                        if (match) {
-                            if (match[1].length) {
-                                if (!globals.has(match[2])) {
-                                    nonlocals.add([match[1].length, match[2]])
-                                }
-                                if (match[3]?.length && !globals.has(match[3])) {
-                                    nonlocals.add([match[1].length, match[3]])
-                                }
-                                if (match[4]?.length && !globals.has(match[4])) {
-                                    nonlocals.add([match[1].length, match[4]])
-                                }
-                            } else {
-                                globals.add(match[2])
-                                if (match[3]) globals.add(match[3])
-                                if (match[4]) globals.add(match[4])
-                            }
-                        }
-                    }
-
-                    const op = (whileTrueLine.match(/\(/g) || []).length
-                    const cl = (whileTrueLine.match(/\)/g) || []).length
-                    open_paren_count += op - cl
                 }
                 return output.join('\n')
             }
@@ -615,6 +633,12 @@
 
                     if (packages.length) {
                         say `pip install ${packages.join(' ')}`
+                    }
+
+
+                    if (url.match(/xxxfiglet/i)) {
+                        say `aborted`
+                        return
                     }
 
                     return Promise.all(promises)
