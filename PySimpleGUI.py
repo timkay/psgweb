@@ -3131,10 +3131,11 @@ def theme(new_theme=None):
         return CURRENT_LOOK_AND_FEEL.replace(' ', '')
     CURRENT_LOOK_AND_FEEL = new_theme
     key = CURRENT_LOOK_AND_FEEL.replace(' ', '')
-    global_theme_colors = colors = theme_uc.get(key, theme_lc.get(key.lower()))
-    if colors is None:
+    new_theme = theme_uc.get(key, theme_lc.get(key.lower()))
+    if new_theme is None:
         print('No such theme', key, new_theme)
         return
+    global_theme_colors = colors = new_theme
     # print('\n'.join([f'{color} = {colors[color]}' for color in colors]))
 
     style_template = '''
