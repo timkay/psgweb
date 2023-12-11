@@ -874,9 +874,10 @@ class Cancel(Button):
         super().__init__(text, **kwargs)
 
 class Listbox(Control):
-    def __init__(self, values=[], **kwargs):
+    def __init__(self, values=[], default_values=[], **kwargs):
         super().__init__(**kwargs)
         self._values = values
+        self._default_values = default_values
         self._select_mode = kwargs.pop('select_mode', None)
         self._units = 'size'
     def update(self, values=None, *args, **kwargs):
@@ -887,10 +888,10 @@ class Listbox(Control):
             self.elt().html(''.join(options))
         super().update(*args, **kwargs)
     def to_html(self):
-        selected = self._kwargs.pop('default_value', None)
-        if selected is not None:
-            selected = selected.replace(' ', '')
-        options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._values]
+        def selected(value):
+            return 'selected' if value in self._default_values else ''
+        # selected = selected.replace(' ', '')
+        options = [f'<option {selected(item)}>{item}</option>' for item in self._values]
         # w, h = self._kwargs.get('size', self._kwargs.get('s', (None, None)))
         # style = ''
         # if w:
@@ -909,17 +910,16 @@ class Listbox(Control):
         return [values]
         return self.elt().val()
     def change(self, event): #event_handler
-        print('lb window', self._window)
         self.run_event_loop_with_key()
 
 class Combo(Listbox):
-    def __init__(self, values, selected=None, **kwargs):
+    def __init__(self, values, default_value=None, **kwargs):
         size = kwargs.pop('size', kwargs.pop('s', None))
         if size:
             # del kwargs['s']
             w, h = size
             kwargs['size'] = (w, h / 7)
-        super().__init__(values, **kwargs)
+        super().__init__(values, [default_value], **kwargs)
     def value(self):
         return self.elt().val()
 
