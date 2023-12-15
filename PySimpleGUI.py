@@ -528,25 +528,27 @@ class Control():
         return self._elt
 
     def update(self, *args, **kwargs):
+        elt = self.elt()
+        if elt is None: return
         visible = kwargs.pop('visible', None)
         if visible is not None:
             self.visible = visible
             if visible:
-                self.elt().show()
+                elt.show()
             else:
-                self.elt().hide()
+                elt.hide()
         disabled = kwargs.pop('disabled', None)
         if disabled is not None:
             self.disabled = disabled
-            self.elt().attr('disabled', disabled)
+            elt.attr('disabled', disabled)
 
         justification = kwargs.pop('justification', None)
         if justification is not None:
             j = 'left'
             if justification.startswith('c'): j = 'center'
             if justification.startswith('r'): j = 'right'
-            self.elt().removeClass('left center right')
-            self.elt().addClass(j)
+            elt.removeClass('left center right')
+            elt.addClass(j)
 
         font = kwargs.pop('font', None)
         if font is not None:
@@ -554,13 +556,13 @@ class Control():
                 font = font.split(' ')
             family, font_size = font
             if family is not None and family != '_':
-                self.elt().css('font-family', family)
+                elt.css('font-family', family)
             if font_size is not None:
-                self.elt().css('font-size', f'{font_size}pt')
+                elt.css('font-size', f'{font_size}pt')
 
         background_color = kwargs.pop('background_color', None)
         if background_color is not None:
-            self.elt().css('background', background_color)
+            elt.css('background', background_color)
 
         if len(args) or len(kwargs):
             nop('Control::update', *args, **kwargs)
@@ -1458,9 +1460,11 @@ class Graph(Control):
     def bring_figure_to_front(self, shape):
         self._shapes.remove(shape)
         self._shapes.append(shape)
+        print(self._shapes)
     def send_figure_to_back(self, shape):
         self._shapes.remove(shape)
         self._shapes.insert(0, shape)
+        print(self._shapes)
     def relocate_figure(*args, **kwargs):
         pass
     def delete_figure(self, shape, *args, **kwargs):
@@ -1770,14 +1774,17 @@ class Window():
         if self._timer:
             clearTimeout(self._timer)
             self._timer = None
-        if self.__class__.__callback_to_event_loop is None:
-            return
-        self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
+        # if self.__class__.__callback_to_event_loop is None:
+        #     return
+        # self.__class__.__recent_closed_callback_to_event_loop = self._callback_to_event_loop
+
+        # Really old:
         # if cls.__event_callback_proxy:
         #     jQuery('body').on('click change input keydown keyup pointerwheel pointermove pointerdown pointerup pointerleave load focusin', cls.__event_callback_proxy)
         #     if callable(cls.__event_callback_proxy):
         #         cls.__event_callback_proxy.destroy()
         # cls.__event_callback_proxy = None
+
         jQuery(self._elt).html('')
 
     def add_control(self, control):
@@ -1848,6 +1855,7 @@ class Window():
 
     def run_event_loop(self, psg_event=TIMEOUT_EVENT):
         self.set_read(self, psg_event)
+        js.psg.readAsyncResolve()
         if self.__class__.__callback_to_event_loop:
             self.__class__.__callback_to_event_loop()
         # if self._callback_to_event_loop:
@@ -1867,6 +1875,19 @@ class Window():
         if timeout is not None:
             tick = pyodide.ffi.create_once_callable(self.run_event_loop)
             self._timer = setTimeout(tick, timeout)
+        psg_window, psg_event = self.get_read()
+        psg_values = self.subvalues()
+        if debug: print('Window::read', psg_window, psg_event, psg_values)
+        return psg_event, psg_values
+    
+    async def readAsync(self, timeout=None, close=False, **kwargs):
+        if timeout is not None:
+            tick = pyodide.ffi.create_once_callable(self.run_event_loop)
+            self._timer = setTimeout(tick, timeout)
+        await js.psg.readAsync()
+        if self._timer:
+            clearTimeout(self._timer)
+            self._timer = None
         psg_window, psg_event = self.get_read()
         psg_values = self.subvalues()
         if debug: print('Window::read', psg_window, psg_event, psg_values)

@@ -1,3 +1,5 @@
+# newWay
+
 #!/usr/bin/env python
 
 #  John Conway's "Game of Life" using a GUI.
@@ -44,8 +46,10 @@ class GameOfLife:
         for i in range(0, self.N):
             for j in range(0, self.N):
                 self.old_grid[i][j] = 0
-        self.init_graphics()
-        self.manual_board_setup()
+
+    async def init(self):
+        await self.init_graphics()
+        await self.manual_board_setup()
 
     def live_neighbours(self, i, j):
         """ Count the number of live neighbours around point (i, j). """
@@ -67,7 +71,7 @@ class GameOfLife:
                     s += self.old_grid[0][0]
         return s
 
-    def play(self):
+    async def play(self):
         """ Play Conway's Game of Life. """
 
         # Write the initial configuration to file.
@@ -93,11 +97,11 @@ class GameOfLife:
 
             # The new configuration becomes the old configuration for the next generation.
             self.old_grid = self.new_grid.copy()
-            self.draw_board()
+            await self.draw_board()
             # Move on to the next time level
             self.t += 1
 
-    def init_graphics(self):
+    async def init_graphics(self):
         self.graph = sg.Graph((600, 600), (0, 0), (450, 450),
                               key='-GRAPH-',
                               change_submits=True,
@@ -125,22 +129,25 @@ class GameOfLife:
         ]
 
         self.window = sg.Window('John Conway\'s Game of Life', layout, finalize=True)
-        event, values = self.window.read(timeout=0)
+        print('init_graphics wait')
+        event, values = await self.window.readAsync(timeout=0)
+        print('init_graphics done')
         self.delay = values['-SLIDER-']
         self.window['-S1-OUT-'].update(values['-SLIDER-'])
         self.window['-S2-OUT-'].update(values['-SLIDER2-'])
 
-    def draw_board(self):
+    async def draw_board(self):
         BOX_SIZE = 15
         self.graph.erase()
         for i in range(self.N):
             for j in range(self.N):
-                if self.old_grid[i][j]:
-                    self.graph.draw_rectangle((i * BOX_SIZE, j * BOX_SIZE),
-                                              (i * BOX_SIZE + BOX_SIZE,
-                                               j * (BOX_SIZE) + BOX_SIZE),
+                if True or self.old_grid[i][j]:
+                    self.graph.draw_rectangle(( i      * BOX_SIZE,  j      * BOX_SIZE),
+                                              ((i + 1) * BOX_SIZE, (j + 1) * BOX_SIZE),
                                               line_color='black', fill_color='yellow')
-        event, values = self.window.read(timeout=self.delay)
+        print('draw_board wait')
+        event, values = await self.window.readAsync(timeout=self.delay)
+        print('draw_board done')
         if event in (sg.WIN_CLOSED, '-DONE-'):
             sg.popup('Click OK to exit the program...')
             self.window.close()
@@ -151,14 +158,16 @@ class GameOfLife:
         self.window['-S2-OUT-'].update(values['-SLIDER2-'])
         self.window['-OUTPUT-'].update('Generation {}'.format(self.t))
 
-    def manual_board_setup(self):
+    async def manual_board_setup(self):
         ids = []
         for i in range(self.N):
             ids.append([])
             for j in range(self.N):
                 ids[i].append(0)
         while True:  # Event Loop
-            event, values = self.window.read()
+            print('manual_board_setup wait')
+            event, values = await self.window.readAsync()
+            print('manual', event, values)
             if event == sg.WIN_CLOSED or event == '-DONE-':
                 break
             self.window['-S1-OUT-'].update(values['-SLIDER-'])
@@ -189,6 +198,43 @@ class GameOfLife:
 
 if (__name__ == "__main__"):
     game = GameOfLife(N=35, T=200)
-    game.play()
+    await game.init()
+    await game.play()
     sg.popup('Completed running.', 'Click OK to exit the program')
     game.window.close()
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    

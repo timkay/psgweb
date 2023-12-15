@@ -1,0 +1,4 @@
+1. look for import PySimpleGUI as sg (or whatever)
+2. look for window = sg.Window
+3. look for window.read
+    or sg.read_all_windows()

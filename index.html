@@ -33,6 +33,7 @@
         <!--<script src="https://code.jquery.com/jquery-3.7.1.slim.min.js" integrity="sha256-kmHvs0B+OpCW5GVHUNjv9rOmY0IvSIRcf7zGUDTDQM8=" crossorigin="anonymous"></script>-->
         <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.31.0/ace.js" integrity="sha512-LgXIxfP1ToX6a98TRhwS7iEd6Y9mtnP89A2Ex7ehyDUWnt4OFxoX5rIVSSo+NqzUoy5Te49UV+E4kh9IIviLwQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+        <script src="https://cdn.jsdelivr.net/npm/js-base64@3.7.5/base64.min.js"></script>
         <script src="https://psgweb.timkay.com/weedit.js"></script>
         <script>
             "use strict";
@@ -50,6 +51,10 @@
                 const elt = $('#console_say_output_parent')
                 elt.scrollTop(elt.prop('scrollHeight'))
             }
+
+            globalThis.sleep = sec => new Promise(resolve => {
+                setTimeout(resolve, 1000 * sec)
+            })
 
             const filemap = {}
 
@@ -105,6 +110,7 @@
             }
 
             let video
+            let readAsyncResolver
 
             globalThis.psg = {
                 fileBrowse: target => {
@@ -133,6 +139,18 @@
                 grabVideoFrame: () => {
                     if (!video) return [0, 0, null]
                     return video.grab()
+                },
+                readAsync: () => {
+                    return new Promise(resolve => {
+                        readAsyncResolver = resolve
+                    })
+                },
+                readAsyncResolve: () => {
+                    if (readAsyncResolver) {
+                        const resolve = readAsyncResolver
+                        readAsyncResolver = null
+                        resolve()
+                    }
                 },
             }
 
@@ -428,54 +446,47 @@
                 //   API directory: https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui
                 //   API directory: https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui/source_code_final
                 //                  https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui/source_code_final/hangman.py?ref=master
-    
+
+                // TODO: Load parent then do raw. reads (to avoid rate limits)
+                // https://               github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_pyfiglet.pyw
+                // https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI     /master/DemoPrograms/Demo_pyfiglet.pyw
+
+
                 const parts = url.split(/\//)
 
                 if (parts[0] === 'https:' && parts[1] === '' && parts[2] === 'github.com') {
-                    const url = [parts[0], parts[1], 'api.github.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7)].join('/')
+                    const url = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7)].join('/')
                     console.log(url)
-                    return fetch(url)
+                    return fetch(url, {headers: {Authorization: `token personalaccesstoken`}})
                     .then(res => res.json())
                     .then(data => {
                         if (!Array.isArray(data)) {
+                            // is a file
                             const files = []
-                            files.push([data.name, atob(data.content)])
-                            const url2 = [parts[0], parts[1], 'api.github.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7, parts.length - 1)].join('/')
+                            files.push([data.name, Base64.decode(data.content)])
+                            const url2 = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7, parts.length - 1)].join('/')
                             return fetch(url2)
                             .then(res => res.json())
                             .then(items => {
                                 const promises = []
-                                for (const item of items) {
-                                    if (item.name === data.name) continue // skip file we already have
-                                    if (item.download_url === null) continue // skip subdirectories
-                                    // skip other files we don't want
-                                    promises.push(fetch(item.url).then(res => res.json()))
+                                if (items.length < 5) {
+                                    for (const item of items) {
+                                        if (item.name === data.name) continue // skip file we already have
+                                        if (item.download_url === null) continue // skip subdirectories
+                                        // skip other files we don't want
+                                        promises.push(fetch(item.url).then(res => res.json()))
+                                    }
                                 }
                                 return Promise.all(promises)
                                 .then(datas => {
                                     for (data of datas) {
-                                        files.push([data.name, atob(data.content)])
+                                        files.push([data.name, Base64.decode(data.content)])
                                     }
                                     return files
                                 })
                             })
                         } else {
-                            const files = []
-                            const promises = []
-                            for (item in items) {
-                                if (item.name === data.name) continue // skip file we already have
-                                if (item.download_url === null) continue // skip subdirectories
-                                // skip other files we don't want
-                                promises.push(fetch(item.url).then(res => res.json()))
-                            }
-                            return Promise.all(promises)
-                            .then(datas => {
-                                for (data in datas) {
-                                    files.push([data.name, atob(data.content)])
-                                }
-                                console.log(files)
-                                return files
-                            })
+                            say `Provide a link to a GitHub file (not a GitHub folder)`
                         }
                     })
                 }
@@ -485,7 +496,11 @@
                 .then(res => res.text())
                 .then(content => [[name, content]])
             }
-            
+
+            function asyncify(file) {
+                return file
+            }
+
             let url = 'chooser.py'
 
             const parts = location.pathname.split(/\//)
@@ -525,12 +540,17 @@
                         pyodide.FS.writeFile(...mainpys[i], {encoding: "utf8"})
                     }
 
-                    const mainpy1 = massage(mainpy
-                        .replace(/\t/g, '    ')
-                        .replace(', size=(NAME_SIZE,1)', '')
-                        .replace('normed', 'density')
-                        .replace('__file__', "'main.py'")            
-                    )
+                    const newWay = mainpy.includes('newWay')
+                    const mainpy1 = !newWay
+                        ?
+                            massage(mainpy
+                                .replace(/\t/g, '    ')
+                                .replace(', size=(NAME_SIZE,1)', '')
+                                .replace('normed', 'density')
+                                .replace('__file__', "'main.py'")            
+                            )
+                        :
+                            asyncify(mainpy)
             
                     $('#view-source').attr('href', url).click(event => {
                         if (event.ctrlKey) {
@@ -636,10 +656,10 @@
                     }
 
 
-                    if (url.match(/xxxfiglet/i)) {
-                        say `aborted`
-                        return
-                    }
+                    // if (newWay) {
+                    //     say `aborted`
+                    //     return
+                    // }
 
                     return Promise.all(promises)
                     .then(() => {

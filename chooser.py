@@ -1,25 +1,28 @@
+# newWay
+
 import PySimpleGUI as sg
 from re import sub
 from js import location, console
 
 works = '''
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Demo_Programs_Browser.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Demo_Programs_Browser.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_elements.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_All_Elements_Simple.py
-https://raw.githubusercontent.com/clear-code-projects/PySimpleGuiUltimate/main/calculator.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_All_Elements_Simple.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Keyboard.py
 https://gist.githubusercontent.com/KenoLeon/907a4df79e5be20a1ffb37617f00d2e4/raw/de833217fa8b13d542b2a1cff29f82d3cefb1b9b/dispTimeGUI.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Invisible_Elements_Pinning.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Tabs.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Invisible_Elements_Pinning.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Tabs.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/Demo_Tabs_Simple.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Column_And_Frames.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/frame_demo.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Matplotlib.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Matplotlib.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/matplotlib.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/pyplot.py
 
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Drawing.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Drawing_And_Dragging_Figures_2_Windows.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/calculator.py
+
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Graph_Drawing.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Graph_Drawing_And_Dragging_Figures_2_Windows.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/instrument.py
 
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/barchart.py
@@ -30,6 +33,7 @@ https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/De
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Button_Toggle_Simple_Graphic.py
 https://raw.githubusercontent.com/PySimpleGUI/psgresizer/main/psgresizer/psgresizer.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_pyfiglet.pyw
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_pyfiglet.pyw
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Emoji_Toolbar_PIL.py
 
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_OpenCV_Webcam.py
@@ -39,6 +43,21 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/rotlet.py
 '''
 
 broken = '''
+
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/shapes.py
+
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/converter.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/graph.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/image_editor.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/notepad.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/oneline.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/snake.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/youtube.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/music/music.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/stopwatch/stopwatch.py
+https://github.com/clear-code-projects/PySimpleGuiUltimate/tree/main/weather
+
+https://github.com/realpython/materials/blob/master/hangman-pysimplegui/source_code_final/hangman.py
 
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Crossword_Puzzle.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Theme_Change_Your_Windows_Theme.py
@@ -62,6 +81,8 @@ for urls in [works, broken]:
     for app in urls.rstrip().split('\n')[1:]:
         name = app.split('/')[-1]
         name = sub(r'\?.*', '', name)
+        if app.startswith('https://raw.githubusercontent.com/'):
+            name += ' (raw)'
         list.append(name)
         url_from_name[name] = app
     if urls == works:
@@ -84,7 +105,7 @@ window = sg.Window('PySimpleGUI Web Launcher', layout)
 
 while True:
 
-    event, values = window.read()
+    event, values = await window.readAsync()
     # print(event, values)
 
     name = None

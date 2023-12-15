@@ -1,3 +1,5 @@
+# newWay
+
 import PySimpleGUI as sg
 
 """
@@ -84,7 +86,7 @@ def make_window(theme=None):
 window = make_window()
 
 while True:
-    event, values = window.read()
+    event, values = await window.readAsync()
     # sg.Print(event, values)
     if event == sg.WIN_CLOSED or event == 'Exit':
         break
