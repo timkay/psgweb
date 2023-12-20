@@ -1,3 +1,5 @@
+# newWay newAbort
+
 import os.path
 import sys
 import mmap, re

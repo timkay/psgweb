@@ -146,7 +146,7 @@ class win32con_module(types.ModuleType):
     CF_DIB = 'bmp'
 sys.modules['win32con'] = win32con_module('win32con')
 
-version = '0.1'
+version = '6.0.1'
 tclversion_detailed = '0.0'
 
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
@@ -1880,7 +1880,7 @@ class Window():
         if debug: print('Window::read', psg_window, psg_event, psg_values)
         return psg_event, psg_values
     
-    async def readAsync(self, timeout=None, close=False, **kwargs):
+    async def read_async(self, timeout=None, close=False, **kwargs):
         if timeout is not None:
             tick = pyodide.ffi.create_once_callable(self.run_event_loop)
             self._timer = setTimeout(tick, timeout)

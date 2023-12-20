@@ -1,6 +1,8 @@
 # newWay
 import PySimpleGUI as sg
 
+print(__file__)
+
 layout = [
     [sg.T('Hello, World!')],
     [sg.Push(), sg.Ok()],

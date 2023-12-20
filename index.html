@@ -498,7 +498,115 @@
             }
 
             function asyncify(file) {
-                return file
+
+
+                class Block {
+                    constructor(parent = null, line = null) {
+                        this._parent = parent
+                        this._indent = 0
+                        this._lines = []
+                        if (line) {
+                            this._indent = this.indent(line)
+                            this.append(line)
+                        }
+                    }
+                    indent(line) {
+                        const match = line.match(/^(\s*)(.?)/)
+                        // Comments and blank lines are indented more than the preceding `def`
+                        if (match[2].length === 0 || match[2] === '#') return this._indent + 1
+                        return match[1].length
+                    }
+                    addLine(line) {
+                        const indent = this.indent(line)
+                        let node = this
+                        while (node._parent && indent <= node._indent) {
+                            node = node._parent
+                        }
+                        if (line.match(/\s*def\s+[_a-z][_a-z0-9]*\s*\(/i)) {
+                            const block = new Block(node, line)
+                            // console.log(block, line, node)
+                            node.append(block)
+                            return block
+                        }
+                        node.append(line)
+                        return node
+                    }
+                    append(lineOrDef) {
+                        this._lines.push(lineOrDef)
+                    }
+                    dump(depth = 0) {
+                        for (const lineOrDef of this._lines) {
+                            console.log(`>${depth}>`, lineOrDef)
+                            // if (lineOrDef instanceof Block) {
+                            //     lineOrDef.dump(depth + 1)
+                            // }
+                        }
+                    }
+                    asyncify() {
+
+                        // Already done it?
+                        if (this._lines[0].match(/async def/)) return
+
+                        // Add `async` to this def
+                        const re = /\b(def\s+([_a-z][_a-z0-9]*))\(/i
+                        const f = (this._lines[0].match(re) || [])[2]
+                        this._lines[0] = this._lines[0].replace(re, (_, a) => `async ${a}_async(`)
+                        
+                        // Add await to all that call me
+                        if (this._parent) {
+                            this._parent.process(f)
+                        } else {
+                            this.process(f)
+                        }
+                    }
+                    process(f = '.read') {
+                        let re = new RegExp(String.raw `\b(${f})\(`, 'i')
+                        if (f.startsWith('.')) {
+                            re = new RegExp(String.raw `([_a-z][_a-z0-9]*${f})\(`, 'i')
+                        }
+                        let found = false
+                        for (const i in this._lines) {
+                            if (i == 0) continue // it's a string
+                            const lineOrDef = this._lines[i]
+                            if (lineOrDef instanceof Block) {
+                                lineOrDef.process(f)
+                            } else {
+                                if (lineOrDef.match(re)) {
+                                    found = true
+                                    this._lines[i] = lineOrDef.replace(re, (_, m) => `await ${m}_async(`)
+                                }
+                            }
+                        }
+                        if (found && this._parent) {
+                            this.asyncify(this._parent)
+                        }
+                        return this
+                    }
+                    toString(lines = []) {
+                        for (const lineOrDef of this._lines) {
+                            if (lineOrDef instanceof Block) {
+                                lineOrDef.toString(lines)
+                            } else {
+                                lines.push(lineOrDef)
+                            }
+                        }
+                        return lines.join('\n')
+                    }
+                }
+
+
+                const lines = file.split(/\r?\n/)
+                const head = new Block()
+                let block = head
+
+                for (let line of lines) {
+                    block = block.addLine(line)
+                }
+                
+                // head.dump()
+                console.log(head)
+
+                return head.process().toString()
             }
 
             let url = 'chooser.py'
@@ -533,24 +641,26 @@
 
                     pyodide.FS.writeFile(...psgpy[0], {encoding: "utf8"})
 
-                    const mainpy = mainpys[0][1]
+                    const [mainfn, mainpy] = mainpys[0]
 
                     for (let i = 1; i < mainpys.length; i++) {
                         say `loaded ${mainpys[i][0]}`
                         pyodide.FS.writeFile(...mainpys[i], {encoding: "utf8"})
                     }
 
-                    const newWay = mainpy.includes('newWay')
-                    const mainpy1 = !newWay
+                    const newWay = mainpy.includes('newWay') // || url.match('demo_browser.py')
+                    const mainpy1 = false && !newWay
                         ?
                             massage(mainpy
                                 .replace(/\t/g, '    ')
                                 .replace(', size=(NAME_SIZE,1)', '')
                                 .replace('normed', 'density')
-                                .replace('__file__', "'main.py'")            
+                                .replace(/__file__/g, `"${mainfn}"`)
                             )
                         :
-                            asyncify(mainpy)
+                            asyncify(mainpy
+                                .replace(/__file__/g, `"${mainfn}"`)
+                            )
             
                     $('#view-source').attr('href', url).click(event => {
                         if (event.ctrlKey) {
@@ -656,7 +766,7 @@
                     }
 
 
-                    // if (newWay) {
+                    // if (mainpy.includes('newAbort')) {
                     //     say `aborted`
                     //     return
                     // }
@@ -665,7 +775,9 @@
                     .then(() => {
                         pyodide.runPython(config.join('\n'))
                     })
-                    .then(() => pyodide.runPythonAsync(mainpy1))
+                    .then(() => {
+                        pyodide.runPythonAsync(mainpy1, {filename: mainfn})
+                    })
                     .catch(error => {
                         if (error.type === 'SystemExit') {
                             say `${error.type}`
