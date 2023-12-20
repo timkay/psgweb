@@ -25,6 +25,7 @@ def nop(f, *args, **kwargs):
 
 def op(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
+    # console.log(f'{f} (pass) {args} {kwargs}')
     print(f'{f} (pass) {args} {kwargs}')
 
 try:
@@ -390,6 +391,12 @@ def popup_non_blocking(*args, title=None):
     <div>OK</div>
 </div>
     ''')
+
+def popup_auto_close(*args, **kwargs):
+    op('sg.popup_auto_close', *args, **kwargs)
+
+def one_line_progress_meter(*args, **kwargs):
+    op('sg.one_line_progress_meter', *args, **kwargs)
 
 # sg.tkinter.font.Font(font=MULTILINE_FONT).measure('A')
 class Font():

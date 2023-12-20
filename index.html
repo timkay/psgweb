@@ -52,10 +52,6 @@
                 elt.scrollTop(elt.prop('scrollHeight'))
             }
 
-            globalThis.sleep = sec => new Promise(resolve => {
-                setTimeout(resolve, 1000 * sec)
-            })
-
             const filemap = {}
 
             // See https://stackoverflow.com/a/56095482
@@ -152,6 +148,10 @@
                         resolve()
                     }
                 },
+                sleep: sec => new Promise(resolve => {
+                    // say `sleeping ${sec}`
+                    setTimeout(resolve, 1000 * sec)
+                }),
             }
 
             let line_count = 0
@@ -171,7 +171,7 @@
 
             $('#trash').click(event => {
                 line_count = 0
-                $('#console_say_output').text('Console was cleared')
+                $('#console_say_output').text('Console was cleared\n')
             })
 
             function deltaTo(a, b) {
@@ -599,7 +599,7 @@
                 
                 // console.log(head)
 
-                return head.process().toString()
+                return head.process().process('time.sleep').toString()
             }
 
             let url = 'chooser.py'
@@ -675,6 +675,7 @@
                     const packages = []
                     const promises = []
                     const config = [`
+                            import js
                             class SystemExit(Exception):
                                 pass
                             def exit(code=0):
@@ -682,6 +683,8 @@
                                 raise SystemExit
                             import sys
                             sys.exit = exit
+                            import time
+                            setattr(time, 'sleep_async', js.psg.sleep)
                     `]
 
                     function load(pkg, init = '') {
