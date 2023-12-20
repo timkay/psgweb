@@ -19,6 +19,10 @@ import math
 import sys
 import types
 
+def sysexit():
+    raise SystemExit()
+sys.exit = sysexit
+
 def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
     if debug >= 2: print(f'{f} (pass) {args} {kwargs}')

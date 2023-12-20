@@ -558,7 +558,7 @@
                         }
                         let found = false
                         for (const i in this._lines) {
-                            if (i == 0) continue // it's a string
+                            if (i === '0') continue
                             const lineOrDef = this._lines[i]
                             if (lineOrDef instanceof Block) {
                                 lineOrDef.process(f)
