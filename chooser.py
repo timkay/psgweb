@@ -105,7 +105,7 @@ window = sg.Window('PySimpleGUI Web Launcher', layout)
 
 while True:
 
-    event, values = await window.readAsync()
+    event, values = window.read()
     # print(event, values)
 
     name = None

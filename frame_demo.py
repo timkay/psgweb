@@ -60,15 +60,9 @@ layout = [[col1, col2],
 
 window = sg.Window('Columns and Frames', layout)
 
-def EVENT_LOOP():
-    global col2, key, col1, col3, size, layout, window
-    for EVENT_LOOP_AGAIN in (False, True):
-        if EVENT_LOOP_AGAIN: return
-        event, values = window.read()
-        print(event, values)
-        if event == sg.WIN_CLOSED:
-            break
-    
-        return
-    window.close()
-window.EVENT_LOOP(EVENT_LOOP)
+while True:
+    event, values = window.read()
+    print(event, values)
+    if event == sg.WIN_CLOSED:
+        break
+window.close()

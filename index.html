@@ -534,14 +534,6 @@
                     append(lineOrDef) {
                         this._lines.push(lineOrDef)
                     }
-                    dump(depth = 0) {
-                        for (const lineOrDef of this._lines) {
-                            console.log(`>${depth}>`, lineOrDef)
-                            // if (lineOrDef instanceof Block) {
-                            //     lineOrDef.dump(depth + 1)
-                            // }
-                        }
-                    }
                     asyncify() {
 
                         // Already done it?
@@ -572,8 +564,10 @@
                                 lineOrDef.process(f)
                             } else {
                                 if (lineOrDef.match(re)) {
-                                    found = true
-                                    this._lines[i] = lineOrDef.replace(re, (_, m) => `await ${m}_async(`)
+                                    if (f !== '.read' || RegExp.$1.includes('win')) {
+                                        found = true
+                                        this._lines[i] = lineOrDef.replace(re, (_, m) => `await ${m}_async(`)
+                                    }
                                 }
                             }
                         }
@@ -603,8 +597,7 @@
                     block = block.addLine(line)
                 }
                 
-                // head.dump()
-                console.log(head)
+                // console.log(head)
 
                 return head.process().toString()
             }
@@ -743,6 +736,17 @@
 
                     if (mainpy.includes(' pyfiglet')) {
                         load('https://files.pythonhosted.org/packages/1a/03/bef6fff907e212d67a0003f8ea4819307bba91b2856074a0763dd483ccc4/pyfiglet-1.0.2-py3-none-any.whl')
+                    }
+                    
+                    if (mainpy.includes(' chatterbot')) {
+                        // Chatterbot - after all this, still doesn't work
+                        load('https://files.pythonhosted.org/packages/7c/21/85c2b114bd9dfabdd46ba58fc4519acdaed45d8c70898d40079e37a45e67/ChatterBot-1.0.8-py2.py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/48/d6/1a1758bab89103d728d438cfa41d2f9a9430ee3326a03dae028daa8e3a36/spacy-3.7.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl')
+                        load('https://files.pythonhosted.org/packages/35/c8/ac10bda95f612c6b04829ef624452c172025a60a42fad7f1826de3bdfb85/thinc-8.2.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl')
+                        load('numpy')
+                        load('https://files.pythonhosted.org/packages/9e/96/d32b941a501ab566a16358d68b6eb4e4acc373fab3c3c4d7d9e649f7b4bb/catalogue-2.0.10-py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/39/78/f9d18da7b979a2e6007bfcea2f3c8cc02ed210538ae1ce7e69092aed7b18/confection-0.1.4-py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/a1/1d/c4b28e95d9ec4c2e7dad201fa415a483e173fcce444d52dd53be0b0469f3/srsly-2.4.8-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl')
                     }
 
                     if (mainpy.includes('-demos folder-')) {
