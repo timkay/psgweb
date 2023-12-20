@@ -678,7 +678,7 @@
                             class SystemExit(Exception):
                                 pass
                             def exit(code=0):
-                                print(f'Exit {code=}')
+                                print(f'System Exit {code=}')
                                 raise SystemExit
                             import sys
                             sys.exit = exit
@@ -776,15 +776,11 @@
                     // }
 
                     return Promise.all(promises)
-                    .then(() => {
-                        pyodide.runPython(config.join('\n'))
-                    })
-                    .then(() => {
-                        pyodide.runPythonAsync(mainpy1, {filename: mainfn})
-                    })
+                    .then(() => pyodide.runPythonAsync(config.join('\n')))
+                    .then(() => pyodide.runPythonAsync(mainpy1, {filename: mainfn}))
                     .catch(error => {
                         if (error.type === 'SystemExit') {
-                            say `${error.type}`
+                            // say `${error.type}`
                         } else {
                             say `${error.type}`
                             throw error
