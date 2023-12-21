@@ -52,8 +52,6 @@
                 elt.scrollTop(elt.prop('scrollHeight'))
             }
 
-            const filemap = {}
-
             // See https://stackoverflow.com/a/56095482
             //     (works for Chrome now but not Firefox)
 
@@ -109,15 +107,23 @@
             let readAsyncResolver
 
             globalThis.psg = {
-                fileBrowse: target => {
-                    window.showOpenFilePicker()
-                    .then(([handle]) => {
-                        const name = handle.name
-                        filemap[name] = handle
-                        handle.getFile()
-                        .then(file => file.arrayBuffer())
-                        .then(contents => globalThis.pyodide.FS.writeFile(name, new Uint8Array(contents)))
-                        .then(() => target.val(name).trigger('change'))
+                fileBrowse: (target, multiple = false) => {
+                    window.showOpenFilePicker({multiple})
+                    .then(handles => {
+                        const names = []
+                        const promises = []
+                        for (const handle of handles) {
+                            const name = handle.name
+                            names.push(name)
+                            say `loading ${name}`
+                            promises.push(
+                                handle.getFile()
+                                .then(file => file.arrayBuffer())
+                                .then(contents => globalThis.pyodide.FS.writeFile(name, new Uint8Array(contents)))
+                            )
+                        }
+                        Promise.all(promises)
+                        .then(() => target.val(names.join(';')).trigger('change'))
                     })
                 },
                 setClipboardData: (fmt, contents) => {

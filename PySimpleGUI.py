@@ -919,6 +919,7 @@ class Listbox(Control):
             options = [f'<option {"selected" if item == selected else ""}>{item}</option>' for item in self._values]
             self.elt().html(''.join(options))
         super().update(*args, **kwargs)
+    Update = update
     def to_html(self):
         def selected(value):
             return 'selected' if value in self._default_values else ''
@@ -943,6 +944,8 @@ class Listbox(Control):
         return self.elt().val()
     def change(self, event): #event_handler
         self.run_event_loop_with_key()
+
+LBox = Listbox
 
 class Combo(Listbox):
     def __init__(self, values, default_value=None, **kwargs):
@@ -1230,9 +1233,14 @@ class FileBrowse(Control):
         row, col = self._target
         if row != ThisRow or col != -1:
             print('FileBrowse supports (ThisRow, -1) only')
-        js.psg.fileBrowse(self.elt().prev())
+        self.browse(self.elt().prev())
+    def browse(self, elt):
+        js.psg.fileBrowse(elt)
     def to_html(self):
         return self.to_tag('button', '', '', self._button_text)
+class FilesBrowse(FileBrowse):
+    def browse(self, elt):
+        js.psg.fileBrowse(elt, multiple=True)
 
 class MenubarCustom(Control):
     def __init__(self, *args, **kwargs):
