@@ -32,7 +32,6 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/plot_bmh.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Design_Pattern_Multiple_Windows.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Button_Toggle_Simple_Graphic.py
 https://raw.githubusercontent.com/PySimpleGUI/psgresizer/main/psgresizer/psgresizer.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_pyfiglet.pyw
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_pyfiglet.pyw
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Emoji_Toolbar_PIL.py
 
@@ -40,13 +39,14 @@ https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/De
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_OpenCV_Webcam_ASCII.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/pandas.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/rotlet.py
+
+https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Drawing_And_Dragging_Figures.py
 '''
 
 broken = '''
 
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/test.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_browser.py
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/shapes.py
 
 https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/converter.py
 https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/graph.py

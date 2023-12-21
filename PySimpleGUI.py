@@ -271,6 +271,27 @@ def read_all_windows(timeout=None):
     if debug: print('read_all_windows', psg_window, psg_event)
     return psg_window, psg_event, psg_window.subvalues()
 
+    # async def read_async(self, timeout=None, close=False, **kwargs):
+    #     if timeout is not None:
+    #         tick = pyodide.ffi.create_once_callable(self.run_event_loop)
+    #         self._timer = setTimeout(tick, timeout)
+    #     Control.render_controls(self)
+    #     await js.psg.readAsync()
+    #     if self._timer:
+    #         clearTimeout(self._timer)
+    #         self._timer = None
+    #     psg_window, psg_event = self.get_read()
+    #     psg_values = self.subvalues()
+    #     if debug: print('Window::read', psg_window, psg_event, psg_values)
+    #     return psg_event, psg_values
+
+async def read_all_windows_async(timeout=None):
+    # Control.render_controls(self)
+    await js.psg.readAsync()
+    psg_window, psg_event = Window.get_read()
+    if debug: print('read_all_windows', psg_window, psg_event)
+    return psg_window, psg_event, psg_window.subvalues()
+
 
 def user_settings_get_entry(key, default=None):
     if key == '-folder names-':
@@ -1467,17 +1488,13 @@ class Graph(Control):
     def bring_figure_to_front(self, shape):
         self._shapes.remove(shape)
         self._shapes.append(shape)
-        print(self._shapes)
     def send_figure_to_back(self, shape):
         self._shapes.remove(shape)
         self._shapes.insert(0, shape)
-        print(self._shapes)
     def relocate_figure(*args, **kwargs):
         pass
     def delete_figure(self, shape, *args, **kwargs):
         self._shapes.remove(shape)
-    def bring_figure_to_front(*args, **kwargs):
-        pass
     def erase(self):
         self._shapes.clear()
     def render(self):
@@ -1886,7 +1903,7 @@ class Window():
         psg_values = self.subvalues()
         if debug: print('Window::read', psg_window, psg_event, psg_values)
         return psg_event, psg_values
-    
+
     async def read_async(self, timeout=None, close=False, **kwargs):
         if timeout is not None:
             tick = pyodide.ffi.create_once_callable(self.run_event_loop)

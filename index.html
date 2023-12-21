@@ -552,9 +552,9 @@
                         }
                     }
                     process(f = '.read') {
-                        let re = new RegExp(String.raw `\b(${f})\(`, 'i')
+                        let re = new RegExp(String.raw `\b(${f})(\(.*?\))`, 'i')
                         if (f.startsWith('.')) {
-                            re = new RegExp(String.raw `([_a-z][_a-z0-9]*${f})\(`, 'i')
+                            re = new RegExp(String.raw `([_a-z][_a-z0-9]*${f})(\(.*?\))`, 'i')
                         }
                         let found = false
                         for (const i in this._lines) {
@@ -566,7 +566,7 @@
                                 if (lineOrDef.match(re)) {
                                     if (f !== '.read' || RegExp.$1.includes('win')) {
                                         found = true
-                                        this._lines[i] = lineOrDef.replace(re, (_, m) => `await ${m}_async(`)
+                                        this._lines[i] = lineOrDef.replace(re, (_, m, n) => `(await ${m}_async${n})`)
                                     }
                                 }
                             }
@@ -599,7 +599,7 @@
                 
                 // console.log(head)
 
-                return head.process().process('time.sleep').toString()
+                return head.process('.read').process('.read_all_windows').process('time.sleep').toString()
             }
 
             let url = 'chooser.py'
@@ -653,6 +653,7 @@
                         :
                             asyncify(mainpy
                                 .replace(/__file__/g, `"${mainfn}"`)
+                                .replace('normed', 'density')
                             )
             
                     $('#view-source').attr('href', url).click(event => {

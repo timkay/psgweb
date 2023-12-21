@@ -71,7 +71,7 @@ def main():
 
     while True:
         window, event, values = sg.read_all_windows()
-        event, values = window.read()
+        # event, values = window.read()
         # print(event, values)
         if window == window2:
             drawing_setting = values
