@@ -106,24 +106,10 @@ class GameOfLife:
                               drag_submits=False,
                               background_color='lightblue')
         layout = [
-            [sg.Text('Game of Life', font='ANY 15'),
-             sg.Text('Click below to place cells', key='-OUTPUT-', size=(30, 1), font='ANY 15')],
+            [sg.Text('Game of Life', font='ANY 15'), sg.Text('Click below to place cells', key='-OUTPUT-', size=(30, 1), font='ANY 15')],
             [self.graph],
-            [sg.Button('Go!', key='-DONE-'),
-             sg.Text('  Delay (ms)'),
-             sg.Slider((0, 800), 100,
-                       orientation='h',
-                       key='-SLIDER-',
-                       enable_events=True,
-                       size=(15, 15)),
-             sg.Text('', size=(3, 1), key='-S1-OUT-'),
-             sg.Text('  Num Generations'), sg.Slider([0, 20000],
-                                                  default_value=4000,
-                                                  orientation='h',
-                                                  size=(15, 15),
-                                                  enable_events=True,
-                                                  key='-SLIDER2-'),
-             sg.Text('', size=(3, 1), key='-S2-OUT-')]
+            [sg.Text('  Delay (ms)'), sg.Slider((0, 800), 100, orientation='h', key='-SLIDER-', enable_events=True, size=(15, 15)), sg.Text('', size=(3, 1), key='-S1-OUT-'),],
+            [sg.Text('  Num Generations'), sg.Slider([0, 20000], default_value=4000, orientation='h', size=(15, 15), enable_events=True, key='-SLIDER2-'), sg.Text('', size=(3, 1), key='-S2-OUT-'), sg.Push(), sg.Button('Go!', key='-DONE-')]
         ]
 
         self.window = sg.Window('John Conway\'s Game of Life', layout, finalize=True)
@@ -172,7 +158,6 @@ class GameOfLife:
                     continue
                 box_x = mouse[0] // BOX_SIZE
                 box_y = mouse[1] // BOX_SIZE
-                print(mouse, type(box_x), box_x, box_y)
                 if self.old_grid[box_x][box_y] == 1:
                     id_val = ids[box_x][box_y]
                     self.graph.delete_figure(id_val)
