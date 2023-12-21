@@ -793,14 +793,16 @@ class Text(Control):
 T = Text
 
 class InputText(Control):
-    def __init__(self, text=None, **kwargs):
-        super().__init__(**kwargs)
+    def __init__(self, default_text=None, **kwargs):
+        super().__init__(default_text=default_text, **kwargs)
     def update(self, text=None, *args, **kwargs):
         if text is not None:
             self.elt().val(text)
         super().update(*args, **kwargs)
     def to_html(self):
-        return self.to_tag('input', 'type="text" placeholder=""')
+        value = self._kwargs.pop('default_text', '')
+        if value is not None: value = f'value="{value}"'
+        return self.to_tag('input', f'type="text" placeholder="" {value}')
     def value(self):
         return self.elt().val()
     def get(self):
@@ -1260,6 +1262,8 @@ class GraphShape:
         fill = kwargs.get('fill')
         if fill:
             self._fill = fill
+    def relocate_figure(self, x, y):
+        self._location = (x, y)
     def move_figure(self, x, y):
         if self._location is None:
             self._location = (x, y)
@@ -1291,6 +1295,12 @@ class GraphShape:
         return self.hitter(x, y)
     def hitter(self, x, y):
         return False
+
+    def __repr__(self):
+        import re
+        s = str(self.__class__)
+        m = re.search(r'(Graph\w+)', s)
+        return m.group(1)
 
 class GraphArc(GraphShape):
     def __init__(self, graph, top_left, bottom_right, extent, start_angle, *args, **kwargs):
@@ -1373,6 +1383,11 @@ class GraphRectangle(GraphShape):
         ctx.rect(x, y, w, h)
     def hitter(self, x, y):
         return self._x1 <= x and x <= self._x2 and self._y1 <= y and y <= self._y2
+    def relocate_figure(self, x, y):
+        # x, y specifies the upper-left corner
+        w, h = self._x2 - self._x1, self._y2 - self._y1
+        self._x1, self._y1 = x, y - h
+        self._x2, self._y2 = x + w, y
 class GraphPolygon(GraphShape):
     def __init__(self, graph, path, *args, **kwargs):
         super().__init__(graph, *args, **kwargs)
@@ -1400,7 +1415,11 @@ class Graph(Control):
     def __init__(self, canvas_size=(0,0), graph_bottom_left=(0,0), graph_top_right=(0,0), *args, **kwargs):
         super().__init__(**kwargs)
 
-        size = kwargs.get('size')
+        self._change_submits = kwargs.pop('change_submits', False)
+        self._drag_submits = kwargs.pop('drag_submits', False)
+        if (self._change_submits or self._drag_submits): self._enable_events = True
+
+        size = kwargs.pop('size', None)
         if size is not None:
             canvas_size = size
             graph_top_right = size
@@ -1434,6 +1453,7 @@ class Graph(Control):
         if self._enable_events:
             if event.button == 0:
                 self._dragging = True
+                console.log(event)
                 self._lastxy = (event.offsetX, event.offsetY)
                 self.run_event_loop_with_key()
     def pointermove(self, event): #event_handler
@@ -1483,16 +1503,17 @@ class Graph(Control):
         for shape in self._shapes:
             shape.move_figure(x, y)
     def move_figure(self, shape, *args, **kwargs):
+        op('Shape::move_figure', shape, args, **kwargs)
         shape.move_figure(*args, **kwargs)
     MoveFigure = move_figure
+    def relocate_figure(self, shape, *args, **kwargs):
+        shape.relocate_figure(*args, **kwargs)
     def bring_figure_to_front(self, shape):
         self._shapes.remove(shape)
         self._shapes.append(shape)
     def send_figure_to_back(self, shape):
         self._shapes.remove(shape)
         self._shapes.insert(0, shape)
-    def relocate_figure(*args, **kwargs):
-        pass
     def delete_figure(self, shape, *args, **kwargs):
         self._shapes.remove(shape)
     def erase(self):
