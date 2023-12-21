@@ -1,5 +1,3 @@
-# newWay
-
 #!/usr/bin/env python
 
 #  John Conway's "Game of Life" using a GUI.
@@ -46,10 +44,10 @@ class GameOfLife:
         for i in range(0, self.N):
             for j in range(0, self.N):
                 self.old_grid[i][j] = 0
-
-    async def init(self):
-        await self.init_graphics()
-        await self.manual_board_setup()
+    
+    async def init_async(self):
+        (await self.init_graphics_async())
+        (await self.manual_board_setup_async())
 
     def live_neighbours(self, i, j):
         """ Count the number of live neighbours around point (i, j). """
@@ -71,7 +69,7 @@ class GameOfLife:
                     s += self.old_grid[0][0]
         return s
 
-    async def play(self):
+    async def play_async(self):
         """ Play Conway's Game of Life. """
 
         # Write the initial configuration to file.
@@ -97,11 +95,11 @@ class GameOfLife:
 
             # The new configuration becomes the old configuration for the next generation.
             self.old_grid = self.new_grid.copy()
-            await self.draw_board()
+            (await self.draw_board_async())
             # Move on to the next time level
             self.t += 1
 
-    async def init_graphics(self):
+    async def init_graphics_async(self):
         self.graph = sg.Graph((600, 600), (0, 0), (450, 450),
                               key='-GRAPH-',
                               change_submits=True,
@@ -120,7 +118,7 @@ class GameOfLife:
                        size=(15, 15)),
              sg.Text('', size=(3, 1), key='-S1-OUT-'),
              sg.Text('  Num Generations'), sg.Slider([0, 20000],
-                                                  default_value=10,
+                                                  default_value=4000,
                                                   orientation='h',
                                                   size=(15, 15),
                                                   enable_events=True,
@@ -129,25 +127,22 @@ class GameOfLife:
         ]
 
         self.window = sg.Window('John Conway\'s Game of Life', layout, finalize=True)
-        print('init_graphics wait')
-        event, values = await self.window.readAsync(timeout=0)
-        print('init_graphics done')
+        event, values = (await self.window.read_async(timeout=0))
         self.delay = values['-SLIDER-']
         self.window['-S1-OUT-'].update(values['-SLIDER-'])
         self.window['-S2-OUT-'].update(values['-SLIDER2-'])
 
-    async def draw_board(self):
+    async def draw_board_async(self):
         BOX_SIZE = 15
         self.graph.erase()
         for i in range(self.N):
             for j in range(self.N):
-                if True or self.old_grid[i][j]:
-                    self.graph.draw_rectangle(( i      * BOX_SIZE,  j      * BOX_SIZE),
-                                              ((i + 1) * BOX_SIZE, (j + 1) * BOX_SIZE),
+                if self.old_grid[i][j]:
+                    self.graph.draw_rectangle((i * BOX_SIZE, j * BOX_SIZE),
+                                              (i * BOX_SIZE + BOX_SIZE,
+                                               j * (BOX_SIZE) + BOX_SIZE),
                                               line_color='black', fill_color='yellow')
-        print('draw_board wait')
-        event, values = await self.window.readAsync(timeout=self.delay)
-        print('draw_board done')
+        event, values = (await self.window.read_async(timeout=self.delay))
         if event in (sg.WIN_CLOSED, '-DONE-'):
             sg.popup('Click OK to exit the program...')
             self.window.close()
@@ -158,16 +153,14 @@ class GameOfLife:
         self.window['-S2-OUT-'].update(values['-SLIDER2-'])
         self.window['-OUTPUT-'].update('Generation {}'.format(self.t))
 
-    async def manual_board_setup(self):
+    async def manual_board_setup_async(self):
         ids = []
         for i in range(self.N):
             ids.append([])
             for j in range(self.N):
                 ids[i].append(0)
         while True:  # Event Loop
-            print('manual_board_setup wait')
-            event, values = await self.window.readAsync()
-            print('manual', event, values)
+            event, values = (await self.window.read_async())
             if event == sg.WIN_CLOSED or event == '-DONE-':
                 break
             self.window['-S1-OUT-'].update(values['-SLIDER-'])
@@ -179,6 +172,7 @@ class GameOfLife:
                     continue
                 box_x = mouse[0] // BOX_SIZE
                 box_y = mouse[1] // BOX_SIZE
+                print(mouse, type(box_x), box_x, box_y)
                 if self.old_grid[box_x][box_y] == 1:
                     id_val = ids[box_x][box_y]
                     self.graph.delete_figure(id_val)
@@ -198,43 +192,43 @@ class GameOfLife:
 
 if (__name__ == "__main__"):
     game = GameOfLife(N=35, T=200)
-    await game.init()
-    await game.play()
+    (await game.init_async())
+    (await game.play_async())
     sg.popup('Completed running.', 'Click OK to exit the program')
     game.window.close()
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

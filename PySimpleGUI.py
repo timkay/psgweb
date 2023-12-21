@@ -1478,7 +1478,7 @@ class Graph(Control):
         m = self._transform
         if m:
             x, y = self._lastxy
-            return (x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f)
+            return (int(x * m.a + y * m.c + m.e), int(x * m.b + y * m.d + m.f))
         return self._lastxy
 
     @property
