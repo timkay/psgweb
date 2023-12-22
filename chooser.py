@@ -41,18 +41,19 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/pandas.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/rotlet.py
 
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Drawing_And_Dragging_Figures.py
-https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Noise.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Graph_Noise.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Bar_Chart_Dual_Axis.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Custom_Progress_Meter.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Drag_Rectangle_Super_Simple.py
 
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Button_Events_From_Browse.py
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Conways_Game_of_Life.py
+https://github.com/realpython/materials/blob/master/hangman-pysimplegui/source_code_final/hangman.py
 '''
 
 broken = '''
 
-
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Turtle.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/test.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_browser.py
 
@@ -67,7 +68,6 @@ https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/music/music
 https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/stopwatch/stopwatch.py
 https://github.com/clear-code-projects/PySimpleGuiUltimate/tree/main/weather
 
-https://github.com/realpython/materials/blob/master/hangman-pysimplegui/source_code_final/hangman.py
 
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Crossword_Puzzle.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Theme_Change_Your_Windows_Theme.py

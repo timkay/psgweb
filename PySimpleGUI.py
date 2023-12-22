@@ -362,6 +362,9 @@ def popup_get_file(*args, **kwargs):
 def popup_cancel(*args, **kwargs):
     op('sg.popup_cancel', *args, **kwargs)
 
+def PopupYesNo(*args, **kwargs):
+    op('sg.PopupYesNo', *args, **kwargs)
+
 def theme_background_color(color=None, *args, **kwargs):
     return global_theme_colors['BACKGROUND']
 
@@ -861,20 +864,20 @@ def convert_image_data(data):
     return f'data:image/jpeg;base64,{data}'
 
 class Button(Control):
-    def __init__(self, text=None, image_data=None, **kwargs):
+    def __init__(self, button_text=None, image_data=None, **kwargs):
         super().__init__(**kwargs)
-        self._text = text
+        self._button_text = button_text
         self._image_data = image_data
         self._key = self._key or str(text)
         self._units = None
     def to_html(self):
-        button = self._text
+        button = self._button_text
         if self._image_data:
             data = convert_image_data(self._image_data)
             button = f'<img style="pointer-events: none" src="{data}">'
             if self._text:
                 style = 'position: absolute; display: flex; justify-content: center; left: 0; right: 0'
-                return f'''<div style="position: relative">{self.to_tag('button', '', '', button)}<div style="{style}">{self._text}</div></div>'''
+                return f'''<div style="position: relative">{self.to_tag('button', '', '', button)}<div style="{style}">{self._button_text}</div></div>'''
         return self.to_tag('button', '', '', button)
     def update(self, text=None, image_data=None, **kwargs):
         super().update(**kwargs)
