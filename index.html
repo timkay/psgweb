@@ -510,6 +510,7 @@
                     constructor(parent = null, line = null) {
                         this._parent = parent
                         this._indent = 0
+                        this._class = null
                         this._lines = []
                         if (line) {
                             this._indent = this.indent(line)
@@ -528,7 +529,10 @@
                         while (node._parent && indent <= node._indent) {
                             node = node._parent
                         }
-                        if (line.match(/\s*def\s+[_a-z][_a-z0-9]*\s*\(/i)) {
+                        if (line.match(/^\s*class\s+([_a-z][_a-z0-9]*)/i)) {
+                            this._class = RegExp.$1
+                        }
+                        if (line.match(/^\s*def\s+[_a-z][_a-z0-9]*\s*\(/i)) {
                             const block = new Block(node, line)
                             // console.log(block, line, node)
                             node.append(block)
@@ -548,31 +552,55 @@
                         // Add `async` to this def
                         const re = /\b(def\s+([_a-z][_a-z0-9]*))\(/i
                         const f = (this._lines[0].match(re) || [])[2]
-                        this._lines[0] = this._lines[0].replace(re, (_, a) => `async ${a}_async(`)
+                        if (f === '__init__') {
+                            const n = this._lines.length - 1
+                            const line = this._lines[n]
+                            if (line.match(/^(\s*)(\S.*)/)) {
+                                if (RegExp.$2.startsWith('#')) {
+                                    this._lines[n] = `${RegExp.$1}return self ${RegExp.$2}`
+                                } else {
+                                    this._lines[n] += `; return self`
+                                }
+                            } else {
+                                // Should find first line that isn't comment, then match it's indent
+                                if (this._lines[1].match(/(\s*)/)) {
+                                    this._lines[n] += ' '.repeat(RegExp.$1.length) + 'return self'
+                                }
+                            }
+                        }
+                        this._lines[0] = this._lines[0]
+                            .replace(re, (_, a) => `async ${a}_async(`)
+                            .replace('__init___async', 'init_async')
                         
                         // Add await to all that call me
                         if (this._parent) {
                             this._parent.process(f)
+                            if (f === '__init__' && this._parent._class) {
+                                say `processing ${this._parent._class}`
+                                this._parent.process(this._parent._class, true)
+                            }
                         } else {
+                            say `HERE for ${f}`
                             this.process(f)
                         }
                     }
-                    process(f = '.read') {
-                        let re = new RegExp(String.raw `\b(${f})(\(.*?\))`, 'i')
-                        if (f.startsWith('.')) {
-                            re = new RegExp(String.raw `([_a-z][_a-z0-9]*${f})(\(.*?\))`, 'i')
-                        }
+                    process(f, asConstructor = false) {
+                        const re = new RegExp(String.raw `\b((?:[_a-z][_a-z0-9]*\.)*${f})(\(.*?\))`, 'i')
                         let found = false
                         for (const i in this._lines) {
-                            if (i === '0') continue
+                            if (i === '0') continue // don't process def
                             const lineOrDef = this._lines[i]
                             if (lineOrDef instanceof Block) {
                                 lineOrDef.process(f)
                             } else {
                                 if (lineOrDef.match(re)) {
-                                    if (f !== '.read' || RegExp.$1.includes('win')) {
+                                    if (f !== 'read' || RegExp.$1.includes('win')) {
                                         found = true
-                                        this._lines[i] = lineOrDef.replace(re, (_, m, n) => `(await ${m}_async${n})`)
+                                        if (asConstructor) {
+                                            this._lines[i] = lineOrDef.replace(re, (_, m, n) => `(await ${m}().init_async${n})`)
+                                        } else {
+                                            this._lines[i] = lineOrDef.replace(re, (_, m, n) => `(await ${m}_async${n})`)
+                                        }
                                     }
                                 }
                             }
@@ -605,7 +633,7 @@
                 
                 // console.log(head)
 
-                return head.process('.read').process('.read_all_windows').process('time.sleep').toString()
+                return head.process('read').process('read_all_windows').process('time.sleep').toString()
             }
 
             let url = 'chooser.py'

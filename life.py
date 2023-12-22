@@ -30,7 +30,7 @@ BOX_SIZE = 15
 
 class GameOfLife:
 
-    def __init__(self, N=20, T=200):
+    async def init_async(self, N=20, T=200):
         """ Set up Conway's Game of Life. """
         # Here we create two grids to hold the old and new configurations.
         # This assumes an N*N grid of points.
@@ -44,10 +44,8 @@ class GameOfLife:
         for i in range(0, self.N):
             for j in range(0, self.N):
                 self.old_grid[i][j] = 0
-    
-    async def init_async(self):
         (await self.init_graphics_async())
-        (await self.manual_board_setup_async())
+        (await self.manual_board_setup_async()); return self
 
     def live_neighbours(self, i, j):
         """ Count the number of live neighbours around point (i, j). """
@@ -106,10 +104,24 @@ class GameOfLife:
                               drag_submits=False,
                               background_color='lightblue')
         layout = [
-            [sg.Text('Game of Life', font='ANY 15'), sg.Text('Click below to place cells', key='-OUTPUT-', size=(30, 1), font='ANY 15')],
+            [sg.Text('Game of Life', font='ANY 15'),
+             sg.Text('Click below to place cells', key='-OUTPUT-', size=(30, 1), font='ANY 15')],
             [self.graph],
-            [sg.Text('  Delay (ms)'), sg.Slider((0, 800), 100, orientation='h', key='-SLIDER-', enable_events=True, size=(15, 15)), sg.Text('', size=(3, 1), key='-S1-OUT-'),],
-            [sg.Text('  Num Generations'), sg.Slider([0, 20000], default_value=4000, orientation='h', size=(15, 15), enable_events=True, key='-SLIDER2-'), sg.Text('', size=(3, 1), key='-S2-OUT-'), sg.Push(), sg.Button('Go!', key='-DONE-')]
+            [sg.Button('Go!', key='-DONE-'),
+             sg.Text('  Delay (ms)'),
+             sg.Slider((0, 800), 100,
+                       orientation='h',
+                       key='-SLIDER-',
+                       enable_events=True,
+                       size=(15, 15)),
+             sg.Text('', size=(3, 1), key='-S1-OUT-'),
+             sg.Text('  Num Generations'), sg.Slider([0, 20000],
+                                                  default_value=4000,
+                                                  orientation='h',
+                                                  size=(15, 15),
+                                                  enable_events=True,
+                                                  key='-SLIDER2-'),
+             sg.Text('', size=(3, 1), key='-S2-OUT-')]
         ]
 
         self.window = sg.Window('John Conway\'s Game of Life', layout, finalize=True)
@@ -176,44 +188,7 @@ class GameOfLife:
 
 
 if (__name__ == "__main__"):
-    game = GameOfLife(N=35, T=200)
-    (await game.init_async())
+    game = await GameOfLife().init_async(N=35, T=200)
     (await game.play_async())
     sg.popup('Completed running.', 'Click OK to exit the program')
     game.window.close()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
