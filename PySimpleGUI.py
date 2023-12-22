@@ -878,7 +878,11 @@ class Button(Control):
             if self._text:
                 style = 'position: absolute; display: flex; justify-content: center; left: 0; right: 0'
                 return f'''<div style="position: relative">{self.to_tag('button', '', '', button)}<div style="{style}">{self._button_text}</div></div>'''
-        return self.to_tag('button', '', '', button)
+        color, background = self._kwargs.pop('button_color', ('', ''))
+        style = ''
+        if color: style += f'color: {color}'
+        if background: style += f'background: {background}'
+        return self.to_tag('button', '', style, button)
     def update(self, text=None, image_data=None, **kwargs):
         super().update(**kwargs)
         if text:
@@ -1807,14 +1811,7 @@ class Window():
         # print('focus', control)
         # return control
         return None
-    def extend_layout(self, control, layout):
-        html = layout_to_html(layout)
-        if self == control:
-            jQuery('.body').append(html)
-        else:
-            control.elt().append(html)
-        self.add_controls(layout)
-        pass
+
     def visibility_changed(self):
         pass
     def set_min_size(*args, **kwargs):
@@ -1868,6 +1865,17 @@ class Window():
                     if hasattr(control, '_grip'):
                         self.add_control(control._grip)
         self.add_control(Body())
+
+    def extend_layout(self, control, layout):
+        html = layout_to_html(layout)
+        if self == control:
+            jQuery('.body').append(html)
+        else:
+            control.elt().append(html)
+        self.add_controls(layout)
+    def add_row(self, *row):
+        self.extend_layout(self, [row])
+    AddRow = add_row
 
     def subvalues(self):
         index = 0
