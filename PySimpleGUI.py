@@ -868,7 +868,7 @@ class Button(Control):
         super().__init__(**kwargs)
         self._button_text = button_text
         self._image_data = image_data
-        self._key = self._key or str(text)
+        self._key = self._key or str(button_text)
         self._units = None
     def to_html(self):
         button = self._button_text
