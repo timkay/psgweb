@@ -480,7 +480,7 @@
                     )
             
                     $('#view-source').attr('href', url).click(event => {
-                        if (!event.ctrlKey && !event.shiftKey) {
+                        if (!event.ctrlKey) {
                             event.preventDefault()
                             $('#editor').show()
                             const editor = ace.edit("editor")
@@ -494,7 +494,11 @@
                                     ready(mainpy)
                                 }
                             })
-                            editor.setValue(mainpy, -1)
+                            if (event.shiftKey) {
+                                editor.setValue(mainpy1, -1)
+                            } else {
+                                editor.setValue(mainpy, -1)
+                            }
                             editor.getSession().setUndoManager(new ace.UndoManager())
                             editor.focus()
                             // editor.setTheme("ace/theme/monokai")
