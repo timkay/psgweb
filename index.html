@@ -446,7 +446,7 @@
             $('#view-source').attr('href', url)
             $('.url-name').text(parts[parts.length - 1].replace(/%252E|%%2E/g, '.'))
 
-            function ready() {
+            function ready(edited) {
 
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
                 .then(async ([pyodide, psgpy, mainpys]) => {
@@ -474,18 +474,27 @@
                         say `loaded ${mainpys[i][0]}`
                     }
 
-                    const newWay = mainpy.includes('newWay') // || url.match('demo_browser.py')
-                    const mainpy1 = asyncify(mainpy
+                    const mainpy1 = asyncify(edited || mainpy
                         .replace(/__file__/g, `"${mainfn}"`)
                         .replace('normed', 'density')
                     )
             
                     $('#view-source').attr('href', url).click(event => {
-                        if (!event.ctrlKey) {
+                        if (!event.ctrlKey && !event.shiftKey) {
                             event.preventDefault()
                             $('#editor').show()
                             const editor = ace.edit("editor")
-                            editor.setValue(mainpy1, -1)
+                            editor.commands.addCommand({
+                                name: 'save',
+                                bindKey: {win: "Ctrl-S", "mac": "Cmd-S"},
+                                exec: function (editor) {
+                                    const mainpy = editor.session.getValue()
+                                    console.log(mainfn, mainpy.length, 'bytes')
+                                    $('#editor').hide()
+                                    ready(mainpy)
+                                }
+                            })
+                            editor.setValue(mainpy, -1)
                             editor.getSession().setUndoManager(new ace.UndoManager())
                             editor.focus()
                             // editor.setTheme("ace/theme/monokai")
@@ -633,7 +642,7 @@
                 })
             }
             
-            $(document).ready(ready)
+            $(document).ready(event => ready())
             </script>
             <script>
             customElements.define('progress-bar', class extends HTMLElement {

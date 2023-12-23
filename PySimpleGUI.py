@@ -1518,7 +1518,7 @@ class Graph(Control):
         for shape in self._shapes:
             shape.move_figure(x, y)
     def move_figure(self, shape, *args, **kwargs):
-        op('Shape::move_figure', shape, args, **kwargs)
+        # op('Shape::move_figure', shape, args, **kwargs)
         shape.move_figure(*args, **kwargs)
     MoveFigure = move_figure
     def relocate_figure(self, shape, *args, **kwargs):
