@@ -180,207 +180,6 @@
                 $('#console_say_output').text('Console was cleared\n')
             })
 
-            function deltaTo(a, b) {
-                const as = a.search(/\S/)
-                const bs = b.search(/\S|$/)
-                // say `${{a}}/${{as}} ${{b}}/${{bs}}`
-                if (as < 0) return 1000
-                return as - bs
-            }
-            function adjust(delta, line) {
-                if (delta < 0) {
-                    return line.substr(- delta)
-                } else {
-                    return ' '.repeat(delta) + line
-                }
-            }
-
-            function massage(file) {
-
-                const eventLoopLines = String.raw `
-                    def EVENT_LOOP():
-                        global window
-                        for EVENT_LOOP_AGAIN in (False, True):
-                            if EVENT_LOOP_AGAIN: return
-                `.trimEnd().split(/\n/).slice(1)
-
-                const output = []
-                function addOutput(n, s) {
-                    const smatch = s.match(/^(\s*)[^\#\s]/)
-                    // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
-                    if (smatch) {
-                        const indent = smatch?.[1].length
-                        // console.log('purge', indent, [...nonlocals.keys()])
-                        for (const entry of nonlocals) {
-                            const  [i, v] = entry
-                            // console.log('purge', entry, indent, i, v, s)
-                            if (i > indent) nonlocals.delete(entry)
-                        }
-                    }
-                        
-                    output.push(adjust(n, s))
-                }
-
-                const lines = file.split(/\r?\n/)
-                const globals = new Set(['values', 'lastxy', 'drag_figures'])
-                const nonlocals = new Set()
-                let nonlocalsIndent = 0
-                let sg = 'sg'
-                
-                let openParenCount = 0
-                let longString = null
-            
-                for (let i = 0; i < lines.length; i++) {
-                    const whileTrueLine = lines[i]
-
-                    // Detect and skip long comment strings because they can mess
-                    // up openParenCount (as in pyfiglet.pyw)
-
-                    const triple = (whileTrueLine.match(/^\s*(\'\'\'|\"\"\")\s*$/) || [null, null])[1]
-
-                    if (triple) {
-                        if (longString) {
-                            if (longString === triple) {
-                                longString = null
-                            }
-                        } else {
-                            longString = triple
-                        }
-                    }
-
-                    if (!longString) {
-                        if (whileTrueLine.match(/^import\s+pysimplegui\s+as\s+(\w+)/i)) {
-                            sg = RegExp.$1
-                        }
-    
-                        // const smatch = whileTrueLine.match(/^(\s*)[^\#\s]/)
-                        // // if (40 < i && i < 70) console.log(i, smatch?.[1].length, smatch)
-                        // if (smatch) {
-                        //     const indent = smatch?.[1].length
-                        //     // console.log('purge', indent, [...nonlocals.keys()])
-                        //     for (const entry of nonlocals) {
-                        //         const  [n, v] = entry
-                        //         console.log('purge', i, entry, indent, n, v, whileTrueLine)
-                        //         if (n > indent) nonlocals.delete(entry)
-                        //     }
-                        // }
-                            
-                        // if (smatch?.[1].length < nonlocalsIndent) {
-                        //     nonlocals.clear()
-                        //     console.log('nonlocals cleared', nonlocalsIndent, smatch[1].length, i, whileTrueLine)
-                        //     nonlocalsIndent = smatch[1].length
-                        // }
-    
-                        // Copy lines until `while True:`
-                        const haveWindow = globals.has('window') || globals.has('window1') || globals.has('window2') || globals.has('window3')
-                                || [...nonlocals.keys()].some(([_, key]) => key.startsWith('window'))
-                        if (haveWindow && whileTrueLine.match(/^\s*while\s*True\s*:/)) {
-                            // whileTrueLine contains the `while True:`
-                            i++ // skip `while True:`
-    
-    
-                            for (let k = 0; k < 3; k++) {
-                                if (!lines[i].match(/^\s*$/)) break
-                                i++
-                            }
-                
-                            // add the replacement loop, adjusting eventLoopLines to line
-                            // up with `while True:`
-                            const delta1 = deltaTo(whileTrueLine, eventLoopLines[0])
-                            for (let j = 0; j < eventLoopLines.length; j++) {
-                                let eventLoopLine = eventLoopLines[j]
-                                const match = eventLoopLine.match(/^(\s*)(global\s)/)
-                                if (match) {
-                                    const spaces = match[1]
-                                    const statements = []
-                                    if (globals.size) {
-                                        statements.push('global ' + Array.from(globals).join(', '))
-                                    }
-                                    if (nonlocals.size) {
-                                        statements.push('nonlocal ' + Array.from(nonlocals).map(entry => entry[1]).join(', '))
-                                    }
-                                    eventLoopLine = spaces + statements.join('; ')
-                                }
-                                addOutput(delta1, eventLoopLine)
-                            }
-                
-                            // find the first line that is outside the loop
-                            const delta2 = deltaTo(eventLoopLines[eventLoopLines.length - 1], eventLoopLines[1])
-                            // say `${{delta2}}`
-                            for (; i < lines.length; i++) {
-                                const loopLine = lines[i]
-                                const delta = deltaTo(loopLine, whileTrueLine)
-                                // line is in the loop if it is indented further than
-                                // the `for True:`
-                                if (delta > 0) {
-                                    addOutput(delta2, loopLine)
-                                } 
-                                if (delta <= 0 || i + 1 === lines.length) {
-                                    const deltax = deltaTo(whileTrueLine, 'x')
-                                    addOutput(deltax + 8, 'return')
-                
-                                    // find remaining lines that are indented same as
-                                    // `while True:` (whileTrueLine), which include
-                                    // `window.close()`
-                
-                                    for (; i < lines.length; i++) {
-                                        const baseLine = lines[i]
-                                        const delta = deltaTo(baseLine, whileTrueLine)
-                                        const atEnd = i === lines.length - 1
-                                        if (delta >= 0) {
-                                            addOutput(delta2, baseLine)
-                                            if (atEnd) {
-                                                addOutput(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`)
-                                            }
-                                        }
-                                        if (delta < 0) {
-                                            addOutput(deltax, `${sg}.Window.EVENT_LOOP(EVENT_LOOP)`)
-                                            addOutput(0, baseLine)
-                                            break
-                                        }
-                                    }
-                                    break
-                                }
-                            }
-                            continue
-                        }
-
-                        // openParenCount deals with
-                        // window = sg.Window('My window with tabs', layout,
-                        //                   default_element_size=(12, 1))
-    
-    
-                        if (openParenCount === 0) {
-                            const match = whileTrueLine.match(/^(\s*)([a-z_][a-z_0-9]*)(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?(?:\s*[=,]\s*([a-z_][a-z_0-9]*))?\s*=/i)
-                            if (match) {
-                                if (match[1].length) {
-                                    if (!globals.has(match[2])) {
-                                        nonlocals.add([match[1].length, match[2]])
-                                    }
-                                    if (match[3]?.length && !globals.has(match[3])) {
-                                        nonlocals.add([match[1].length, match[3]])
-                                    }
-                                    if (match[4]?.length && !globals.has(match[4])) {
-                                        nonlocals.add([match[1].length, match[4]])
-                                    }
-                                } else {
-                                    globals.add(match[2])
-                                    if (match[3]) globals.add(match[3])
-                                    if (match[4]) globals.add(match[4])
-                                }
-                            }
-                        }
-    
-                        const op = (whileTrueLine.match(/\(/g) || []).length
-                        const cl = (whileTrueLine.match(/\)/g) || []).length
-                        openParenCount += op - cl
-                    }
-
-                    addOutput(0, whileTrueLine)
-                }
-                return output.join('\n')
-            }
-
             async function loadDemoPrograms() {
                 // new location - https://github.com/PySimpleGUI/psgdemos_private/tree/main/psgdemos/demo_programs
                 // fetch('https://api.github.com/repos/PySimpleGUI/PySimpleGUI/contents/DemoPrograms?ref=master')
@@ -475,7 +274,7 @@
                             .then(res => res.json())
                             .then(items => {
                                 const promises = []
-                                if (items.length < 5) {
+                                if (items.length < 20) {
                                     for (const item of items) {
                                         if (item.name === data.name) continue // skip file we already have
                                         if (item.download_url === null) continue // skip subdirectories
@@ -647,7 +446,7 @@
             $('#view-source').attr('href', url)
             $('.url-name').text(parts[parts.length - 1].replace(/%252E|%%2E/g, '.'))
 
-            $(document).ready(() => {
+            function ready() {
 
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
                 .then(async ([pyodide, psgpy, mainpys]) => {
@@ -671,27 +470,18 @@
                     const [mainfn, mainpy] = mainpys[0]
 
                     for (let i = 1; i < mainpys.length; i++) {
-                        say `loaded ${mainpys[i][0]}`
                         pyodide.FS.writeFile(...mainpys[i], {encoding: "utf8"})
+                        say `loaded ${mainpys[i][0]}`
                     }
 
                     const newWay = mainpy.includes('newWay') // || url.match('demo_browser.py')
-                    const mainpy1 = false && !newWay
-                        ?
-                            massage(mainpy
-                                .replace(/\t/g, '    ')
-                                .replace(', size=(NAME_SIZE,1)', '')
-                                .replace('normed', 'density')
-                                .replace(/__file__/g, `"${mainfn}"`)
-                            )
-                        :
-                            asyncify(mainpy
-                                .replace(/__file__/g, `"${mainfn}"`)
-                                .replace('normed', 'density')
-                            )
+                    const mainpy1 = asyncify(mainpy
+                        .replace(/__file__/g, `"${mainfn}"`)
+                        .replace('normed', 'density')
+                    )
             
                     $('#view-source').attr('href', url).click(event => {
-                        if (event.ctrlKey) {
+                        if (!event.ctrlKey) {
                             event.preventDefault()
                             $('#editor').show()
                             const editor = ace.edit("editor")
@@ -775,6 +565,18 @@
                     if (mainpy.includes(' pyfiglet')) {
                         load('https://files.pythonhosted.org/packages/1a/03/bef6fff907e212d67a0003f8ea4819307bba91b2856074a0763dd483ccc4/pyfiglet-1.0.2-py3-none-any.whl')
                     }
+                    if (mainpy.includes(' fitz')) {
+                        // See https://github.com/sampconrad/busca-diario/blob/main/buscadiario.py
+                        load('https://files.pythonhosted.org/packages/7e/28/27f27d66eb82f24e6595deb26c0a875e62431878c416e38eac515023abb2/fitz-0.0.1.dev2-py2.py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/98/02/a9c4713b26ae11464ac334b59504ef6fe66e2c323ee44520ca1cd6dc4929/frontend-0.0.3-py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/fd/ec/e33d2726b2215af061cc8911f1420aedbb02ea5e8097d761f09a0512635c/starlette-0.34.0-py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/bf/cd/d6d9bb1dadf73e7af02d18225cbd2c93f8552e13130484f1c8dcfece292b/anyio-4.2.0-py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/c3/a0/5dba8ed157b0136607c7f2151db695885606968d1fae123dc3391e0cfdbf/sniffio-1.3.0-py3-none-any.whl')
+                        load('ssl')
+                        load('https://files.pythonhosted.org/packages/26/59/fddd9df489fe27f492cc97626e03663fb3b9b6ef7ce8597a7cdc5f2cbbad/uvicorn-0.25.0-py3-none-any.whl')
+                        load('click')
+                        load('https://files.pythonhosted.org/packages/68/5f/447e04e828f47465eeab35b5d408b7ebaaaee207f48b7136c5a7267a30ae/itsdangerous-2.1.2-py3-none-any.whl')
+                    }
                     
                     if (mainpy.includes(' chatterbot')) {
                         // Chatterbot - after all this, still doesn't work
@@ -828,8 +630,10 @@
                 .catch(err => {
                     say `${err}`
                     console.log(err)
-                });
-            });
+                })
+            }
+            
+            $(document).ready(ready)
             </script>
             <script>
             customElements.define('progress-bar', class extends HTMLElement {
