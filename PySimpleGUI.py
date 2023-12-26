@@ -1341,10 +1341,12 @@ class GraphCircle(GraphShape):
 class GraphImage(GraphShape):
     def __init__(self, graph, data, *args, **kwargs):
         super().__init__(graph, *args, **kwargs)
-        # data = str(data, encoding='utf8')
+        self._graph.render(1)
         self._image = js.document.createElement('img')
         self._image.src = convert_image_data(data) #f'data:image/jpeg;base64,{data}'
-        self._image.addEventListener('load', pyodide.ffi.create_once_callable(lambda event: self.render()), {'once': True}) #'
+        self._image.addEventListener('load', pyodide.ffi.create_once_callable(lambda event: self.load()), {'once': True}) #'
+    def load(self):
+        self._graph.render(-1)
     def renderer(self, ctx):
         if self._image is None:
             print('self._image is None')
@@ -1450,6 +1452,7 @@ class Graph(Control):
         self._dragging = False
         self._ctx = None
         self._lastxy = (0, 0)
+        self._defer = 0
 
     def to_html(self):
         return self.to_tag('canvas', f'class="pyodideMplTarget" width="{self._w}" height="{self._h}"')
@@ -1533,7 +1536,10 @@ class Graph(Control):
         self._shapes.remove(shape)
     def erase(self):
         self._shapes.clear()
-    def render(self):
+
+    def render(self, delta = 0):
+        self._defer += delta
+        if self._defer: return
         ctx = self.get_ctx()
         ctx.save()
         ctx.resetTransform()
@@ -1716,6 +1722,9 @@ class Window():
         return cls.get_window(1)
 
     def __init__(self, title='PySimpleGUI Window', layout=[], **kwargs):
+        # EXAMPLE: layout = [[...]],
+        # The trailing comma wraps everything as a 1-tuple
+        if isinstance(layout, tuple): layout = layout[0]
         self.__windows.append(self)
         self._id = len(self.__windows)
         self._title = title
@@ -1928,7 +1937,7 @@ class Window():
         #     if psg_event != '__initialize__':
         #         print('close-after-event-loop', self)
         #         self.close()
-        Control.render_controls(self)
+        # Control.render_controls(self) #HERE!
 
     def read(self, timeout=None, close=False, **kwargs):
         self._close_after_event_loop = close
@@ -3272,6 +3281,8 @@ def theme(new_theme=None):
     jQuery('head').append(style)
 
     return CURRENT_LOOK_AND_FEEL.replace(' ', '')
+
+change_look_and_feel = theme
 
 theme(OFFICIAL_PYSIMPLEGUI_THEME)
 

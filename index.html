@@ -481,6 +481,7 @@
                     const mainpy1 = asyncify(edited || mainpy
                         .replace(/__file__/g, `"${mainfn}"`)
                         .replace('normed', 'density')
+                        .replace(/(imencode\([\'\"]\.)ppm/g, (_, m) => `${m}png`)
                     )
             
                     $('#view-source').attr('href', url).click(event => {
@@ -501,7 +502,7 @@
                             if (event.shiftKey) {
                                 editor.setValue(mainpy1, -1)
                             } else {
-                                editor.setValue(mainpy, -1)
+                                editor.setValue(edited || mainpy, -1)
                             }
                             editor.getSession().setUndoManager(new ace.UndoManager())
                             editor.focus()

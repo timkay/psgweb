@@ -35,8 +35,9 @@ https://raw.githubusercontent.com/PySimpleGUI/psgresizer/main/psgresizer/psgresi
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_pyfiglet.pyw
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Emoji_Toolbar_PIL.py
 
-https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_OpenCV_Webcam.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_OpenCV_Webcam_Minimal.py
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_OpenCV_Webcam_ASCII.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_OpenCV_Draw_On_Webcam_Image.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/pandas.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/rotlet.py
 
@@ -53,8 +54,9 @@ https://github.com/realpython/materials/blob/master/hangman-pysimplegui/source_c
 
 broken = '''
 
-https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Turtle.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/test.py
+
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Turtle.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_browser.py
 
 https://github.com/clear-code-projects/PySimpleGuiUltimate/blob/main/converter.py
@@ -104,7 +106,7 @@ layout = [
     [sg.Input(k='-URL-', enable_events=True, size=(50, 1)), sg.Button('Go')],
     [sg.Text('OR', justification='c')],
     [sg.Text('Choose a working application:')],
-    [sg.Listbox(works, s=(None,10), k='-W-', enable_key_event=True)],
+    [sg.Listbox(works, s=(None,20), k='-W-', enable_key_event=True)],
     [sg.Text('Choose a broken application:')],
     [sg.Listbox(broken, k='-B-', enable_key_event=True)],
 ]
