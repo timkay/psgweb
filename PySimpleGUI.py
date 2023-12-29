@@ -328,7 +328,7 @@ def execute_py_file(url, popout=False, **kwargs):
     parts = js.location.href.split('/')
     k = 5 if js.location.host == 'webedit.com' else 3
     prefix = '/'.join(parts[0:k])
-    url = prefix + '/' + url.replace('https://', '').replace('.', '%252E')
+    url = prefix + '/' + url.replace('https://', '') #.replace('.', '%252E')
     if popout:
         js.window.open(url)
     else:

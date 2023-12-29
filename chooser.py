@@ -102,7 +102,8 @@ for urls in [works, broken]:
 
 layout = [
     [sg.Text('Enter the URL of a PySimpleGUI application:')],
-    [sg.Text('(The URL should take you to the raw code.)')],
+    [sg.Text('(The URL should take you to the GitHub page')],
+    [sg.Text('or the raw code.)')],
     [sg.Input(k='-URL-', enable_events=True, size=(50, 1)), sg.Button('Go')],
     [sg.Text('OR', justification='c')],
     [sg.Text('Choose a working application:')],
@@ -138,3 +139,36 @@ while True:
         break
 
 window.close()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
