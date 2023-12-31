@@ -449,6 +449,8 @@
             }
             $('#view-source').attr('href', url)
             $('.url-name').text(parts[parts.length - 1].replace(/%252E|%%2E/g, '.'))
+            
+            if (!url.endsWith('.py')) url += '.py'
 
             function ready(edited) {
 
