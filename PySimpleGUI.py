@@ -984,6 +984,7 @@ class Multiline(Control):
         return self.elt().val()
 
 ML = Multiline
+MLine = Multiline
 
 class Output(Multiline):
     def to_html(self):
