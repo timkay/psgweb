@@ -286,7 +286,7 @@ def read_all_windows(timeout=None):
     #     return psg_event, psg_values
 
 async def read_all_windows_async(timeout=None):
-    # Control.render_controls(self)
+    Control.render_controls()
     await js.psg.readAsync()
     psg_window, psg_event = Window.get_read()
     if debug: print('read_all_windows', psg_window, psg_event)
@@ -487,7 +487,7 @@ class Control():
             self._window.run_event_loop(self._key)
 
     @classmethod
-    def render_controls(cls, window):
+    def render_controls(cls):
         for control in cls.__controls:
             control.render()
 
@@ -1958,7 +1958,7 @@ class Window():
         if timeout is not None:
             tick = pyodide.ffi.create_once_callable(self.run_event_loop)
             self._timer = setTimeout(tick, timeout)
-        Control.render_controls(self)
+        Control.render_controls()
         await js.psg.readAsync()
         if self._timer:
             clearTimeout(self._timer)
