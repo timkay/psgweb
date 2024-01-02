@@ -392,7 +392,7 @@ def set_global_icon(icon):
 
 def theme_button_color():
     key = theme()
-    data = theme_uc.get(key, theme_lc.get(key))
+    data = theme_lookup(key)
     return data.get('BUTTON', (0, 0))
 
 Print = print
@@ -619,11 +619,11 @@ class Control():
             styles.append(f'display: none')
         background_color = self._kwargs.pop('background_color', None)
         if background_color is not None:
-            background_color = hex_color_from_name.get(background_color, background_color)
+            background_color = lookup_hex_color_from_name(background_color)
             styles.append(f'background: {background_color}')
         text_color = self._kwargs.pop('text_color', None)
         if text_color is not None:
-            text_color = hex_color_from_name.get(text_color, text_color)
+            text_color = lookup_hex_color_from_name(text_color)
             styles.append(f'color: {text_color}')
 
         # See https://stackoverflow.com/a/21015393/24558
@@ -879,10 +879,11 @@ class Button(Control):
                 style = 'position: absolute; display: flex; justify-content: center; left: 0; right: 0'
                 return f'''<div style="position: relative">{self.to_tag('button', '', '', button)}<div style="{style}">{self._button_text}</div></div>'''
         color, background = self._kwargs.pop('button_color', ('', ''))
-        style = ''
-        if color: style += f'color: {color}'
-        if background: style += f'background: {background}'
-        return self.to_tag('button', '', style, button)
+        styles = []
+        if color: styles.append(f'color: {color}')
+        #theme_uc.get(background, theme_lc.get(background))
+        if background: styles.append(f'background: {lookup_hex_color_from_name(background)}')
+        return self.to_tag('button', '', '; '.join(styles), button)
     def update(self, text=None, image_data=None, **kwargs):
         super().update(**kwargs)
         if text:
@@ -897,6 +898,7 @@ class Button(Control):
         self.run_event_loop_with_key()
 
 B = Button
+DummyButton = Button
 
 class Exit(Button):
     def __init__(self, text='Exit', **kwargs):
@@ -1833,6 +1835,17 @@ class Window():
             cls.__event_callback_proxy = pyodide.ffi.create_proxy(lambda event: Control.send_event_to_control(event))
             jQuery('body').on('click change input keydown keyup pointerwheel pointermove pointerdown pointerup pointerleave load focusin', cls.__event_callback_proxy)
 
+    @classmethod
+    def close_all_windows(cls):
+        for window in cls.__windows:
+            print('closing', window)
+            window.close()
+        if cls.__event_callback_proxy is not None:
+            jQuery('body').on('click change input keydown keyup pointerwheel pointermove pointerdown pointerup pointerleave load focusin', cls.__event_callback_proxy)
+            # if callable(cls.__event_callback_proxy):
+            #     cls.__event_callback_proxy.destroy()
+        cls.__event_callback_proxy = None
+
     def close(self):
         if self._timer:
             clearTimeout(self._timer)
@@ -2568,6 +2581,10 @@ hex_color_from_name = {
  'yellow4': '#8B8B00',
 }
 
+def lookup_hex_color_from_name(name):
+    name = name.replace('grey', 'gray')
+    return hex_color_from_name.get(name.replace(' ', '').lower(), name)
+
 # ==================================================#
 #
 # MM""""""""`M                     oo oo
@@ -3217,6 +3234,11 @@ LOOK_AND_FEEL_TABLE = {
 theme_uc = LOOK_AND_FEEL_TABLE
 theme_lc = {theme.lower(): LOOK_AND_FEEL_TABLE[theme] for theme in LOOK_AND_FEEL_TABLE}
 
+def lookup_theme(key):
+    print(key, key.lower().replace(' ', ''))
+    key = key.lower().replace(' ', '')
+    return theme_lc.get(key.lower())
+
 def theme_list():
     return sorted(list(theme_uc.keys()))
 
@@ -3227,7 +3249,7 @@ def theme(new_theme=None):
         return CURRENT_LOOK_AND_FEEL.replace(' ', '')
     CURRENT_LOOK_AND_FEEL = new_theme
     key = CURRENT_LOOK_AND_FEEL.replace(' ', '')
-    new_theme = theme_uc.get(key, theme_lc.get(key.lower()))
+    new_theme = lookup_theme(key)
     if new_theme is None:
         print('No such theme', key, new_theme)
         return
