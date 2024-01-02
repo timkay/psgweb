@@ -881,7 +881,6 @@ class Button(Control):
         color, background = self._kwargs.pop('button_color', ('', ''))
         styles = []
         if color: styles.append(f'color: {color}')
-        #theme_uc.get(background, theme_lc.get(background))
         if background: styles.append(f'background: {lookup_hex_color_from_name(background)}')
         return self.to_tag('button', '', '; '.join(styles), button)
     def update(self, text=None, image_data=None, **kwargs):
@@ -1230,7 +1229,6 @@ class FolderBrowse(Control):
         super().__init__(**kwargs)
     def click(self, event):
         handle = js.window.showOpenFilePicker()
-        print('handle', handle)
     def to_html(self):
         return self.to_tag('button', '', '', 'Browse Folder')
 
@@ -3235,7 +3233,6 @@ theme_uc = LOOK_AND_FEEL_TABLE
 theme_lc = {theme.lower(): LOOK_AND_FEEL_TABLE[theme] for theme in LOOK_AND_FEEL_TABLE}
 
 def lookup_theme(key):
-    print(key, key.lower().replace(' ', ''))
     key = key.lower().replace(' ', '')
     return theme_lc.get(key.lower())
 
