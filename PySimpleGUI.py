@@ -59,7 +59,7 @@ try:
     class FigureCanvasAggWasm(FigureCanvasAgg):
         def render(self, canvas):
             if canvas is None:
-                print('FigureCanvasAggWasm: canvas is mising')
+                print('FigureCanvasAggWasm: canvas is missing')
                 canvas = js.document.createElement('canvas')
                 jQuery('body').append(canvas)
             # Bug: If the canvas starts out small (but not 0) and gets resized
