@@ -3,7 +3,8 @@ from re import sub
 from js import location, console
 
 works = '''
-https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Demo_Programs_Browser.py
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Browser_START_HERE_Demo_Programs_Browser
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Demo_Programs_Browser
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_elements
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_All_Elements_Simple.py
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Keyboard.py
@@ -53,6 +54,8 @@ https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Color_N
 
 broken = '''
 
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_PIL_Use
+https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Font_String
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/test
 
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Turtle.py

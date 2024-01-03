@@ -867,13 +867,13 @@ class Button(Control):
     def __init__(self, button_text=None, image_data=None, **kwargs):
         super().__init__(**kwargs)
         self._button_text = button_text
-        self._image_data = image_data
+        self.ImageData = image_data # See DemoPrograms/Demo_PIL_Use.py
         self._key = self._key or str(button_text)
         self._units = None
     def to_html(self):
         button = self._button_text
-        if self._image_data:
-            data = convert_image_data(self._image_data)
+        if self.ImageData:
+            data = convert_image_data(self.ImageData)
             button = f'<img style="pointer-events: none" src="{data}">'
             if self._text:
                 style = 'position: absolute; display: flex; justify-content: center; left: 0; right: 0'
@@ -888,6 +888,7 @@ class Button(Control):
         if text:
             self.elt().text(text)
         if image_data:
+            self.ImageData = image_data
             self.elt().find('img').attr('src', convert_image_data(image_data))
     def focusin(self, event): #event_handler
         id = jQuery(event.relatedTarget).data('id')
@@ -1838,6 +1839,7 @@ class Window():
         for window in cls.__windows:
             print('closing', window)
             window.close()
+        cls.__windows = []
         if cls.__event_callback_proxy is not None:
             jQuery('body').on('click change input keydown keyup pointerwheel pointermove pointerdown pointerup pointerleave load focusin', cls.__event_callback_proxy)
             # if callable(cls.__event_callback_proxy):
