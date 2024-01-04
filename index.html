@@ -470,6 +470,7 @@
                     //     say `Opened ${path} with flags ${flags}`
                     // };
 
+                    $('title').text(psgpy[0][0])
                     pyodide.FS.writeFile(...psgpy[0], {encoding: "utf8"})
 
                     const [mainfn, mainpy] = mainpys[0]
