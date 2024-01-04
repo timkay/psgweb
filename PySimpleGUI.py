@@ -392,7 +392,7 @@ def set_global_icon(icon):
 
 def theme_button_color():
     key = theme()
-    data = theme_lookup(key)
+    data = lookup_theme(key)
     return data.get('BUTTON', (0, 0))
 
 Print = print

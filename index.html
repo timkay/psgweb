@@ -261,7 +261,7 @@
                         if (!Array.isArray(data)) {
                             // is a file
                             const files = []
-                            files.push([data.name, Base64.decode(data.content)])
+                            files.push([data.name, Base64.decode(data.content), parts[4]])
                             const url2 = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7, parts.length - 1)].join('/')
                             return fetch(url2)
                             .then(res => res.json())
@@ -472,8 +472,8 @@
 
                     pyodide.FS.writeFile(...psgpy[0], {encoding: "utf8"})
 
-                    const [mainfn, mainpy] = mainpys[0]
-                    $('title').text(`${mainfn} - PSGWeb`)
+                    const [mainfn, mainpy, mainproject] = mainpys[0]
+                    $('title').text(`${[mainproject, mainfn, 'PSGWeb'].filter(s => s).join(' - ')}`)
 
                     for (let i = 1; i < mainpys.length; i++) {
                         pyodide.FS.writeFile(...mainpys[i], {encoding: "utf8"})
