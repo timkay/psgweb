@@ -251,17 +251,6 @@
                     url = `${base}/${url}`
                 }
 
-                // adding support for sibling files if the URL looks like
-                //                  https://github.com/          realpython/materials/blob/master/hangman-pysimplegui/source_code_final/hangman.py
-                //   API directory: https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui
-                //   API directory: https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui/source_code_final
-                //                  https://api.github.com/repos/realpython/materials/contents/   hangman-pysimplegui/source_code_final/hangman.py?ref=master
-
-                // TODO: Load parent then do raw. reads (to avoid rate limits)
-                // https://               github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_pyfiglet.pyw
-                // https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI     /master/DemoPrograms/Demo_pyfiglet.pyw
-
-
                 const parts = url.split(/\//)
 
                 if (parts[0] === 'https:' && parts[1] === '' && parts[2] === 'github.com') {
@@ -456,7 +445,7 @@
             $('#view-source').attr('href', url)
             $('.url-name').text(parts[parts.length - 1].replace(/%252E|%%2E/g, '.'))
             
-            if (!url.endsWith('.py')) url += '.py'
+            if (!url.match(/\.pyw?$/)) url += '.py'
 
             function ready(edited) {
 

@@ -904,11 +904,13 @@ class Exit(Button):
     def __init__(self, text='Exit', **kwargs):
         super().__init__(text, **kwargs)
 
+class OK(Button):
+    def __init__(self, text='OK', **kwargs):
+        super().__init__(text, **kwargs)
+
 class Ok(Button):
     def __init__(self, text='Ok', **kwargs):
         super().__init__(text, **kwargs)
-
-OK = Ok
 
 class Cancel(Button):
     def __init__(self, text='Cancel', **kwargs):
