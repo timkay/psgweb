@@ -630,6 +630,8 @@ class Control():
         font_size = 8
         font = self._kwargs.pop('font', None)
         if font is not None:
+            if isinstance(font, int):
+                font = ('_', font)
             if isinstance(font, str):
                 font = font.split(' ')
             family, font_size = font
@@ -853,16 +855,18 @@ class Link(Control):
         self.run_event_loop_with_key()
 
 def convert_image_data(data):
-    import base64
-    if data is None:
-        data = BLANK_BASE64
     try:
-        data = str(data, 'utf8')
+        import base64
+        if data is None:
+            data = BLANK_BASE64
+        try:
+            data = str(data, 'utf8')
+        except:
+            data = base64.b64encode(data)
+            data = str(data, 'utf8')
+        return f'data:image/jpeg;base64,{data}'
     except:
-        data = base64.b64encode(data)
-        data = str(data, 'utf8')
-    return f'data:image/jpeg;base64,{data}'
-
+        return data
 class Button(Control):
     def __init__(self, button_text=None, image_data=None, **kwargs):
         super().__init__(**kwargs)
