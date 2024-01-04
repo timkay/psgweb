@@ -3236,7 +3236,8 @@ theme_lc = {theme.lower(): LOOK_AND_FEEL_TABLE[theme] for theme in LOOK_AND_FEEL
 
 def lookup_theme(key):
     key = key.lower().replace(' ', '')
-    return theme_lc.get(key.lower())
+    key = key.lower()
+    return theme_lc.get(key, theme_lc.get(key.replace('gray', 'grey')))
 
 def theme_list():
     return sorted(list(theme_uc.keys()))

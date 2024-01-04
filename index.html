@@ -462,7 +462,12 @@
 
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
                 .then(async ([pyodide, psgpy, mainpys]) => {
-            
+
+                    for (const py of mainpys) {
+                        console.log(py[0], py[1].length, 'bytes')
+                        await pyodide.loadPackagesFromImports(py[1], {messageCallback: s => say `pip: ${s}`})
+                    }
+
                     globalThis.pyodide = pyodide
                     if (false) {
                         globalThis.callpy = event => {
@@ -547,29 +552,17 @@
                     }
 
                     if (mainpy.includes(' matplotlib')) {
-                        load('matplotlib', `
+                        load(null, `
                             import PySimpleGUI as sg
                             import matplotlib
                             matplotlib.use = lambda *args: None
                         `)
                     }
 
-                    if (mainpy.includes(' numpy')) {
-                        load('numpy')
-                    }
-
-                    if (mainpy.includes(' pandas')) {
-                        load('pandas')
-                    }
-
-                    if (mainpy.includes(' PIL')) {
-                        load('pillow')
-                    }
-
                     if (mainpy.includes(' cv2')) {
                         // const stream = await navigator.mediaDevices.getUserMedia({video: true})
                         // say `requested video -- ${stream.active} -- ${typeof stream}`
-                        load('opencv-python', `
+                        load(null, `
                             import js
                             import numpy as np
                             class VideoCapture():
@@ -632,7 +625,7 @@
                     }
 
                     if (packages.length) {
-                        say `pip install ${packages.join(' ')}`
+                        say `pip install ${packages.map(s => s.replace(/https:\/\/files\.pythonhosted\.org\/packages\/.*\//, '')).join(' ')}`
                     }
 
 
