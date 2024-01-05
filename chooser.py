@@ -55,6 +55,7 @@ https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Color_N
 
 broken = '''
 
+https://github.com/NetzkroneHD/python-calculator/blob/master/gui
 https://github.com/devrafaelsoares/cpf-generator/blob/main/src/main
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_PIL_Use
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Font_String

@@ -871,6 +871,9 @@ class Button(Control):
     def __init__(self, button_text=None, image_data=None, **kwargs):
         super().__init__(**kwargs)
         self._button_text = button_text
+        color = self._kwargs.pop('button_color', ('', ''))
+        if isinstance(color, str): color = (color, '_')
+        self.ButtonColor, self._background = color
         self.ImageData = image_data # See DemoPrograms/Demo_PIL_Use.py
         self._key = self._key or str(button_text)
         self._units = None
@@ -882,7 +885,7 @@ class Button(Control):
             if self._text:
                 style = 'position: absolute; display: flex; justify-content: center; left: 0; right: 0'
                 return f'''<div style="position: relative">{self.to_tag('button', '', '', button)}<div style="{style}">{self._button_text}</div></div>'''
-        color, background = self._kwargs.pop('button_color', ('', ''))
+        color, background = self.ButtonColor, self._background
         styles = []
         if color: styles.append(f'color: {color}')
         if background: styles.append(f'background: {lookup_hex_color_from_name(background)}')

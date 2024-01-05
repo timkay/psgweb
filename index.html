@@ -254,8 +254,7 @@
 
                 if (parts[0] === 'https:' && parts[1] === '' && parts[2] === 'github.com') {
                     const url = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7)].join('/')
-                    console.log(url)
-                    return fetch(url, {headers: {Authorization: `token personalaccesstoken`}})
+                    return fetch(url)
                     .then(res => res.json())
                     .then(data => {
                         if (!Array.isArray(data)) {
@@ -272,14 +271,22 @@
                                         if (item.name === data.name) continue // skip file we already have
                                         if (item.download_url === null) continue // skip subdirectories
                                         // skip other files we don't want
-                                        promises.push(fetch(item.url).then(res => res.json()))
+                                        const parts = item.url.split('/')
+                                        // e.g., https://raw.githubusercontent.com/NetzkroneHD/python-calculator/master/gui.py
+                                        const url = [parts[0], parts[1], 'raw.githubusercontent.com', parts[4], parts[5], 'master', ...parts.slice(7)].join('/')
+                                        promises.push(fetch(url).then(async res => {
+                                            const name = item.name
+                                            const content = await res.text()
+                                            return {name, content}
+                                        }))
                                     }
                                 }
                                 return Promise.all(promises)
                                 .then(datas => {
                                     for (data of datas) {
-                                        files.push([data.name, Base64.decode(data.content)])
+                                        files.push([data.name, data.content])
                                     }
+                                    console.log('returning files')
                                     return files
                                 })
                             })
@@ -296,8 +303,6 @@
             }
 
             function asyncify(file) {
-
-
                 class Block {
                     constructor(parent = null, line = null) {
                         this._parent = parent
@@ -326,7 +331,6 @@
                         }
                         if (line.match(/^\s*def\s+[_a-z][_a-z0-9]*\s*\(/i)) {
                             const block = new Block(node, line)
-                            // console.log(block, line, node)
                             node.append(block)
                             return block
                         }
@@ -414,7 +418,6 @@
                     }
                 }
 
-
                 const lines = file.split(/\r?\n/)
                 const head = new Block()
                 let block = head
@@ -422,8 +425,6 @@
                 for (let line of lines) {
                     block = block.addLine(line)
                 }
-
-                // console.log(head)
 
                 return head.process('read').process('read_all_windows').process('time.sleep').toString()
             }
@@ -440,10 +441,10 @@
             parts.splice(0, 1, 'https:/')
             if (location.host === 'webedit.com') parts.splice(1, 2)
             if (parts.length > 2) {
-                url = decodeURIComponent(parts.join('/').replace(/%252E|%%2E/g, '.')) + location.search
+                url = decodeURIComponent(parts.join('/')) + location.search
             }
             $('#view-source').attr('href', url)
-            $('.url-name').text(parts[parts.length - 1].replace(/%252E|%%2E/g, '.'))
+            $('.url-name').text(parts[parts.length - 1])
             
             if (!url.match(/\.pyw?$/)) url += '.py'
 
@@ -453,7 +454,6 @@
                 .then(async ([pyodide, psgpy, mainpys]) => {
 
                     for (const py of mainpys) {
-                        console.log(py[0], py[1].length, 'bytes')
                         await pyodide.loadPackagesFromImports(py[1], {messageCallback: s => say `pip: ${s}`})
                     }
 
@@ -497,7 +497,6 @@
                                 bindKey: {win: "Ctrl-S", "mac": "Cmd-S"},
                                 exec: function (editor) {
                                     const mainpy = editor.session.getValue()
-                                    console.log(mainfn, mainpy.length, 'bytes')
                                     $('#editor').hide()
                                     closeAllWindows()
                                     ready(mainpy)
@@ -605,8 +604,16 @@
                     
 
                     if (mainpy.includes(' lcu_driver')) {
+                        // does not work - https://github.com/berniewu2/Auto_lol/blob/main/main.py
                         load('https://files.pythonhosted.org/packages/9f/49/4c99e616643b48c6d07d0474c4685c8821aae61d11a066b22f699a488ca4/lcu_driver-3.0.1-py3-none-any.whl')
-                        
+                        load('https://files.pythonhosted.org/packages/a4/56/f5064eb44914235591b372b04420fd9e80b21110ae718ba72387f49ee9c0/aiohttp-3.9.1-cp312-cp312-manylinux_2_5_i686.manylinux1_i686.manylinux_2_17_i686.manylinux2014_i686.whl')
+                        load('https://files.pythonhosted.org/packages/e4/18/79a66879c57c37a2a721ca1aea18953f0f291ea8a8e7334fe5091a4c3111/multidict-6.0.4-cp311-cp311-musllinux_1_1_i686.whl')
+                        load('attrs')
+                        load('https://files.pythonhosted.org/packages/4d/05/4d79198ae568a92159de0f89e710a8d19e3fa267b719a236582eee921f4a/yarl-1.9.4-py3-none-any.whl')
+                        load('idna')
+                        load('https://files.pythonhosted.org/packages/76/ac/a7305707cb852b7e16ff80eaf5692309bde30e2b1100a1fcacdc8f731d97/aiosignal-1.3.1-py3-none-any.whl')
+                        load('frozenlist')
+                        load('https://files.pythonhosted.org/packages/58/80/cc6666b3968646f2d94de66bbc63d701d501f4aa04de43dd7d1f5dc477dd/psutil-5.9.7-cp36-abi3-manylinux_2_12_i686.manylinux2010_i686.manylinux_2_17_i686.manylinux2014_i686.whl')
                     }
 
                     if (mainpy.includes('-demos folder-')) {
@@ -619,7 +626,6 @@
                             .then(res => res.arrayBuffer())
                             .then(buffer => new Uint8Array(buffer))
                             .then(font => {
-                                console.log(font)
                                 pyodide.FS.writeFile('arial.ttf', font)
                             })
                         )
@@ -648,8 +654,8 @@
                     })
                 })
                 .catch(err => {
-                    say `${err}`
                     console.log(err)
+                    say `${err}`
                 })
             }
             
