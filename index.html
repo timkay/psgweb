@@ -422,16 +422,17 @@
                 for (let line of lines) {
                     block = block.addLine(line)
                 }
-                
+
                 // console.log(head)
 
                 return head.process('read').process('read_all_windows').process('time.sleep').toString()
             }
 
-            $('#allclose').click(() => {
+            const closeAllWindows = () => {
                 if (!globalThis.pyodide) return
                 globalThis.pyodide.runPython('import PySimpleGUI as sg; sg.Window.close_all_windows()')
-            })
+            }
+            $('#allclose').click(closeAllWindows)
 
             let url = 'chooser.py'
 
@@ -498,6 +499,7 @@
                                     const mainpy = editor.session.getValue()
                                     console.log(mainfn, mainpy.length, 'bytes')
                                     $('#editor').hide()
+                                    closeAllWindows()
                                     ready(mainpy)
                                 }
                             })
