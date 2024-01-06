@@ -55,6 +55,11 @@ https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Color_N
 
 broken = '''
 
+https://github.com/MertKalkanci/AI-Game/blob/main/main
+https://psgweb.us/github.com/scadam526/coding/blob/main/python/Equation%20Solver/gui
+https://psgweb.us/github.com/matrixp666/vocabtrainer/blob/main/src/vocabtrainer/gui
+https://psgweb.us/github.com/ike62k/PortraitEyeChecker_OpenCV/blob/main/PortraitEyeChecker/App
+https://github.com/Aathish04/medict/blob/master/medict
 https://github.com/NetzkroneHD/python-calculator/blob/master/gui
 https://github.com/devrafaelsoares/cpf-generator/blob/main/src/main
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_PIL_Use
@@ -94,7 +99,7 @@ url_from_name = {}
 for urls in [works, broken]:
     list = []
     for app in urls.rstrip().split('\n')[1:]:
-        name = app.split('/')[-1]
+        name = '/'.join(app.split('/')[-2:])
         name = sub(r'\?.*', '', name)
         if app.startswith('https://raw.githubusercontent.com/'):
             name += ' (raw)'
