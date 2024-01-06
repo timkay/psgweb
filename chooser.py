@@ -98,8 +98,8 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/life.py
 url_from_name = {}
 for urls in [works, broken]:
     list = []
-    for app in urls.rstrip().split('\n')[1:]:
-        name = '/'.join(app.split('/')[-2:])
+    for app in urls.rstrip().splitlines()[1:]:
+        name = '/'.join(app.splitlines()[-2:])
         name = sub(r'\?.*', '', name)
         if app.startswith('https://raw.githubusercontent.com/'):
             name += ' (raw)'
