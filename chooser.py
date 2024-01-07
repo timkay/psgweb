@@ -98,13 +98,13 @@ https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/life.py
 url_from_name = {}
 for urls in [works, broken]:
     list = []
-    for app in urls.rstrip().splitlines()[1:]:
-        name = '/'.join(app.splitlines()[-2:])
+    for url in urls.rstrip().splitlines()[1:]:
+        name = ' - '.join(url.split('/')[-2:])
         name = sub(r'\?.*', '', name)
-        if app.startswith('https://raw.githubusercontent.com/'):
+        if url.startswith('https://raw.githubusercontent.com/'):
             name += ' (raw)'
         list.append(name)
-        url_from_name[name] = app
+        url_from_name[name] = url
     if urls == works:
         works = list
     else:
