@@ -453,11 +453,8 @@
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
                 .then(async ([pyodide, psgpy, mainpys]) => {
 
-                    for (const py of mainpys) {
-                        await pyodide.loadPackagesFromImports(py[1], {messageCallback: s => say `pip: ${s}`})
-                    }
-
                     globalThis.pyodide = pyodide
+
                     if (false) {
                         globalThis.callpy = event => {
                             globalThis.callpyarg = event
@@ -467,9 +464,6 @@
                             `)
                         }
                     }
-                    // pyodide.FS.trackingDelegate['onOpenFile'] = function(path, flags) {
-                    //     say `Opened ${path} with flags ${flags}`
-                    // };
 
                     pyodide.FS.writeFile(...psgpy[0], {encoding: "utf8"})
 
@@ -486,8 +480,10 @@
                         .replace('normed', 'density')
                         .replace(/(imencode\([\'\"]\.)ppm/g, (_, m) => `${m}png`)
                     )
-            
+
                     $('#view-source').attr('href', url).click(event => {
+                        console.log(event)
+                        event.preventDefault()
                         if (!event.ctrlKey) {
                             event.preventDefault()
                             $('#editor').show()
@@ -513,6 +509,11 @@
                             // editor.session.setMode("ace/mode/python")
                         }
                     })
+
+
+                    for (const py of mainpys) {
+                        await pyodide.loadPackagesFromImports(py[1], {messageCallback: s => say `pip (${py[0]}): ${s}`})
+                    }
 
 
                     // See https://pyodide.org/en/stable/usage/api/js-api.html#pyodide.loadPackagesFromImports

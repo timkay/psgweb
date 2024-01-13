@@ -65,6 +65,7 @@ https://github.com/devrafaelsoares/cpf-generator/blob/main/src/main
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_PIL_Use
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Font_String
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/test
+https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/camupsidedown
 
 https://github.com/PySimpleGUI/PySimpleGUI/blob/master/DemoPrograms/Demo_Turtle.py
 https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/demo_browser
@@ -91,8 +92,6 @@ https://raw.githubusercontent.com/PySimpleGUI/psgdemos_private/main/psgdemos/dem
 https://github.com/chanon-kr/simple_imagui_app
 https://github.com/chanon-kr/simple_imagui_app/blob/main/README.md
 https://raw.githubusercontent.com/PySimpleGUI/PySimpleGUI/master/DemoPrograms/Demo_Graph_Drag_Rectangle.py
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/asciicam.py
-https://webedit.com/0GZ6h7paIPSfwN6kvMqxv85p9XX2/psgweb.timkay.com/life.py
 '''
 
 url_from_name = {}
