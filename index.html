@@ -465,15 +465,20 @@
                         }
                     }
 
+                    const loaded = [psgpy[0][0]]
+
                     pyodide.FS.writeFile(...psgpy[0], {encoding: "utf8"})
 
                     const [mainfn, mainpy, mainproject] = mainpys[0]
                     $('title').text(`${[mainproject, mainfn, 'PSGWeb'].filter(s => s).join(' - ')}`)
 
                     for (let i = 1; i < mainpys.length; i++) {
+                        if (['.gitignore', 'requirements.txt'].includes(mainpys[i][0]) || mainpys[i][0].endsWith('.md')) continue
                         pyodide.FS.writeFile(...mainpys[i], {encoding: "utf8"})
-                        say `loaded ${mainpys[i][0]}`
+                        loaded.push(mainpys[i][0])
                     }
+
+                    say `Loaded: ${loaded.join(', ')}`
 
                     const mainpy1 = asyncify(edited || mainpy
                         .replace(/__file__/g, `"${mainfn}"`)
