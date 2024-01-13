@@ -482,8 +482,6 @@
                     )
 
                     $('#view-source').attr('href', url).click(event => {
-                        console.log(event)
-                        event.preventDefault()
                         if (!event.ctrlKey) {
                             event.preventDefault()
                             $('#editor').show()
@@ -510,9 +508,14 @@
                         }
                     })
 
-
                     for (const py of mainpys) {
-                        await pyodide.loadPackagesFromImports(py[1], {messageCallback: s => say `pip (${py[0]}): ${s}`})
+                        if (py[0].endsWith('.py')) {
+                            try {
+                                await pyodide.loadPackagesFromImports(py[1], {messageCallback: s => say `pip (${py[0]}): ${s}`})
+                            } catch (err) {
+                                say `${py[0]}: failed to load imports`
+                            }
+                        }
                     }
 
 
