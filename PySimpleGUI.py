@@ -455,6 +455,30 @@ def leadint(k):
     return int(a)
 
 
+class UserSettings:
+    def __init__(self, **kwargs):
+        import re
+        self._filename = kwargs.pop('filename', None)
+        self._data = {}
+        with open(self._filename) as f:
+            lines = f.readlines()
+            section = None
+            for line in lines:
+                line = line.strip()
+                if line.startswith('[') and line.endswith(']'):
+                    section = line[1:-1]
+                    self._data[section] = {}
+                    continue
+                if section is None:
+                    print(f'Not in a [section]: {line}')
+                    continue
+                m = re.match(r'^(.*?)\s*=\s*(.*)$', line)
+                if m:
+                    self._data[section][m.group(1)] = m.group(2)
+        print('settings', self._data)
+    def __getitem__(self, key):
+        return self._data.get(key)
+
 class Control():
 
     __controls = []
