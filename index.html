@@ -381,7 +381,7 @@
                         }
                     }
                     process(f, asConstructor = false) {
-                        const re = new RegExp(String.raw `\b((?:[_a-z][_a-z0-9]*\.)*${f})(\(.*?\))`, 'i')
+                        const re = new RegExp(String.raw `\b((?:[_a-z][_a-z0-9\[\]]*\.)*${f})(\(.*?\))`, 'i')
                         let found = false
                         for (const i in this._lines) {
                             if (i === '0') continue // don't process def

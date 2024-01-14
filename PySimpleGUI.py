@@ -991,6 +991,7 @@ class Listbox(Control):
         self.run_event_loop_with_key()
 
 LBox = Listbox
+InputOptionMenu = Listbox
 
 class Combo(Listbox):
     def __init__(self, values, default_value=None, **kwargs):
@@ -1837,6 +1838,7 @@ class Window():
         return xy
     def hide(self):
         self.elt().css('display', 'none')
+    Hide = hide
     def un_hide(self):
         self.elt().css('display', 'inherit')
 
