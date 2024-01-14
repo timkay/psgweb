@@ -610,7 +610,14 @@
                     if (mainpy.includes(' urllib3')) {
                         load('https://files.pythonhosted.org/packages/96/94/c31f58c7a7f470d5665935262ebd7455c7e4c7782eb525658d3dbf4b9403/urllib3-2.1.0-py3-none-any.whl')
                     }
-                    
+
+                    if (mainpy.includes(' requests')) {
+                        load('idna')
+                        load('certifi')
+                        load('https://files.pythonhosted.org/packages/70/8e/0e2d847013cb52cd35b38c009bb167a1a26b2ce6cd6965bf26b47bc0bf44/requests-2.31.0-py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/96/94/c31f58c7a7f470d5665935262ebd7455c7e4c7782eb525658d3dbf4b9403/urllib3-2.1.0-py3-none-any.whl')
+                        load('https://files.pythonhosted.org/packages/38/6f/f5fbc992a329ee4e0f288c1fe0e2ad9485ed064cac731ed2fe47dcc38cbf/chardet-5.2.0-py3-none-any.whl')
+                    }
 
                     if (mainpy.includes(' lcu_driver')) {
                         // does not work - https://github.com/berniewu2/Auto_lol/blob/main/main.py
