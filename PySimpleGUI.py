@@ -362,6 +362,9 @@ def popup_get_file(*args, **kwargs):
 def popup_cancel(*args, **kwargs):
     op('sg.popup_cancel', *args, **kwargs)
 
+def popup_no_titlebar(*args, **kwargs):
+    op('sg.popup_no_titlebar', *args, **kwargs)
+
 def PopupYesNo(*args, **kwargs):
     op('sg.PopupYesNo', *args, **kwargs)
 
@@ -993,8 +996,10 @@ class Combo(Listbox):
     def __init__(self, values, default_value=None, **kwargs):
         size = kwargs.pop('size', kwargs.pop('s', None))
         if size:
-            # del kwargs['s']
-            w, h = size
+            if isinstance(size, int):
+                w, h = size, 10
+            else:
+                w, h = size
             kwargs['size'] = (w, h / 7)
         super().__init__(values, [default_value], **kwargs)
     def value(self):
