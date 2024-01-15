@@ -1832,6 +1832,8 @@ class Window():
         return (jQuery(js.window).width(), jQuery(js.window).height())
     def move(self, x, y, *args, **kwargs):
         self.elt().css('left', x).css('top', y)
+    def maximize(self, *args, **kwargs):
+        op('Window::maximize', args, kwargs)
     def current_location(self):
         xy = (leadint(self.elt().css('left')), leadint(self.elt().css('top')))
         op('Window::current_location', xy)
@@ -3346,6 +3348,7 @@ def theme(new_theme=None):
     return CURRENT_LOOK_AND_FEEL.replace(' ', '')
 
 change_look_and_feel = theme
+ChangeLookAndFeel = theme
 
 theme(OFFICIAL_PYSIMPLEGUI_THEME)
 
