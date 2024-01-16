@@ -895,9 +895,10 @@ def convert_image_data(data):
         except:
             data = base64.b64encode(data)
             data = str(data, 'utf8')
+    finally:
+        if data.startswith('data:'):
+            return data
         return f'data:image/jpeg;base64,{data}'
-    except:
-        return data
 class Button(Control):
     def __init__(self, button_text=None, image_data=None, **kwargs):
         super().__init__(**kwargs)
@@ -1751,6 +1752,7 @@ class Menu(Control):
             items = '<ul>'
             for item in menu[1]:
                 if isinstance(item, list):
+                    op('Menu', 'supressed submenu')
                     continue
                 if item == '---': item = '<hr>'
                 item = item.replace('&', '')
