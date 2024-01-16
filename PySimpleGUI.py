@@ -906,7 +906,7 @@ class Button(Control):
         color = self._kwargs.pop('button_color', ('', ''))
         if isinstance(color, str): color = (color, '_')
         self.ButtonColor, self._background = color
-        self.ImageData = image_data # See DemoPrograms/Demo_PIL_Use.py
+        self.ImageData = image_data # See DemoPrograms/Demo_PIL_Use.py and Demo_Menu_With_Toolbar.py
         self._key = self._key or str(button_text)
         self._units = None
     def to_html(self):
