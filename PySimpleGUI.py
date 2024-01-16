@@ -1747,12 +1747,16 @@ class Menu(Control):
     def to_html(self):
         html = ''
         for menu in self._menu_definition:
+            name = menu[0].replace('&', '')
             items = '<ul>'
             for item in menu[1]:
+                if isinstance(item, list):
+                    continue
                 if item == '---': item = '<hr>'
+                item = item.replace('&', '')
                 items += f'<li>{item}</li>'
             items += '</ul>'
-            html += f'<div class="menu">{menu[0]}{items}</div>'
+            html += f'<div class="menu">{name}{items}</div>'
         return self.to_tag('div', '', '', html)
     def click(self, event):
         target = jQuery(event.target)
