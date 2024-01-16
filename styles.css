@@ -54,6 +54,39 @@ svg * {
     border: thin solid gray;
     /*padding: 0 8px 8px 0;*/
 }
+.menu {
+    position: relative;
+    border: thin solid #0001;
+    border-radius: 3px 3px 0 0;
+    padding: 5px 15px 5px 5px;
+    cursor: pointer;
+}
+.menu:hover {
+    border: thin solid #0005;
+}
+.menu ul {
+    visibility: hidden;
+    position: absolute;
+    z-index: 10;
+    top: 10px;
+    /*top: 20px;*/
+    border: thin solid #888;
+    border-radius: 0px 0px 3px 3px;
+    background: #ddd;
+    color: black;
+    list-style-type: none;
+    padding: 0;
+    white-space: nowrap;
+}
+.menu:hover ul, .menu ul:hover {
+    visibility: visible;
+}
+.menu li {
+    padding: 4px;
+}
+.menu li:hover {
+    background: #eee;
+}
 /*thead, tbody {*/
 /*    display: block;*/
 /*}*/

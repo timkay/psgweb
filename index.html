@@ -111,6 +111,9 @@
             let readAsyncResolver
 
             globalThis.psg = {
+                dismissElement: target => {
+                    target.hide(50, () => target.show())
+                },
                 fileBrowse: (target, multiple = false) => {
                     window.showOpenFilePicker({multiple})
                     .then(handles => {

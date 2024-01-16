@@ -343,6 +343,8 @@ def popup(*args, **kwargs):
 def popup_quick_message(*args, **kwargs):
     op('sg.popup_quick_message', *args, **kwargs)
 
+PopupQuick = popup_quick_message
+
 def popup_error(*args, **kwargs):
     op('sg.popup', *args, **kwargs)
 
@@ -550,6 +552,8 @@ class Control():
             #     print('Control::run_event_loop::keyup', event.key, id, cls.__controls[id - 1])
             if target.prop('tagName') == 'TD':
                 id = target.closest('table').data('id')
+            elif target.is_('.menu li'):
+                id = target.closest('.menu').parent().data('id')
             else:
                 id = target.data('id')
             if id is None:
@@ -1736,8 +1740,26 @@ class Wrap(Control):
         return f'<div class="wrap"></div>'
 
 class Menu(Control):
-    def __init__(self, list, **kwargs):
+    def __init__(self, menu_definition, **kwargs):
         super().__init__(**kwargs)
+        self._menu_definition = menu_definition
+        self._key = 0 # this control dynamically generates keys
+    def to_html(self):
+        html = ''
+        for menu in self._menu_definition:
+            items = '<ul>'
+            for item in menu[1]:
+                if item == '---': item = '<hr>'
+                items += f'<li>{item}</li>'
+            items += '</ul>'
+            html += f'<div class="menu">{menu[0]}{items}</div>'
+        return self.to_tag('div', '', '', html)
+    def click(self, event):
+        target = jQuery(event.target)
+        js.psg.dismissElement(target.closest('ul'))
+        item = target.text()
+        print('Menu', item, self._window)
+        self._window.run_event_loop(item)
 
 class UserBindEvent:
     def __init__(self):
