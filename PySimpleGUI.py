@@ -1749,10 +1749,11 @@ class Menu(Control):
         html = ''
         for menu in self._menu_definition:
             name = menu[0].replace('&', '')
+            if isinstance(menu[1], str): menu[1] = [menu[1]]
             items = '<ul>'
             for item in menu[1]:
                 if isinstance(item, list):
-                    op('Menu', 'supressed submenu')
+                    op('Menu', f'supressed {item} submenu')
                     continue
                 if item == '---': item = '<hr>'
                 item = item.replace('&', '')
