@@ -32,7 +32,7 @@ try:
 
     import matplotlib
     matplotlib.use('module://PySimpleGUI')
-    
+
 
     # from matplotlib_pyodide.wasm_backend import FigureCanvasAggWasm
     import matplotlib.figure
@@ -902,12 +902,12 @@ def convert_image_data(data):
 class Button(Control):
     def __init__(self, button_text=None, image_data=None, **kwargs):
         super().__init__(**kwargs)
+        self._key = self._key or str(button_text)
         self._button_text = button_text
         color = self._kwargs.pop('button_color', ('', ''))
         if isinstance(color, str): color = (color, '_')
         self.ButtonColor, self._background = color
         self.ImageData = image_data # See DemoPrograms/Demo_PIL_Use.py and Demo_Menu_With_Toolbar.py
-        self._key = self._key or str(button_text)
         self._units = None
     def to_html(self):
         button = self._button_text
