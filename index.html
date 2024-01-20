@@ -443,7 +443,7 @@
             const parts = location.pathname.split(/\//)
             parts.splice(0, 1, 'https:/')
             if (location.host === 'webedit.com') parts.splice(1, 2)
-            if (parts.length > 2) {
+            if (parts.length) {
                 url = decodeURIComponent(parts.join('/')) + location.search
             }
             $('#view-source').attr('href', url)
