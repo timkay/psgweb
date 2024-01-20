@@ -487,6 +487,7 @@ class UserSettings:
 class Control():
 
     __controls = []
+    __seq = 0
     __drag_window = None
     __key_event = {'altKey': False, 'ctrlKey': False, 'Shift': False}
 
@@ -507,8 +508,11 @@ class Control():
         self.visible = True
 
     def keyOr(self, key=None):
-        if self._key: return
-        if key is None: key = 0 #next available
+        if self._key:
+            return
+        if key is None:
+            key = self.__class__.__seq
+            self.__class__.__seq += 1
         self._key = key
 
     def contents_changed(self):
