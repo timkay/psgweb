@@ -441,11 +441,13 @@
             let url = 'chooser.py'
 
             const parts = location.pathname.split(/\//)
-            console.log(parts)
             parts.splice(0, 1, 'https:/')
             if (location.host === 'webedit.com') parts.splice(1, 2)
-            if (parts.length) {
+            if (parts.length > 2) {
                 url = decodeURIComponent(parts.join('/')) + location.search
+            } else {
+                // handle https://psgweb.us/main
+                url = parts.slice(1).join('/')
             }
             $('#view-source').attr('href', url)
             $('.url-name').text(parts[parts.length - 1])
