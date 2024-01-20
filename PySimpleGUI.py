@@ -491,20 +491,25 @@ class Control():
     __key_event = {'altKey': False, 'ctrlKey': False, 'Shift': False}
 
     def __init__(self, **kwargs):
+        self._kwargs = kwargs
         self.__controls.append(self)
         self._id = len(self.__controls)
         self._window = None
         self._elt = None
         self._text = ''
         self._selected = False
-        self._key = kwargs.pop('key', kwargs.pop('k', None))
+        self._key = self._kwargs.pop('key', self._kwargs.pop('k', None))
         self._enable_key_event = kwargs.pop('enable_key_event', False)
-        self._kwargs = kwargs
         self.metadata = kwargs.pop('metadata', None)
         self._enable_events = kwargs.pop('enable_events', False)
         if debug >= 2: print('Control::__init__', self._key, 'metadata', self.metadata, kwargs)
         self._units = 'em'
         self.visible = True
+
+    def keyOr(self, key=None):
+        if self._key: return
+        if key is None: key = 0 #next available
+        self._key = key
 
     def contents_changed(self):
         pass
@@ -831,6 +836,7 @@ T = Text
 class InputText(Control):
     def __init__(self, default_text=None, **kwargs):
         super().__init__(default_text=default_text, **kwargs)
+        self.keyOr()
     def update(self, text=None, *args, **kwargs):
         if text is not None:
             self.elt().val(text)
@@ -902,7 +908,7 @@ def convert_image_data(data):
 class Button(Control):
     def __init__(self, button_text=None, image_data=None, **kwargs):
         super().__init__(**kwargs)
-        self._key = self._key or str(button_text)
+        self.keyOr(str(button_text))
         self._button_text = button_text
         color = self._kwargs.pop('button_color', ('', ''))
         if isinstance(color, str): color = (color, '_')
