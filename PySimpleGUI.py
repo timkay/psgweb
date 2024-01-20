@@ -846,8 +846,8 @@ class InputText(Control):
     def focusin(self, *args, **kwargs):
         nop('InputText::focusin', *args, **kwargs)
         pass
-    def change(self, *args, **kwargs):
-        self.run_event_loop_with_key()
+    # def change(self, *args, **kwargs):
+    #     self.run_event_loop_with_key()
     def keyup(self, *args, **kwargs):
         if self._enable_events:
             nop('InputText::keyup', *args, **kwargs)
