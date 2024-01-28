@@ -246,7 +246,6 @@
             // being the file that was requested, and the remaining are the siblings.
 
             function loadFile(url) {
-                console.log(`loading url=${url}`)
                 if (!url.startsWith('http')) {
                     // We need to find root because of routing
                     const parts = location.href.split('/')
@@ -259,6 +258,10 @@
                 if (parts[0] === 'https:' && parts[1] === '' && parts[2] === 'github.com') {
                     const url = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7)].join('/')
                     return fetch(url)
+                    .then(res => {
+                        if (res.status !== 200) throw `File not found: ${url}`
+                        return res
+                    })
                     .then(res => res.json())
                     .then(data => {
                         if (!Array.isArray(data)) {
@@ -298,6 +301,7 @@
                             say `Provide a link to a GitHub file (not a GitHub folder)`
                         }
                     })
+                    .catch(err => say `${err}`)
                 }
 
                 const name = parts[parts.length - 1]
@@ -459,6 +463,8 @@
 
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
                 .then(async ([pyodide, psgpy, mainpys]) => {
+
+                    if (!mainpys) return
 
                     globalThis.pyodide = pyodide
 
