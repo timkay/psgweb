@@ -246,6 +246,7 @@
             // being the file that was requested, and the remaining are the siblings.
 
             function loadFile(url) {
+                console.log(`loading url=${url}`)
                 if (!url.startsWith('http')) {
                     // We need to find root because of routing
                     const parts = location.href.split('/')
