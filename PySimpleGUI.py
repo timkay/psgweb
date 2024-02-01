@@ -1168,6 +1168,7 @@ class Table(Control):
     def __init__(self, *args, **kwargs):
         super().__init__(**kwargs)
         self._values = []
+        self._num_rows = None
         self._headings = None
         self._display_row_numbers = False
         self.update(*args, **kwargs)
