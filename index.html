@@ -269,6 +269,7 @@
                             const files = []
                             files.push([data.name, Base64.decode(data.content), parts[4]])
                             const url2 = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7, parts.length - 1)].join('/')
+                            console.log('loading', url2)
                             return fetch(url2)
                             .then(res => res.json())
                             .then(items => {
