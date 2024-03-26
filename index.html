@@ -256,7 +256,6 @@
                 const parts = url.split(/\//)
 
                 if (parts[0] === 'https:' && parts[1] === '' && parts[2] === 'github.com') {
-                    console.log('github parts', parts)
                     const branch = parts[6]
                     const url = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7)].join('/') + `?ref=${branch}`
                     return fetch(url)
@@ -272,11 +271,9 @@
                             files.push([data.name, Base64.decode(data.content), parts[4]])
                             const url2 = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7, parts.length - 1)].join('/')
                                 + `?ref=${parts[6]}`
-                            console.log('url2', url2)
                             return fetch(url2)
                             .then(res => res.json())
                             .then(items => {
-                                console.log('items', items)
                                 const promises = []
                                 if (items.length < 20) {
                                     for (const item of items) {
@@ -286,7 +283,6 @@
                                         const parts = item.url.replace(/\?.*/, '').split('/')
                                         // e.g., https://raw.githubusercontent.com/NetzkroneHD/python-calculator/master/gui.py
                                         const url = [parts[0], parts[1], 'raw.githubusercontent.com', parts[4], parts[5], branch, ...parts.slice(7)].join('/')
-                                        console.log('url', url, parts)
                                         promises.push(fetch(url).then(async res => {
                                             const name = item.name
                                             const content = await res.text()
