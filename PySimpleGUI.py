@@ -19,11 +19,11 @@ import math
 import sys
 import types
 
-if True:
+if False:
     import os
     print(os.listdir('__pycache__'))
 
-if True:
+if False:
     # import py_compile
     # py_compile.compile('PySimpleGUI.py')
     print(sys.version)
