@@ -1,3 +1,7 @@
+
+import sys
+print(sys.version)
+
 import PySimpleGUI as sg
 from re import sub
 from js import location, console

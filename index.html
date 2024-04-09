@@ -481,10 +481,10 @@
 
                 // How do I load a .pyc file?
                 const pycfilename = 'PySimpleGUI.cpython-311.pyc'
-                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFileBinary(pycfilename), loadFile(url)])
-                .then(async ([pyodide, psgpy, psgpyc, mainpys]) => {
-                // Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
-                // .then(async ([pyodide, psgpy, mainpys]) => {
+                // Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFileBinary(pycfilename), loadFile(url)])
+                // .then(async ([pyodide, psgpy, psgpyc, mainpys]) => {
+                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
+                .then(async ([pyodide, psgpy, mainpys]) => {
 
                     if (!mainpys) return
 
@@ -502,7 +502,7 @@
 
                     const loaded = [psgpy[0][0]]
 
-                    // psgpy[0][1] = '#PySimpleGUI.py\n'
+                    // psgpy[0][1] = '#PySimpleGUI.py\nprint("Hello, World!!")\n'
                     pyodide.FS.writeFile(...psgpy[0], {encoding: 'utf8'})
                     // pyodide.FS.mkdir('__pycache__')
                     // pyodide.FS.writeFile(`__pycache__/${pycfilename}`, psgpyc)
@@ -697,6 +697,12 @@
                     // }
 
                     return Promise.all(promises)
+                    // .then(() => pyodide.runPythonAsync(`
+                    //     print('Hello there!!')
+                    //     import os
+                    //     print(os.listdir())
+                    //     print('Bye!')
+                    // `))
                     .then(() => pyodide.runPythonAsync(config.join('\n')))
                     .then(() => pyodide.runPythonAsync(mainpy1, {filename: mainfn}))
                     .catch(error => {
