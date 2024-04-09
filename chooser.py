@@ -1,3 +1,6 @@
+print('Hello, World!!')
+import os
+print(os.listdir())
 import PySimpleGUI as sg
 from re import sub
 from js import location, console

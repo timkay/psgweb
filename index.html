@@ -325,6 +325,7 @@
             function loadFileBinary(url) {
                 return fetch(url)
                 .then(res => res.arrayBuffer())
+                .then(data => new Uint8Array(data))
             }
 
             function asyncify(file) {
@@ -501,12 +502,14 @@
 
                     const loaded = [psgpy[0][0]]
 
-                    psgpyc = new Uint8ClampedArray(psgpyc)
-                    console.log(psgpyc)
                     // psgpy[0][1] = '#PySimpleGUI.py\n'
-                    pyodide.FS.writeFile(...psgpy[0], {encoding: 'utf8'})
-                    pyodide.FS.mkdir('__pycache__')
-                    pyodide.FS.writeFile(`__pycache__/${pycfilename}`, psgpyc)
+                    // pyodide.FS.writeFile(...psgpy[0], {encoding: 'utf8'})
+                    // pyodide.FS.mkdir('__pycache__')
+                    // pyodide.FS.writeFile(`__pycache__/${pycfilename}`, psgpyc)
+                    pyodide.FS.writeFile('PySimpleGUI.pyc', psgpyc, {encoding: 'binary'})
+                    const psgpyc2 = pyodide.FS.readFile('PySimpleGUI.pyc', {encoding: 'binary'})
+                    console.log(psgpyc)
+                    console.log(psgpyc2)
 
                     const [mainfn, mainpy, mainproject] = mainpys[0]
                     $('title').text(`${[mainproject, mainfn, 'PSGWeb'].filter(s => s).join(' - ')}`)
