@@ -23,7 +23,7 @@ if True:
     import os
     print(os.listdir('__pycache__'))
 
-if False:
+if True:
     # import py_compile
     # py_compile.compile('PySimpleGUI.py')
     print(sys.version)
@@ -37,6 +37,7 @@ if False:
     js.psg.downloadFile(file, data_buf.data)
     data_buf.release()
     data_proxy.destroy()
+    console.log('downloaded')
 
 def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')
