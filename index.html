@@ -503,13 +503,10 @@
                     const loaded = [psgpy[0][0]]
 
                     // psgpy[0][1] = '#PySimpleGUI.py\n'
-                    // pyodide.FS.writeFile(...psgpy[0], {encoding: 'utf8'})
+                    pyodide.FS.writeFile(...psgpy[0], {encoding: 'utf8'})
                     // pyodide.FS.mkdir('__pycache__')
                     // pyodide.FS.writeFile(`__pycache__/${pycfilename}`, psgpyc)
-                    pyodide.FS.writeFile('PySimpleGUI.pyc', psgpyc, {encoding: 'binary'})
-                    const psgpyc2 = pyodide.FS.readFile('PySimpleGUI.pyc', {encoding: 'binary'})
-                    console.log(psgpyc)
-                    console.log(psgpyc2)
+                    // pyodide.FS.writeFile('PySimpleGUI.pyc', psgpyc, {encoding: 'binary'})
 
                     const [mainfn, mainpy, mainproject] = mainpys[0]
                     $('title').text(`${[mainproject, mainfn, 'PSGWeb'].filter(s => s).join(' - ')}`)
