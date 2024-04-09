@@ -1,5 +1,5 @@
 # PySimpleGUI Web
-# Copyright 2023 Tim Kay
+# Copyright 2023-2024 Tim Kay
 
 debug = False
 # debug = 1
@@ -18,6 +18,25 @@ from re import sub
 import math
 import sys
 import types
+
+if True:
+    import os
+    print(os.listdir('__pycache__'))
+
+if False:
+    # import py_compile
+    # py_compile.compile('PySimpleGUI.py')
+    print(sys.version)
+    import os
+    files = os.listdir('__pycache__')
+    file = files[0]
+    with open(f'__pycache__/{file}', mode='rb') as f:
+        pyc = f.read()
+    data_proxy = pyodide.ffi.create_proxy(pyc)
+    data_buf = data_proxy.getBuffer("u8clamped")
+    js.psg.downloadFile(file, data_buf.data)
+    data_buf.release()
+    data_proxy.destroy()
 
 def nop(f, *args, **kwargs):
     # print(f'{f=} sg.{inspect.stack()[1][3]} (pass) {args} {kwargs}')

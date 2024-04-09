@@ -142,6 +142,17 @@
                         navigator.clipboard.write(data)
                     }
                 },
+                downloadFile: (filename, contents) => {
+                    console.log(filename, contents.length, contents)
+                    const blob = new Blob([contents], {type: "octet/stream"})
+                    const url = window.URL.createObjectURL(blob)
+                    console.log(filename, blob.length, blob, url)
+                    const a = document.createElement("a")
+                    a.href = url
+                    a.download = filename
+                    a.click()
+                    window.URL.revokeObjectURL(url)
+                },
                 openVideoStream: async () => {
                     video = await new Video().start()
                 },
@@ -213,7 +224,7 @@
             function startPy() {
             
                 // full, debug, or pyc
-                return import("https://cdn.jsdelivr.net/pyodide/v0.25.0a1/pyc/pyodide.mjs")
+                return import("https://cdn.jsdelivr.net/pyodide/v0.25.1/pyc/pyodide.mjs")
                 .then(({loadPyodide}) => loadPyodide({
                     // indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.23.4/pyc',
                     // args: ['-v'],
@@ -463,8 +474,11 @@
             function ready(edited) {
 
                 // How do I load a .pyc file?
-                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
-                .then(async ([pyodide, psgpy, mainpys]) => {
+                const pycfilename = 'PySimpleGUI.cpython-311.pyc'
+                Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(pycfilename), loadFile(url)])
+                .then(async ([pyodide, psgpy, psgpyc, mainpys]) => {
+                // Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
+                // .then(async ([pyodide, psgpy, mainpys]) => {
 
                     if (!mainpys) return
 
@@ -482,7 +496,10 @@
 
                     const loaded = [psgpy[0][0]]
 
-                    pyodide.FS.writeFile(...psgpy[0], {encoding: "utf8"})
+                    // psgpy[0][1] = '#PySimpleGUI.py\n'
+                    pyodide.FS.writeFile(...psgpy[0], {encoding: 'utf8'})
+                    pyodide.FS.mkdir('__pycache__')
+                    pyodide.FS.writeFile(`__pycache__/${pycfilename}`, psgpyc[0][1], {encoding: 'binary'})
 
                     const [mainfn, mainpy, mainproject] = mainpys[0]
                     $('title').text(`${[mainproject, mainfn, 'PSGWeb'].filter(s => s).join(' - ')}`)
