@@ -462,6 +462,7 @@
 
             function ready(edited) {
 
+                // How do I load a .pyc file?
                 Promise.all([startPy(), loadFile('PySimpleGUI.py'), loadFile(url)])
                 .then(async ([pyodide, psgpy, mainpys]) => {
 
