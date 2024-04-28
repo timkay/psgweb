@@ -167,7 +167,7 @@ class win32con_module(types.ModuleType):
     CF_DIB = 'bmp'
 sys.modules['win32con'] = win32con_module('win32con')
 
-version = '6.0.1'
+version = '5.99.99'
 tclversion_detailed = '0.0'
 
 MENU_RIGHT_CLICK_EDITME_VER_EXIT = '__editme_exit__'
@@ -694,7 +694,10 @@ class Control():
                 font = ('_', font)
             if isinstance(font, str):
                 font = font.split(' ')
-            family, font_size = font
+            if len(font) == 3:
+                family, font_size, _ = font
+            else:
+                family, font_size = font
             font_size = int(font_size)
             styles.append(f'font-size: {font_size}pt')
             if family != '_':
@@ -875,6 +878,9 @@ class InputText(Control):
         return self.elt().val()
     def focusin(self, *args, **kwargs):
         nop('InputText::focusin', *args, **kwargs)
+        pass
+    def set_focus(self, *args, **kwargs):
+        nop('InputText::set_focus', *args, **kwargs)
         pass
     # def change(self, *args, **kwargs):
     #     self.run_event_loop_with_key()
