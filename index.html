@@ -122,7 +122,7 @@
                         for (const handle of handles) {
                             const name = handle.name
                             names.push(name)
-                            say `loading ${name}`
+                            // say `loading ${name}`
                             promises.push(
                                 handle.getFile()
                                 .then(file => file.arrayBuffer())
@@ -517,7 +517,7 @@
                         loaded.push(mainpys[i][0])
                     }
 
-                    say `Loaded: ${loaded.join(', ')}`
+                    // say `Loaded: ${loaded.join(', ')}`
 
                     const mainpy1 = asyncify(edited || mainpy
                         .replace(/__file__/g, `"${mainfn}"`)
