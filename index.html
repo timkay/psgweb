@@ -519,7 +519,9 @@
 
                     // say `Loaded: ${loaded.join(', ')}`
 
+                    console.log('MAINPY', mainpy);
                     const mainpy1 = asyncify(edited || mainpy
+                        .replace(/FreeSimpleGUI/g, "PySimpleGUI")
                         .replace(/__file__/g, `"${mainfn}"`)
                         .replace('normed', 'density')
                         .replace(/(imencode\([\'\"]\.)ppm/g, (_, m) => `${m}png`)
