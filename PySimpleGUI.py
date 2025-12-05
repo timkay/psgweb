@@ -1645,7 +1645,6 @@ class Graph(Control):
         return self.draw_arc(*args, 360, 0, **kwargs)
     DrawOval = draw_oval
     def create_oval(self, x0, y0, x1, y1, *args, **kwargs):
-        print('*** create_oval ***')
         return self.draw_arc((x0, y1), (x1, y0), 360, 0, *args, **kwargs)
     CreateOval = create_oval
     def draw_image(self, data, *args, **kwargs):

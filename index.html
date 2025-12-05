@@ -264,56 +264,40 @@
                     url = `${base}/${url}`
                 }
 
-                const parts = url.split(/\//)
-
+                const parts = url.split(/\//);
+                
                 if (parts[0] === 'https:' && parts[1] === '' && parts[2] === 'github.com') {
-                    const branch = parts[6]
-                    const url = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7)].join('/') + `?ref=${branch}`
-                    return fetch(url)
-                    .then(res => {
-                        if (res.status !== 200) throw `File not found: ${url}`
-                        return res
-                    })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (!Array.isArray(data)) {
-                            // is a file
-                            const files = []
-                            files.push([data.name, Base64.decode(data.content), parts[4]])
-                            const url2 = [parts[0], parts[1], 'githubapi.timkay.com/repos', parts[3], parts[4], 'contents', ...parts.slice(7, parts.length - 1)].join('/')
-                                + `?ref=${parts[6]}`
-                            return fetch(url2)
-                            .then(res => res.json())
-                            .then(items => {
-                                const promises = []
-                                if (items.length < 20) {
-                                    for (const item of items) {
-                                        if (item.name === data.name) continue // skip file we already have
-                                        if (item.download_url === null) continue // skip subdirectories
-                                        // skip other files we don't want
-                                        const parts = item.url.replace(/\?.*/, '').split('/')
-                                        // e.g., https://raw.githubusercontent.com/NetzkroneHD/python-calculator/master/gui.py
-                                        const url = [parts[0], parts[1], 'raw.githubusercontent.com', parts[4], parts[5], branch, ...parts.slice(7)].join('/')
-                                        promises.push(fetch(url).then(async res => {
-                                            const name = item.name
-                                            const content = await res.text()
-                                            return {name, content}
-                                        }))
-                                    }
-                                }
-                                return Promise.all(promises)
-                                .then(datas => {
-                                    for (data of datas) {
-                                        files.push([data.name, data.content])
-                                    }
-                                    return files
-                                })
-                            })
-                        } else {
-                            say `Provide a link to a GitHub file (not a GitHub folder)`
-                        }
-                    })
-                    .catch(err => say `${err}`)
+                
+                    const owner = parts[3];
+                    const repo = parts[4];
+                    const blob = parts[5];   // "blob"
+                    const branch = parts[6];
+                    const pathParts = parts.slice(7);
+                
+                    if (blob !== 'blob') {
+                        throw 'Provide a GitHub file URL (not a folder)';
+                    }
+                
+                    // Convert to raw URL
+                    const rawUrl = [
+                        'https://raw.githubusercontent.com',
+                        owner,
+                        repo,
+                        branch,
+                        ...pathParts
+                    ].join('/');
+                
+                    return fetch(rawUrl)
+                        .then(res => {
+                            if (!res.ok) throw `File not found: ${rawUrl}`;
+                            return res.text();
+                        })
+                        .then(content => {
+                            const filename = pathParts[pathParts.length - 1];
+                            // Only return the requested file
+                            return [[filename, content, repo]];
+                        })
+                        .catch(err => say(`${err}`));
                 }
 
                 const name = parts[parts.length - 1]
@@ -519,7 +503,6 @@
 
                     // say `Loaded: ${loaded.join(', ')}`
 
-                    console.log('MAINPY', mainpy);
                     const mainpy1 = asyncify(edited || mainpy
                         .replace(/FreeSimpleGUI/g, "PySimpleGUI")
                         .replace(/__file__/g, `"${mainfn}"`)
